@@ -1,9 +1,16 @@
 import type { OrchardHandle, StationDetail } from '../orchard/scene';
 import { tagInsets } from '../orchard/tags';
+import { projectIndexAt } from '../orchard/walk';
 import { captionFor, leaderLine, placeCaption } from './caption-layout';
 
 const PHONE_QUERY = '(max-width: 720px)';
 const FADE_CLASS = 'caption-fade';
+
+function setLink(link: HTMLAnchorElement, href: string | null): void {
+  link.hidden = href === null;
+  if (href === null) link.removeAttribute('href');
+  else link.href = href;
+}
 
 function required<T extends HTMLElement>(doc: Document, id: string): T {
   const el = doc.getElementById(id);
@@ -30,11 +37,9 @@ export function initCaption(handle: OrchardHandle, now: () => Date, doc: Documen
     name.textContent = c.name;
     kind.textContent = c.vault ? `${c.kind} · seed vault` : c.kind;
     tagline.textContent = c.tagline;
-    visit.hidden = c.url === null;
-    if (c.url) visit.href = c.url;
+    setLink(visit, c.url);
     soon.hidden = c.url !== null;
-    gh.hidden = c.repo === null;
-    if (c.repo) gh.href = c.repo;
+    setLink(gh, c.repo);
     more.dataset.open = c.id;
     tended.textContent = c.tended === 'germinating' ? 'germinating' : `last tended ${c.tended}`;
     if (!card.hidden) {
@@ -45,12 +50,13 @@ export function initCaption(handle: OrchardHandle, now: () => Date, doc: Documen
     card.hidden = false;
   };
 
-  const onStation = ({ station, kind: stationKind }: StationDetail): void => {
-    const projectIndex = stationKind === 'tree' ? (handle.walk.projectAt[station] ?? null) : null;
+  const onStation = ({ station }: StationDetail): void => {
+    const projectIndex = projectIndexAt(handle.walk, station);
     if (projectIndex === current) return;
     current = projectIndex;
     if (current === null) {
       card.hidden = true;
+      delete card.dataset.placed;
       leader.hidden = true;
       return;
     }
@@ -60,7 +66,12 @@ export function initCaption(handle: OrchardHandle, now: () => Date, doc: Documen
   onStation(handle.currentStation());
 
   handle.onBeforeRender(() => {
-    if (current === null || card.hidden || phone()) {
+    if (current === null || card.hidden) {
+      leader.hidden = true;
+      return;
+    }
+    if (phone()) {
+      card.dataset.placed = '';
       leader.hidden = true;
       return;
     }
@@ -74,6 +85,7 @@ export function initCaption(handle: OrchardHandle, now: () => Date, doc: Documen
     const insets = { ...tagInsets(viewport.w), left: 16, right: 16 };
     const placement = placeCaption(anchor, rect, viewport, insets);
     card.style.transform = `translate(${Math.round(placement.x)}px, ${Math.round(placement.y)}px)`;
+    card.dataset.placed = '';
     const line = leaderLine(anchor, placement, rect);
     leader.hidden = false;
     leader.style.width = `${Math.round(line.length)}px`;

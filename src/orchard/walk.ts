@@ -16,6 +16,10 @@ export function walkFrom(order: number[], projectCount: number): Walk {
   return { stationCount: order.length + 2, stationOf, projectAt: [null, ...order, null] };
 }
 
+export function projectIndexAt(walk: Walk, station: number): number | null {
+  return walk.projectAt[station] ?? null;
+}
+
 export function nearestStation(t: number, walk: Walk): number {
   return Math.min(walk.stationCount - 1, Math.max(0, Math.round(t)));
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hashForStation, nearestStation, stationForLocation, stationKind, walkFrom } from '../../../src/orchard/walk';
+import { hashForStation, nearestStation, projectIndexAt, stationForLocation, stationKind, walkFrom } from '../../../src/orchard/walk';
 
 const ids = ['kept', 'ehlo', 'pancakemaker'];
 const walk = walkFrom([2, 0, 1], 3);
@@ -52,5 +52,18 @@ describe('station URLs', () => {
     expect(stationForLocation('/', '#%E0%A4%A', walk, ids)).toBeNull();
     expect(stationForLocation('/', '', walk, ids)).toBeNull();
     expect(stationForLocation('/p/nope/', '', walk, ids)).toBeNull();
+  });
+});
+
+describe('projectIndexAt', () => {
+  it('names the project at a tree station', () => {
+    // #then
+    expect(projectIndexAt(walk, 1)).toBe(2);
+    expect(projectIndexAt(walk, 3)).toBe(1);
+  });
+
+  it('is null at the opening, the clearing and out of range', () => {
+    // #then
+    expect([0, 4, 9, -1].map((s) => projectIndexAt(walk, s))).toEqual([null, null, null, null]);
   });
 });

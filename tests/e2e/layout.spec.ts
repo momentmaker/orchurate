@@ -91,3 +91,29 @@ test.describe('short landscape phone 568x320', () => {
     expect(apart).toBe(true);
   });
 });
+
+for (const size of [
+  { width: 800, height: 600 },
+  { width: 1000, height: 700 },
+]) {
+  test.describe(`tablet ${size.width}x${size.height}`, () => {
+    test.use({ viewport: size });
+
+    test('the expanded index with 40 projects stays above the trail', async ({ page }) => {
+      // #given
+      await ready(page, '');
+      await page.evaluate(() => {
+        const items = document.getElementById('project-list-items')!;
+        const first = items.firstElementChild!;
+        while (items.children.length < 40) items.appendChild(first.cloneNode(true));
+      });
+
+      // #when
+      const trail = (await page.locator('#trail').boundingBox())!;
+      const list = (await page.locator('#project-list').boundingBox())!;
+
+      // #then
+      expect(list.y + list.height).toBeLessThanOrEqual(trail.y);
+    });
+  });
+}

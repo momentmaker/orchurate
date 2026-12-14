@@ -25,6 +25,41 @@ describe('placeCaption', () => {
     expect(p.x).toBe(1250 - 60 - CAPTION_GAP - card.w);
   });
 
+  it('picks the side with more room when the card fits on neither', () => {
+    // #given
+    const narrow = { w: 600, h: 400 };
+
+    // #when
+    const p = placeCaption({ x: 420, y: 450, r: 60 }, narrow, { w: 800, h: 900 }, insets);
+
+    // #then
+    expect(p.side).toBe('left');
+  });
+
+  it('goes above the canopy when neither side is clear and there is room above', () => {
+    // #given
+    const wide = { w: 500, h: 140 };
+
+    // #when
+    const p = placeCaption({ x: 400, y: 600, r: 100 }, wide, { w: 800, h: 900 }, insets);
+
+    // #then
+    expect(p.side).toBe('above');
+    expect(p.y + wide.h).toBeLessThanOrEqual(600 - 100);
+  });
+
+  it('goes below the canopy when neither side is clear and there is no room above', () => {
+    // #given
+    const wide = { w: 500, h: 140 };
+
+    // #when
+    const p = placeCaption({ x: 400, y: 200, r: 100 }, wide, { w: 800, h: 900 }, insets);
+
+    // #then
+    expect(p.side).toBe('below');
+    expect(p.y).toBeGreaterThanOrEqual(200 + 100);
+  });
+
   it('stays inside the safe area vertically', () => {
     // #when
     const high = placeCaption({ x: 700, y: 10, r: 0 }, card, viewport, insets);
@@ -50,6 +85,23 @@ describe('leaderLine', () => {
     expect(line.y).toBe(400);
     expect(line.length).toBeCloseTo(CAPTION_GAP);
     expect(line.angle).toBeCloseTo(0);
+  });
+});
+
+describe('leaderLine above the canopy', () => {
+  it('runs from the top of the canopy to the bottom edge of the card', () => {
+    // #given
+    const anchor = { x: 400, y: 600, r: 100 };
+    const wide = { w: 500, h: 140 };
+    const placement = placeCaption(anchor, wide, { w: 800, h: 900 }, insets);
+
+    // #when
+    const line = leaderLine(anchor, placement, wide);
+
+    // #then
+    expect(line.x).toBe(400);
+    expect(line.y).toBe(500);
+    expect(line.angle).toBeLessThan(0);
   });
 });
 

@@ -52,12 +52,71 @@ test('the trail marks the current station and travels on click', async ({ page }
   await expect(page.locator('body')).toHaveAttribute('data-station', '5', { timeout: 10_000 });
 });
 
-test('the announcer names the tree once per station', async ({ page }) => {
+test('the announcer is a polite live region that names each tree once per station change', async ({ page }) => {
+  // #given
+  await expect(page.locator('#walk-announcer')).toHaveAttribute('aria-live', 'polite');
+  await page.evaluate(() => {
+    const w = window as unknown as { __announcements: string[] };
+    w.__announcements = [];
+    const el = document.getElementById('walk-announcer')!;
+    new MutationObserver(() => w.__announcements.push(el.textContent ?? '')).observe(el, { childList: true, characterData: true, subtree: true });
+  });
+  const announced = (): Promise<string[]> => page.evaluate(() => (window as unknown as { __announcements: string[] }).__announcements);
+
   // #when
   await walkTo(page, 2);
+  await walkTo(page, 2);
+  await walkTo(page, 3);
 
   // #then
-  await expect(page.locator('#walk-announcer')).toHaveText('pancakemaker');
+  await expect(page.locator('#walk-announcer')).not.toHaveText('pancakemaker');
+  const heard = await announced();
+  expect(heard).toHaveLength(2);
+  expect(heard[0]).toBe('pancakemaker');
+  expect(heard[1]).not.toBe(heard[0]);
+});
+
+test('a hidden caption link carries no href at any tree', async ({ page }) => {
+  // #given
+  const stations = await page.locator('#trail button[data-station]').count();
+
+  // #when
+  const stale: string[] = [];
+  for (let station = 1; station < stations; station++) {
+    await walkTo(page, station);
+    const found = await page.evaluate(() =>
+      ['caption-visit', 'caption-gh'].filter((id) => {
+        const link = document.getElementById(id)!;
+        return link.hidden && link.hasAttribute('href');
+      }),
+    );
+    stale.push(...found);
+  }
+
+  // #then
+  expect(stale).toEqual([]);
+});
+
+test('the caption is never visible before its first placement', async ({ page }) => {
+  // #given
+  await page.evaluate(() => {
+    const w = window as unknown as { __unplacedFrames: number };
+    w.__unplacedFrames = 0;
+    const card = document.getElementById('caption')!;
+    const tick = (): void => {
+      if (!card.hidden && getComputedStyle(card).visibility === 'visible' && card.style.transform === '') w.__unplacedFrames++;
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+
+  // #when
+  await walkTo(page, 2);
+  await page.waitForTimeout(500);
+
+  // #then
+  await expect(page.locator('#caption')).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { __unplacedFrames: number }).__unplacedFrames)).toBe(0);
 });
 
 test('a fast flick across many trees rewrites the caption at most once per station', async ({ page }) => {
@@ -98,20 +157,32 @@ test.describe('on a phone', () => {
   });
 });
 
-test('the caption cross-fades when it changes from one tree to another', async ({ page }) => {
+test('the caption cross-fades its opacity when it changes from one tree to another', async ({ page }) => {
   // #given
   await walkTo(page, 2);
   await page.evaluate(() => {
-    const w = window as unknown as { __fadeSeen: boolean };
-    w.__fadeSeen = false;
+    const w = window as unknown as { __fade: { mid: string; end: string } | null };
+    w.__fade = null;
+    const card = document.getElementById('caption')!;
     new MutationObserver(() => {
-      if (document.getElementById('caption')!.classList.contains('caption-fade')) w.__fadeSeen = true;
-    }).observe(document.getElementById('caption')!, { attributes: true, attributeFilter: ['class'] });
+      if (w.__fade || !card.classList.contains('caption-fade')) return;
+      const animation = card.getAnimations().find((a) => (a as CSSAnimation).animationName === 'caption-dip');
+      if (!animation) return;
+      animation.pause();
+      animation.currentTime = 100;
+      const mid = getComputedStyle(card).opacity;
+      animation.finish();
+      w.__fade = { mid, end: getComputedStyle(card).opacity };
+    }).observe(card, { attributes: true, attributeFilter: ['class'] });
   });
 
   // #when
   await walkTo(page, 3);
 
   // #then
-  await expect.poll(() => page.evaluate(() => (window as unknown as { __fadeSeen: boolean }).__fadeSeen)).toBe(true);
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __fade: unknown }).__fade)).not.toBeNull();
+  const fade = await page.evaluate(() => (window as unknown as { __fade: { mid: string; end: string } }).__fade);
+  expect(Number(fade.mid)).toBeGreaterThan(0.2);
+  expect(Number(fade.mid)).toBeLessThan(1);
+  expect(fade.end).toBe('1');
 });

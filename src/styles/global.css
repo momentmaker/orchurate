@@ -164,6 +164,7 @@ body[data-orchard='frozen'] .trail {
   border: 1px solid var(--line); border-radius: 7px; background: var(--panel); backdrop-filter: blur(6px); font-size: 0.78rem;
   transition: opacity 0.25s ease; will-change: transform;
 }
+.caption:not([data-placed]) { visibility: hidden; }
 .caption.caption-fade { animation: caption-dip 0.2s ease-out; }
 @keyframes caption-dip { from { opacity: 0.2; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .caption.caption-fade { animation: none; } }
@@ -235,6 +236,9 @@ body[data-orchard='running'] .site-footer, body[data-orchard='frozen'] .site-foo
 @media (max-height: 480px) {
   .caption:not([hidden]), body[data-walk='clearing'] .clearing-card { max-height: 40vh; overflow: auto; }
   body[data-orchard='running'] .trail, body[data-orchard='frozen'] .trail { top: 0.5rem; right: auto; bottom: auto; left: 50%; transform: translateX(-50%); }
+}
+@media (min-width: 721px) and (max-width: 1024px) {
+  body[data-orchard='running'] .project-list, body[data-orchard='frozen'] .project-list { max-height: calc(100vh - 6rem); }
 }
 @media (max-height: 480px) and (min-width: 721px) {
   body[data-orchard='running'] .project-list, body[data-orchard='frozen'] .project-list { top: 3.2rem; bottom: auto; max-height: calc(100vh - 3.7rem); }
