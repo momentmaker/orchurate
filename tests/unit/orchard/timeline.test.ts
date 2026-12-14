@@ -96,6 +96,15 @@ describe('isFresh', () => {
     expect(isFresh(project('p', 'grove', 1, [nowSec - 8 * DAY]), NOW)).toBe(false);
     expect(isFresh(project('p', 'grove', null), NOW)).toBe(false);
   });
+
+  it('counts a commit dated in the future as fresh, the way lastTended reads it as today', () => {
+    // #given
+    const future = project('p', 'grove', 1, [nowSec + 30 * DAY]);
+
+    // #then
+    expect(isFresh(future, NOW)).toBe(true);
+    expect(lastTended(future, NOW)).toBe('today');
+  });
 });
 
 describe('markerPositions', () => {

@@ -85,6 +85,7 @@ const PHASE_NAMES = [
 ];
 
 export function moonPhaseName(phase: number): string {
+  if (!Number.isFinite(phase)) return PHASE_NAMES[0];
   const wrapped = ((phase % 1) + 1) % 1;
   return PHASE_NAMES[Math.round(wrapped * 8) % 8];
 }

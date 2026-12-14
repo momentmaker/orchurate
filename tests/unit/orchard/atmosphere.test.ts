@@ -83,4 +83,10 @@ describe('moonPhaseName', () => {
       'new moon', 'waxing crescent', 'first quarter', 'waxing gibbous', 'full moon', 'waning gibbous', 'last quarter', 'waning crescent', 'new moon',
     ]);
   });
+
+  it('falls back to the new moon for a phase that is not a number', () => {
+    // #then
+    expect(moonPhaseName(NaN)).toBe('new moon');
+    expect(moonPhaseName(Infinity)).toBe('new moon');
+  });
 });

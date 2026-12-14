@@ -20,7 +20,12 @@ interface Layer {
 export const FOREST_SPACING = 11;
 export const FOREST_MARGIN = 70;
 export const AURORA_SPAN_DEG = 200;
-const MIN_FOREST_TREES = 24;
+export const MIN_FOREST_TREES = 24;
+export const MAX_FOREST_POINTS = 12_000;
+export const FOREST_LAYER = 'forest';
+const LAPTOP_TREE_POINTS = 150;
+const PHONE_TREE_POINTS = 60;
+export const MAX_FOREST_TREES = Math.floor(MAX_FOREST_POINTS / LAPTOP_TREE_POINTS);
 const STAR_GLYPHS = ['+', '*', '·', ':', "'"];
 const AURORA_GLYPHS = ['0', '1', '|', ':', '.'];
 const STAR_RADIUS = 180;
@@ -37,7 +42,7 @@ const SKY_FOLLOW = 0.02;
 const WORLD_FIXED = 1;
 
 export function forestTreeCount(radius: number): number {
-  return Math.max(MIN_FOREST_TREES, Math.round((2 * Math.PI * radius) / FOREST_SPACING));
+  return Math.min(MAX_FOREST_TREES, Math.max(MIN_FOREST_TREES, Math.round((2 * Math.PI * radius) / FOREST_SPACING)));
 }
 
 export function ringPoint(radius: number, angle: number): { x: number; z: number } {
@@ -151,7 +156,7 @@ export function createAtmosphereView(scene: THREE.Scene, ctx: ViewContext, isPho
   const forestMaterial = createDiscMaterial({ color: FOREST_COLOR, size: 0.9, uScale: ctx.uScale, uSky: ctx.uSky });
   const forestPositions: number[][] = [];
   const forestSizes: number[] = [];
-  const perTree = isPhone ? 60 : 150;
+  const perTree = isPhone ? PHONE_TREE_POINTS : LAPTOP_TREE_POINTS;
   const trees = forestTreeCount(forestRadius);
   for (let k = 0; k < trees; k++) {
     const at = ringPoint(forestRadius + rng() * 30, (k / trees) * Math.PI * 2 + (rng() - 0.5) * 0.04);
@@ -177,6 +182,7 @@ export function createAtmosphereView(scene: THREE.Scene, ctx: ViewContext, isPho
     [forestSizes[i], forestSizes[j]] = [forestSizes[j], forestSizes[i]];
   }
   const forestPoints = makePoints(forestPositions.flat(), { aSize: forestSizes }, forestMaterial);
+  forestPoints.name = FOREST_LAYER;
   addLayer(WORLD_FIXED).add(forestPoints);
   const thinnable = [starPoints, forestPoints].map((points) => ({ points, count: points.geometry.attributes.position.count }));
 
@@ -218,7 +224,7 @@ export function createAtmosphereView(scene: THREE.Scene, ctx: ViewContext, isPho
         const az = (atm.moon.azimuthDeg * Math.PI) / 180;
         const el = (atm.moon.elevationDeg * Math.PI) / 180;
         moonHolder.position.set(Math.sin(az) * MOON_DISTANCE, Math.sin(el) * MOON_DISTANCE * 0.6 + 8, -Math.cos(az) * MOON_DISTANCE);
-        moonHolder.lookAt(0, moonHolder.position.y, 0);
+        moonHolder.rotation.y = -az;
         if (Math.abs(atm.moon.phase - moonShown) > 0.005) buildMoon(atm.moon.phase, atm.moon.illumination);
       }
     },
