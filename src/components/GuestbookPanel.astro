@@ -1,0 +1,14 @@
+---
+import { discussionUrl } from '../config/guestbook';
+
+const url = discussionUrl();
+---
+
+<dialog class="panel guestbook-panel" id="guestbook-panel" aria-labelledby="guestbook-title">
+  <form method="dialog"><button class="close" aria-label="Close">×</button></form>
+  <p class="panel-kind">guestbook</p>
+  <h2 id="guestbook-title">Plant a seed</h2>
+  <p>Leave a short message. It becomes a seed at the edge of the orchard and grows over the following weeks.</p>
+  <div id="giscus-host" class="giscus-host"></div>
+  {url && <p><a href={url}>Open the guestbook on GitHub ↗</a></p>}
+</dialog>

@@ -1,0 +1,13 @@
+@import url('https://giscus.app/themes/transparent_dark.css');
+
+main {
+  --color-fg-default: #cfefff;
+  --color-fg-muted: #5b7d8f;
+  --color-accent-fg: #7df9ff;
+  --color-accent-emphasis: #7df9ff;
+  --color-border-default: rgba(125, 249, 255, 0.18);
+  --color-btn-primary-bg: #ffbf47;
+  --color-btn-primary-hover-bg: #ffd27a;
+  --color-btn-primary-text: #120c00;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+}
