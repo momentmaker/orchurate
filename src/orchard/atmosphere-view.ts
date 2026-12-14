@@ -113,7 +113,7 @@ export function createAtmosphereView(scene: THREE.Scene, ctx: ViewContext, isPho
 
   const auroraDrift = new THREE.Group();
   addLayer(0.33).add(auroraDrift);
-  const auroraMaterials = [farGlyphMaterial(ctx, 0x7df9ff, 2.0), farGlyphMaterial(ctx, 0xff8fcb, 2.0)];
+  const auroraMaterials = [farGlyphMaterial(ctx, 0x7df9ff, 3.0), farGlyphMaterial(ctx, 0xff8fcb, 3.0)];
   auroraMaterials.forEach((material, band) => {
     const pos: number[] = [];
     const glyph: number[] = [];
@@ -131,28 +131,35 @@ export function createAtmosphereView(scene: THREE.Scene, ctx: ViewContext, isPho
     auroraDrift.add(makePoints(pos, { aGlyph: glyph, aAlpha: alpha, aBoost: Array(glyph.length).fill(0) }, material));
   });
 
-  const forestMaterial = createDiscMaterial({ color: FOREST_COLOR, size: 0.6, uScale: ctx.uScale, uSky: ctx.uSky });
-  const forest = { pos: [] as number[], size: [] as number[] };
+  const forestMaterial = createDiscMaterial({ color: FOREST_COLOR, size: 0.9, uScale: ctx.uScale, uSky: ctx.uSky });
+  const forestPositions: number[][] = [];
+  const forestSizes: number[] = [];
   const perTree = isPhone ? 60 : 150;
   for (let k = 0; k < FOREST_TREES; k++) {
     const tx = -220 + k * 11 + (rng() - 0.5) * 6;
     const tz = -90 - rng() * 40;
     const h = 6 + rng() * 8;
-    for (let c = 0; c < perTree; c++) {
-      const trunk = c < perTree * 0.12;
-      if (trunk) {
-        forest.pos.push(tx, rng() * h * 0.45, tz);
+    let accepted = 0;
+    while (accepted < perTree) {
+      if (accepted < perTree * 0.12) {
+        forestPositions.push([tx, rng() * h * 0.45, tz]);
       } else {
         const u = rng() * 2 - 1;
         const v = rng() * 2 - 1;
         const w = rng() * 2 - 1;
         if (u * u + v * v + w * w > 1) continue;
-        forest.pos.push(tx + u * h * 0.3, h * 0.65 + v * h * 0.35, tz + w * h * 0.3);
+        forestPositions.push([tx + u * h * 0.3, h * 0.65 + v * h * 0.35, tz + w * h * 0.3]);
       }
-      forest.size.push(0.6 + rng() * 0.6);
+      forestSizes.push(0.6 + rng() * 0.6);
+      accepted++;
     }
   }
-  const forestPoints = makePoints(forest.pos, { aSize: forest.size }, forestMaterial);
+  for (let i = forestPositions.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [forestPositions[i], forestPositions[j]] = [forestPositions[j], forestPositions[i]];
+    [forestSizes[i], forestSizes[j]] = [forestSizes[j], forestSizes[i]];
+  }
+  const forestPoints = makePoints(forestPositions.flat(), { aSize: forestSizes }, forestMaterial);
   addLayer(0.66).add(forestPoints);
   const thinnable = [starPoints, forestPoints].map((points) => ({ points, count: points.geometry.attributes.position.count }));
 
@@ -180,13 +187,13 @@ export function createAtmosphereView(scene: THREE.Scene, ctx: ViewContext, isPho
       auroraMaterials.forEach((material, i) => {
         material.uniforms.uFarColor.value.set(atm.auroraColors[i]);
         material.uniforms.uNearColor.value.set(atm.auroraColors[i]);
-        material.uniforms.uAlpha.value = atm.auroraAlpha * 0.6;
+        material.uniforms.uAlpha.value = atm.auroraAlpha * 2.0;
       });
       const style = SEASON_STYLE[atm.season];
       forestMaterial.uniforms.uColor.value.set(mixColor(FOREST_COLOR, style.tint, style.mix));
-      forestMaterial.uniforms.uAlpha.value = 0.35 * atm.forestBrightness;
+      forestMaterial.uniforms.uAlpha.value = 0.7 * atm.forestBrightness;
       fogMaterial.uniforms.uColor.value.set(atm.fogColor);
-      fogMaterial.uniforms.uDensity.value = atm.fogDensity;
+      fogMaterial.uniforms.uDensity.value = atm.fogDensity * 1.5;
       moonHolder.visible = atm.moon.visible;
       if (atm.moon.visible) {
         const az = (atm.moon.azimuthDeg * Math.PI) / 180;
