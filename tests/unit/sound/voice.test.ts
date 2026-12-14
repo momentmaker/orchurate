@@ -237,3 +237,86 @@ describe('voiceMix edge cases', () => {
     expect(levelOf(nearby, 2)).toBeGreaterThan(0);
   });
 });
+
+describe('voiceMix at the ends of the walk', () => {
+  const walkOf = (trees: number): { stationOf: number[]; stationCount: number } => ({
+    stationOf: Array.from({ length: trees }, (_, i) => i + 1),
+    stationCount: trees + 2,
+  });
+  const levelsAt = (t: number, trees: number): number[] => {
+    const { stationOf, stationCount } = walkOf(trees);
+    const mix = voiceMix(t, stationOf, stationCount, stationOf.map(() => 0));
+    return stationOf.map((_, i) => mix.find((m) => m.index === i)?.level ?? 0);
+  };
+
+  for (const trees of [7, 8]) {
+    it(`sounds only the first tree at the first tree of a ${trees}-tree walk`, () => {
+      // #when
+      const levels = levelsAt(1, trees);
+
+      // #then
+      expect(levels).toEqual([1, ...Array<number>(trees - 1).fill(0)]);
+    });
+
+    it(`sounds only the last tree at the last tree of a ${trees}-tree walk`, () => {
+      // #when
+      const levels = levelsAt(trees, trees);
+
+      // #then
+      expect(levels).toEqual([...Array<number>(trees - 1).fill(0), 1]);
+    });
+
+    it(`sounds only each tree at its own station along a ${trees}-tree walk`, () => {
+      // #given
+      const stations = Array.from({ length: trees }, (_, i) => i + 1);
+
+      // #when
+      const soloists = stations.map((s) => levelsAt(s, trees).filter((level) => level > 0).length);
+
+      // #then
+      expect(soloists).toEqual(stations.map(() => 1));
+    });
+
+    it(`plays every voice at the clearing level in the clearing of a ${trees}-tree walk`, () => {
+      // #when
+      const levels = levelsAt(trees + 1, trees);
+
+      // #then
+      expect(levels).toEqual(Array<number>(trees).fill(CLEARING_LEVEL));
+    });
+
+    it(`sounds at most two voices before the clearing blend of a ${trees}-tree walk`, () => {
+      // #given
+      let loudest = 0;
+
+      // #when
+      for (let t = 0; t <= trees; t += 0.01) loudest = Math.max(loudest, levelsAt(t, trees).filter((level) => level > 0).length);
+
+      // #then
+      expect(loudest).toBeLessThanOrEqual(MAX_VOICES);
+    });
+
+    it(`starts the clearing chord only after the last tree of a ${trees}-tree walk`, () => {
+      // #when
+      const halfway = levelsAt(trees + 0.5, trees);
+
+      // #then
+      expect(halfway.slice(0, -1).every((level) => level > 0 && level < CLEARING_LEVEL)).toBe(true);
+    });
+
+    it(`never jumps by more than 0.05 for a 0.01 step across a ${trees}-tree walk`, () => {
+      // #given
+      let worst = 0;
+
+      // #when
+      for (let t = 0; t < trees + 1; t += 0.01) {
+        const a = levelsAt(t, trees);
+        const b = levelsAt(t + 0.01, trees);
+        worst = Math.max(worst, ...a.map((v, i) => Math.abs(v - b[i])));
+      }
+
+      // #then
+      expect(worst).toBeLessThanOrEqual(0.05);
+    });
+  }
+});

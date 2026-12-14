@@ -37,7 +37,7 @@ export const VOICE_RANGE = 1.5;
 export const CLEARING_LEVEL = 0.25;
 export const MAX_VOICES = 2;
 const OPENING_EDGE = 0.5;
-const CLEARING_BLEND = 1;
+const NEIGHBOR_REACH = 1;
 const CUTOFF_EASE = 0.4;
 const MIN_LEVEL = 0.001;
 const DAY = 86_400;
@@ -104,12 +104,13 @@ const smooth = (x: number): number => {
 export function voiceMix(t: number, stationOf: number[], stationCount: number, screenX: number[]): VoiceLevel[] {
   const pan = (i: number): number => Math.round(clamp((screenX[i] ?? 0) * 0.8, -0.8, 0.8) * 1000) / 1000;
   const opening = smooth(t / OPENING_EDGE);
-  const clearing = smooth(t - (stationCount - 1.5 - CLEARING_BLEND));
+  const lastTree = stationCount - 2;
+  const clearing = smooth(t - lastTree);
   const ranked = stationOf
     .map((station, index) => ({ index, station, d: Math.abs(station - t) }))
     .filter(({ station }) => station >= 0)
     .sort((a, b) => a.d - b.d);
-  const cutoff = ranked[MAX_VOICES]?.d ?? Infinity;
+  const cutoff = Math.min(ranked[MAX_VOICES]?.d ?? Infinity, NEIGHBOR_REACH);
   return ranked
     .map(({ index, d }) => {
       const near = d < VOICE_RANGE ? (1 - d / VOICE_RANGE) * opening * smooth((cutoff - d) / CUTOFF_EASE) : 0;
