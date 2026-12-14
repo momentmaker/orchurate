@@ -51,3 +51,42 @@ describe('the fresh flag in the sap view', () => {
     expect(fresh).toBeLessThan(quiet);
   });
 });
+
+describe('the pulse limit in the sap view', () => {
+  beforeEach(() => {
+    vi.stubGlobal('window', new EventTarget());
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  const busiest = (maxActive?: number): number => {
+    const ids = ['apple', 'pear', 'plum', 'quince', 'cherry'];
+    const fresh = new Set(ids);
+    const sap = createSapView(new THREE.Scene(), fakeViewContext(), { fresh, maxActive });
+    const views = ids.map(viewFor);
+    const visible = new Set(views.map((_, i) => i));
+    let most = 0;
+    for (let now = 0; now < 60; now += STEP) {
+      sap.update(now, STEP, views, visible);
+      most = Math.max(most, sap.activeCount());
+    }
+    return most;
+  };
+
+  it('pulses several trees at once when nothing limits it', () => {
+    // #when
+    const most = busiest();
+
+    // #then
+    expect(most).toBeGreaterThan(2);
+  });
+
+  it('never pulses more trees at once than its limit', () => {
+    // #when
+    const most = busiest(2);
+
+    // #then
+    expect(most).toBe(2);
+  });
+});

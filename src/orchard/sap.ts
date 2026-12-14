@@ -3,6 +3,7 @@ import type { CommitRecord } from '../lib/types';
 export const RISE_SECONDS = 1.6;
 export const SPREAD_SECONDS = 1.6;
 export const TAIL_SECONDS = 0.6;
+export const PHONE_MAX_PULSES = 2;
 const MAX_LEAVES = 40;
 const FRESH_PACE = 0.5;
 const FIRST_DELAY_BASE = 1;

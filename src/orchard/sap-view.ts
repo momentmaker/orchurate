@@ -88,8 +88,9 @@ function createLeafPool(scene: THREE.Scene, ctx: ViewContext): LeafPool {
   };
 }
 
-export function createSapView(scene: THREE.Scene, ctx: ViewContext, opts: { fresh?: Set<string> } = {}): SapView {
+export function createSapView(scene: THREE.Scene, ctx: ViewContext, opts: { fresh?: Set<string>; maxActive?: number } = {}): SapView {
   const fresh = opts.fresh ?? new Set<string>();
+  const maxActive = opts.maxActive ?? Infinity;
   const state = new Map<TreeView, TreeSap>();
   const leaves = createLeafPool(scene, ctx);
 
@@ -203,12 +204,24 @@ export function createSapView(scene: THREE.Scene, ctx: ViewContext, opts: { fres
     }
   };
 
+  const activeCount = (): number => {
+    let n = 0;
+    state.forEach((s) => {
+      if (s.active) n++;
+    });
+    return n;
+  };
+
   return {
     update(nowSec: number, dt: number, views: TreeView[], visible: Set<number>): void {
+      let active = activeCount();
       views.forEach((view, i) => {
         const s = ensure(view, nowSec);
         if (s.active) stepPulse(view, s, nowSec);
-        else if (visible.has(i) && nowSec >= s.nextAt) startPulse(view, s, nowSec);
+        else if (visible.has(i) && nowSec >= s.nextAt && active < maxActive) {
+          startPulse(view, s, nowSec);
+          if (s.active) active++;
+        }
       });
       leaves.update(dt);
     },
@@ -218,12 +231,6 @@ export function createSapView(scene: THREE.Scene, ctx: ViewContext, opts: { fres
       if (s) endPulse(view, s);
       state.delete(view);
     },
-    activeCount(): number {
-      let n = 0;
-      state.forEach((s) => {
-        if (s.active) n++;
-      });
-      return n;
-    },
+    activeCount,
   };
 }
