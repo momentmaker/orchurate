@@ -140,7 +140,7 @@ Generated from the harvested data. The same data always yields the same tree.
   came from, so the canopy is made of the files.
 - Characters far from the camera render as glowing dots and fade into legible
   glyphs as they come closer.
-- Colours: grove cyan `#7df9ff` → white up close; vault violet; fruit, sap and
+- Colors: grove cyan `#7df9ff` → white up close; vault violet; fruit, sap and
   Visit buttons amber `#ffbf47`; background near-black deep blue.
 
 ### 5.3 Fruit, seedlings

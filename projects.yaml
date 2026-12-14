@@ -51,7 +51,7 @@ projects:
     name: pilgrim-landing
     repo: walktalkmeditate/pilgrim-landing
     url: https://pilgrimapp.org/
-    tagline: "A walk through Pilgrim: seasonal colours, moon phases and ambient soundscapes."
+    tagline: "A walk through Pilgrim: seasonal colors, moon phases and ambient soundscapes."
     kind: site
     zone: grove
 
