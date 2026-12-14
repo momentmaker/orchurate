@@ -1,46 +1,13 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { bodiesWithoutThen } from '../helpers/test-style';
 
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
     const path = join(dir, name);
     return statSync(path).isDirectory() ? files(path) : /\.(test|spec)\.ts$/.test(name) ? [path] : [];
   });
-}
-
-function bodiesWithoutThen(source: string): string[] {
-  const missing: string[] = [];
-  const opener = /^\s*(?:it|test)(\.each)?\(/gm;
-  let match: RegExpExecArray | null;
-  while ((match = opener.exec(source)) !== null) {
-    const title = (match[1] ? /\)\(\s*(['"`])(.+?)\1/ : /\(\s*(['"`])(.+?)\1/).exec(source.slice(match.index));
-    if (!title) continue;
-    const name = title[2];
-    const titleEnd = match.index + title.index + title[0].length;
-    const arrow = source.indexOf('=>', titleEnd);
-    if (arrow === -1) {
-      missing.push(name);
-      continue;
-    }
-    let depth = 0;
-    let started = false;
-    let end = match.index;
-    for (let i = source.indexOf('{', arrow); i < source.length; i++) {
-      if (source[i] === '{') {
-        depth += 1;
-        started = true;
-      } else if (source[i] === '}') {
-        depth -= 1;
-      }
-      if (started && depth === 0) {
-        end = i;
-        break;
-      }
-    }
-    if (!source.slice(match.index, end).includes('// #then')) missing.push(name);
-  }
-  return missing;
 }
 
 describe('test style', () => {
@@ -53,5 +20,92 @@ describe('test style', () => {
 
     // #then
     expect(offenders).toEqual([]);
+  });
+});
+
+describe('bodiesWithoutThen', () => {
+  it('ignores braces inside strings, templates, regexes and comments', () => {
+    // #given
+    const source = [
+      "it('has awkward braces', () => {",
+      "  const a = '}';",
+      '  const b = `${"}"} }`;',
+      '  const c = /}/;',
+      '  // }',
+      '  /* } */',
+      '  // #then',
+      '  expect(a).toBe(b + c);',
+      '});',
+    ].join('\n');
+
+    // #when
+    const missing = bodiesWithoutThen(source);
+
+    // #then
+    expect(missing).toEqual([]);
+  });
+
+  it('does not borrow a later test body for a test without a callback body', () => {
+    // #given
+    const source = [
+      "it('has no body', noop);",
+      "it('has a body', () => {",
+      '  // #then',
+      '});',
+    ].join('\n');
+
+    // #when
+    const missing = bodiesWithoutThen(source);
+
+    // #then
+    expect(missing).toEqual(['has no body']);
+  });
+
+  it('reports a test whose only #then sits in a later test', () => {
+    // #given
+    const source = [
+      "it('first', () => {",
+      '  expect(1).toBe(1);',
+      '});',
+      "it('second', () => {",
+      '  // #then',
+      '});',
+    ].join('\n');
+
+    // #when
+    const missing = bodiesWithoutThen(source);
+
+    // #then
+    expect(missing).toEqual(['first']);
+  });
+
+  it('checks tests declared with it.each', () => {
+    // #given
+    const source = ["it.each([1, 2])('doubles %i', (n) => {", '  expect(n * 2).toBeGreaterThan(0);', '});'].join('\n');
+
+    // #when
+    const missing = bodiesWithoutThen(source);
+
+    // #then
+    expect(missing).toEqual(['doubles %i']);
+  });
+
+  it('fails loudly on a title that is not a string literal', () => {
+    // #given
+    const source = ['it(title, () => {', '  // #then', '});'].join('\n');
+
+    // #then
+    expect(() => bodiesWithoutThen(source)).toThrow('line 1');
+  });
+
+  it('does not count a #then that only appears in a string', () => {
+    // #given
+    const source = ["it('fakes it', () => {", "  const s = '// #then';", '});'].join('\n');
+
+    // #when
+    const missing = bodiesWithoutThen(source);
+
+    // #then
+    expect(missing).toEqual(['fakes it']);
   });
 });
