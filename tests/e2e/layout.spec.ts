@@ -1,8 +1,67 @@
+import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
+import type { Overview } from '../../src/lib/types';
+import { walkOrder } from '../../src/orchard/spiral';
+import { walkFrom } from '../../src/orchard/walk';
+
+const overview = JSON.parse(readFileSync('public/data/overview.json', 'utf8')) as Overview;
+const walk = walkFrom(walkOrder(overview.projects), overview.projects.length);
+const stationOf = (id: string): number => walk.stationOf[overview.projects.findIndex((p) => p.entry.id === id)];
+const SHEET_STATIONS = [
+  { name: 'the opening', station: 0 },
+  { name: 'a tree', station: 3 },
+  { name: 'the clearing', station: walk.stationCount - 1 },
+];
 
 async function ready(page: Page, hash: string): Promise<void> {
   await page.goto(`/${hash}`);
   await expect(page.locator('body')).toHaveAttribute('data-orchard', /running|frozen/, { timeout: 30_000 });
+}
+
+async function standAt(page: Page, station: number): Promise<void> {
+  await ready(page, '');
+  await page.evaluate((s) => window.dispatchEvent(new CustomEvent('orchard:goto', { detail: { station: s, instant: true } })), station);
+  await expect(page.locator('body')).toHaveAttribute('data-station', String(station), { timeout: 10_000 });
+}
+
+for (const size of [
+  { width: 568, height: 320 },
+  { width: 390, height: 844 },
+]) {
+  test.describe(`open project sheet on a ${size.width}x${size.height} phone`, () => {
+    test.use({ viewport: size, hasTouch: true, isMobile: true });
+
+    for (const { name, station } of SHEET_STATIONS) {
+      test(`a tap on the last entry at ${name} walks to that entry's tree`, async ({ page }) => {
+        // #given
+        await standAt(page, station);
+        await page.locator('#dock-projects').click();
+        const last = page.locator('#project-list-items li:last-child button[data-go]');
+        const target = stationOf((await last.getAttribute('data-go'))!);
+        await last.scrollIntoViewIfNeeded();
+
+        // #when
+        await last.click({ timeout: 5_000 });
+
+        // #then
+        await expect(page.locator('body')).toHaveAttribute('data-station', String(target), { timeout: 10_000 });
+      });
+
+      test(`a tap on the last entry at ${name} opens no other panel`, async ({ page }) => {
+        // #given
+        await standAt(page, station);
+        await page.locator('#dock-projects').click();
+        const last = page.locator('#project-list-items li:last-child button[data-go]');
+        await last.scrollIntoViewIfNeeded();
+
+        // #when
+        await last.click({ timeout: 5_000 });
+
+        // #then
+        await expect(page.locator('dialog[open]')).toHaveCount(0);
+      });
+    }
+  });
 }
 
 for (const size of [
@@ -74,20 +133,6 @@ test.describe('short landscape phone 568x320', () => {
     const dock = (await page.locator('#dock').boundingBox())!;
     const entry = (await last.boundingBox())!;
     expect(entry.y + entry.height).toBeLessThanOrEqual(dock.y);
-  });
-
-  test('the last entry of the open project sheet can be tapped', async ({ page }) => {
-    // #given
-    await ready(page, '');
-    await page.locator('#dock-projects').click();
-    const last = page.locator('#project-list-items li:last-child button[data-go]');
-    await last.scrollIntoViewIfNeeded();
-
-    // #when
-    await last.click();
-
-    // #then
-    await expect(page.locator('#project-list')).not.toHaveAttribute('data-sheet', 'open');
   });
 
   test('the dock and the trail do not overlap', async ({ page }) => {
