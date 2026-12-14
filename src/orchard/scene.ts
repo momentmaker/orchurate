@@ -8,6 +8,7 @@ import {
 } from './camera';
 import { createGround } from './ground';
 import { createDetailLoader } from './loader';
+import { applyPhoneDetail } from './phone-detail';
 import { hitTest, type HitCandidate } from './picking';
 import { createQualityController, densityForBudget, glyphBudget, targetFpsFor } from './quality';
 import { layoutSpiral, type SpiralLayout } from './spiral';
@@ -82,7 +83,7 @@ const TAG_RANGE = 2.5;
 const MAX_TURN_PER_SEC = 1.6;
 const LEAN_RATE = 3;
 const SWAY_YAW = 0.06;
-const PHONE_BRANCH_LOD = 90;
+const PHONE_DETAIL_RANGES = { branches: 90, layers: 60 };
 
 export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle> {
   const { canvasHost, track, tagHost, overview, reducedMotion, onState } = opts;
@@ -348,7 +349,7 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
     }
     if (!reducedMotion) frameCallbacks.forEach((cb) => cb(now / 1000, dt, visible));
 
-    if (isPhone) for (const v of views) v.branches.visible = v.group.position.distanceTo(camera.position) < PHONE_BRANCH_LOD;
+    if (isPhone) applyPhoneDetail(views, camera.position, PHONE_DETAIL_RANGES);
     beforeRenderCallbacks.forEach((cb) => cb(camera));
     updateTags(canvasHost.clientWidth, canvasHost.clientHeight);
     renderer.render(scene, camera);
