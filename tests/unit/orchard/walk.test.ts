@@ -24,6 +24,22 @@ describe('walkFrom', () => {
     expect(nearestStation(-3, walk)).toBe(0);
     expect(nearestStation(9, walk)).toBe(4);
   });
+
+  it('falls back to the opening when the camera position is not a number', () => {
+    // #then
+    expect([Number.NaN, Infinity, -Infinity].map((t) => nearestStation(t, walk))).toEqual([0, 0, 0]);
+  });
+
+  it('walks straight from the opening to the clearing when there are no trees', () => {
+    // #given
+    const empty = walkFrom([], 0);
+
+    // #then
+    expect(empty).toEqual({ stationCount: 2, stationOf: [], projectAt: [null, null] });
+    expect([0, 1].map((s) => stationKind(s, empty))).toEqual(['opening', 'clearing']);
+    expect(nearestStation(0.7, empty)).toBe(1);
+    expect(hashForStation(1, empty, [])).toBe('/#clearing');
+  });
 });
 
 describe('station URLs', () => {

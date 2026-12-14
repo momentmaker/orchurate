@@ -21,6 +21,7 @@ export function projectIndexAt(walk: Walk, station: number): number | null {
 }
 
 export function nearestStation(t: number, walk: Walk): number {
+  if (!Number.isFinite(t)) return 0;
   return Math.min(walk.stationCount - 1, Math.max(0, Math.round(t)));
 }
 
