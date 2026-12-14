@@ -34,6 +34,7 @@ const GLYPH_FRAGMENT = /* glsl */ `
   uniform vec3 uBoostColor;
   uniform float uSky;
   uniform float uHighlight;
+  uniform float uAlpha;
   varying float vGlyph;
   varying float vNear;
   varying float vBoost;
@@ -42,7 +43,7 @@ const GLYPH_FRAGMENT = /* glsl */ `
     vec2 cell = vec2(mod(vGlyph, uGrid.x), floor(vGlyph / uGrid.x));
     float glyphA = texture2D(uAtlas, (cell + gl_PointCoord) / uGrid).a;
     float dotA = smoothstep(0.5, 0.15, length(gl_PointCoord - 0.5));
-    float a = mix(dotA, glyphA, vNear) * vAlpha * (0.22 + 0.18 * vNear + 0.6 * vBoost);
+    float a = mix(dotA, glyphA, vNear) * vAlpha * uAlpha * (0.22 + 0.18 * vNear + 0.6 * vBoost);
     if (a < 0.02) discard;
     vec3 c = mix(mix(uFarColor, uNearColor, vNear), uBoostColor, vBoost);
     gl_FragColor = vec4(c * uSky * uHighlight, a);
@@ -52,10 +53,13 @@ const GLYPH_FRAGMENT = /* glsl */ `
 
 const DISC_VERTEX = /* glsl */ `
   attribute float aSize;
+  attribute float aPhase;
   uniform float uScale;
   uniform float uSize;
+  varying float vPhase;
   void main() {
     vec4 mv = modelViewMatrix * vec4(position, 1.0);
+    vPhase = aPhase;
     gl_PointSize = uSize * aSize * uScale / max(-mv.z, 0.1);
     gl_Position = projectionMatrix * mv;
   }
@@ -64,8 +68,13 @@ const DISC_VERTEX = /* glsl */ `
 const DISC_FRAGMENT = /* glsl */ `
   uniform vec3 uColor;
   uniform float uSky;
+  uniform float uAlpha;
+  uniform float uTime;
+  uniform float uTwinkle;
+  varying float vPhase;
   void main() {
-    float a = smoothstep(0.5, 0.0, length(gl_PointCoord - 0.5));
+    float twinkle = 1.0 - uTwinkle * 0.5 * (1.0 + sin(uTime * 1.7 + vPhase));
+    float a = smoothstep(0.5, 0.0, length(gl_PointCoord - 0.5)) * uAlpha * twinkle;
     if (a < 0.02) discard;
     gl_FragColor = vec4(uColor * uSky, a);
     #include <colorspace_fragment>
@@ -95,6 +104,7 @@ export function createGlyphMaterial(o: {
       uNearColor: { value: new THREE.Color(o.near) },
       uBoostColor: { value: new THREE.Color(PALETTE.amber) },
       uHighlight: { value: 1 },
+      uAlpha: { value: 1 },
     },
     vertexShader: GLYPH_VERTEX,
     fragmentShader: GLYPH_FRAGMENT,
@@ -104,7 +114,15 @@ export function createGlyphMaterial(o: {
 
 export function createDiscMaterial(o: { color: number; size: number; uScale: SharedUniform; uSky: SharedUniform }): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
-    uniforms: { uColor: { value: new THREE.Color(o.color) }, uSize: { value: o.size }, uScale: o.uScale, uSky: o.uSky },
+    uniforms: {
+      uColor: { value: new THREE.Color(o.color) },
+      uSize: { value: o.size },
+      uScale: o.uScale,
+      uSky: o.uSky,
+      uAlpha: { value: 1 },
+      uTime: { value: 0 },
+      uTwinkle: { value: 0 },
+    },
     vertexShader: DISC_VERTEX,
     fragmentShader: DISC_FRAGMENT,
     ...additive,

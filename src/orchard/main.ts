@@ -35,6 +35,8 @@ export async function startOrchard(): Promise<void> {
       },
     });
     attachLife(handle);
+    const { attachExtras } = await import('./extras');
+    attachExtras(handle, { now: () => new Date() });
   } catch (err) {
     console.error('orchard failed to start; showing the plain list', err);
     body.dataset.orchard = 'unavailable';

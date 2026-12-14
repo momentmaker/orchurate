@@ -14,11 +14,22 @@ import { createTreeView, disposeTreeView, setHighlight, type TreeView, type View
 export type OrchardState = 'running' | 'frozen' | 'unavailable';
 
 export interface OrchardHandle {
+  overview: Overview;
   views: TreeView[];
   scene: THREE.Scene;
   ctx: ViewContext;
+  renderer: THREE.WebGLRenderer;
+  camera: THREE.PerspectiveCamera;
+  canvasHost: HTMLElement;
+  isPhone: boolean;
+  reducedMotion: boolean;
+  requestRender(): void;
+  cameraT(): number;
+  density(): number;
   onFrame(cb: (nowSec: number, dt: number, visible: Set<number>) => void): void;
+  onBeforeRender(cb: (cameraX: number) => void): void;
   onViewReplaced(cb: (oldView: TreeView, newView: TreeView) => void): void;
+  addClickHandler(fn: (x: number, y: number) => boolean): void;
 }
 
 export interface OrchardOptions {
@@ -69,6 +80,8 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
 
   const frameCallbacks: Array<(nowSec: number, dt: number, visible: Set<number>) => void> = [];
   const replacedCallbacks: Array<(oldView: TreeView, newView: TreeView) => void> = [];
+  const beforeRenderCallbacks: Array<(cameraX: number) => void> = [];
+  const clickHandlers: Array<(x: number, y: number) => boolean> = [];
 
   const isPhone = window.matchMedia('(pointer: coarse)').matches;
   const quality = createQualityController({ targetFps: targetFpsFor(isPhone), minDensity: 0.25 });
@@ -187,6 +200,7 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
     });
     if (!reducedMotion) frameCallbacks.forEach((cb) => cb(now / 1000, dt, visible));
 
+    beforeRenderCallbacks.forEach((cb) => cb(camera.position.x));
     updateTags(canvasHost.clientWidth, canvasHost.clientHeight);
     renderer.render(scene, camera);
     if (!reducedMotion && quality.tick(now)) applyDensity();
@@ -248,7 +262,10 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
   canvas.addEventListener('click', (e) => {
     if (dragged) return;
     const rect = canvas.getBoundingClientRect();
-    const id = hitTest(e.clientX - rect.left, e.clientY - rect.top, candidates(rect.width, rect.height));
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    for (const handler of clickHandlers) if (handler(x, y)) return;
+    const id = hitTest(x, y, candidates(rect.width, rect.height));
     if (id) window.dispatchEvent(new CustomEvent('orchard:open', { detail: { id } }));
   });
 
@@ -294,10 +311,21 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
   requestRender();
 
   return {
+    overview,
     views,
     scene,
     ctx,
+    renderer,
+    camera,
+    canvasHost,
+    isPhone,
+    reducedMotion,
+    requestRender,
+    cameraT: () => cam.t,
+    density: () => quality.density(),
     onFrame: (cb) => frameCallbacks.push(cb),
+    onBeforeRender: (cb) => beforeRenderCallbacks.push(cb),
     onViewReplaced: (cb) => replacedCallbacks.push(cb),
+    addClickHandler: (fn) => clickHandlers.push(fn),
   };
 }

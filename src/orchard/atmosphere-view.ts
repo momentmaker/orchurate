@@ -1,0 +1,209 @@
+import * as THREE from 'three';
+import { seeded } from '../lib/prng';
+import type { Atmosphere } from './atmosphere';
+import { createDiscMaterial, createGlyphMaterial } from './materials';
+import { mixColor, SEASON_STYLE } from './seasons';
+import type { ViewContext } from './tree-view';
+
+export interface AtmosphereView {
+  apply(atm: Atmosphere): void;
+  follow(cameraX: number): void;
+  animate(nowSec: number): void;
+  setDensity(density: number): void;
+}
+
+interface Layer {
+  group: THREE.Group;
+  factor: number;
+}
+
+const STAR_GLYPHS = ['+', '*', '·', ':', "'"];
+const AURORA_GLYPHS = ['0', '1', '|', ':', '.'];
+const STAR_RADIUS = 180;
+const MOON_DISTANCE = 170;
+const MOON_RADIUS = 6;
+const MOON_POINTS = 400;
+const AURORA_Z = -120;
+const FOREST_TREES = 40;
+const FOREST_COLOR = 0x5fb7d6;
+const FOG_Z = -85;
+const FAR = 1000;
+
+function makePoints(positions: number[], attributes: Record<string, number[]>, material: THREE.ShaderMaterial): THREE.Points {
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  for (const [name, values] of Object.entries(attributes)) geometry.setAttribute(name, new THREE.Float32BufferAttribute(values, 1));
+  const points = new THREE.Points(geometry, material);
+  points.frustumCulled = false;
+  return points;
+}
+
+function farGlyphMaterial(ctx: ViewContext, color: number, size: number): THREE.ShaderMaterial {
+  const material = createGlyphMaterial({
+    texture: ctx.texture, cols: ctx.atlas.cols, rows: ctx.atlas.rows, far: color, near: color, uScale: ctx.uScale, uSky: ctx.uSky,
+  });
+  material.uniforms.uGlyphDistance.value = FAR;
+  material.uniforms.uSize.value = size;
+  return material;
+}
+
+export function createAtmosphereView(scene: THREE.Scene, ctx: ViewContext, isPhone: boolean): AtmosphereView {
+  const rng = seeded('atmosphere');
+  const layers: Layer[] = [];
+  const addLayer = (factor: number): THREE.Group => {
+    const group = new THREE.Group();
+    scene.add(group);
+    layers.push({ group, factor });
+    return group;
+  };
+
+  const starDots = createDiscMaterial({ color: 0xe8eeff, size: 0.9, uScale: ctx.uScale, uSky: ctx.uSky });
+  starDots.uniforms.uTwinkle.value = 1;
+  const starGlyphs = farGlyphMaterial(ctx, 0xe8eeff, 2.6);
+  const dots = { pos: [] as number[], size: [] as number[], phase: [] as number[] };
+  const glyphs = { pos: [] as number[], glyph: [] as number[], alpha: [] as number[], boost: [] as number[] };
+  for (let i = 0; i < (isPhone ? 600 : 1500); i++) {
+    const theta = rng() * Math.PI * 2;
+    const y = 0.08 + rng() * 0.92;
+    const r = Math.sqrt(1 - y * y);
+    const p = [Math.cos(theta) * r * STAR_RADIUS, y * STAR_RADIUS * 0.6 + 4, -Math.abs(Math.sin(theta)) * r * STAR_RADIUS - 20];
+    if (rng() < 0.06) {
+      glyphs.pos.push(...p);
+      glyphs.glyph.push(ctx.atlas.indexOf(STAR_GLYPHS[Math.floor(rng() * STAR_GLYPHS.length)]));
+      glyphs.alpha.push(1);
+      glyphs.boost.push(0);
+    } else {
+      dots.pos.push(...p);
+      dots.size.push(0.5 + rng() * 1.2);
+      dots.phase.push(rng() * Math.PI * 2);
+    }
+  }
+  const starPoints = makePoints(dots.pos, { aSize: dots.size, aPhase: dots.phase }, starDots);
+  addLayer(0.02).add(starPoints, makePoints(glyphs.pos, { aGlyph: glyphs.glyph, aAlpha: glyphs.alpha, aBoost: glyphs.boost }, starGlyphs));
+
+  const moonHolder = new THREE.Group();
+  addLayer(0.02).add(moonHolder);
+  const moonLit = createDiscMaterial({ color: 0xf2f7ff, size: 1.2, uScale: ctx.uScale, uSky: ctx.uSky });
+  const moonDark = createDiscMaterial({ color: 0x7f9cc4, size: 0.9, uScale: ctx.uScale, uSky: ctx.uSky });
+  moonDark.uniforms.uAlpha.value = 0.25;
+  let moonShown = -1;
+  const buildMoon = (phase: number, illumination: number): void => {
+    moonHolder.children.slice().forEach((child) => {
+      moonHolder.remove(child);
+      (child as THREE.Points).geometry.dispose();
+    });
+    const lit: number[] = [];
+    const dark: number[] = [];
+    const direction = phase < 0.5 ? 1 : -1;
+    const r2 = seeded('moon');
+    for (let i = 0; i < MOON_POINTS; i++) {
+      const a = r2() * Math.PI * 2;
+      const rr = MOON_RADIUS * Math.sqrt(r2());
+      const x = Math.cos(a) * rr;
+      const y = Math.sin(a) * rr;
+      const terminator = (1 - 2 * illumination) * Math.sqrt(Math.max(0, 1 - (y / MOON_RADIUS) ** 2));
+      ((x / MOON_RADIUS) * direction > terminator ? lit : dark).push(x, y, 0);
+    }
+    moonHolder.add(
+      makePoints(lit, { aSize: Array(lit.length / 3).fill(1) }, moonLit),
+      makePoints(dark, { aSize: Array(dark.length / 3).fill(1) }, moonDark),
+    );
+    moonShown = phase;
+  };
+
+  const auroraDrift = new THREE.Group();
+  addLayer(0.33).add(auroraDrift);
+  const auroraMaterials = [farGlyphMaterial(ctx, 0x7df9ff, 2.0), farGlyphMaterial(ctx, 0xff8fcb, 2.0)];
+  auroraMaterials.forEach((material, band) => {
+    const pos: number[] = [];
+    const glyph: number[] = [];
+    const alpha: number[] = [];
+    for (let i = 0; i < 70; i++) {
+      const x = -160 + i * 4.6;
+      const baseY = (band ? 55 : 40) + Math.sin(i * 0.22 + band) * 8;
+      const length = 6 + Math.round(3 * Math.sin(i * 0.4 + band * 2));
+      for (let j = 0; j < length; j++) {
+        pos.push(x, baseY - j * 2.2, AURORA_Z - band * 6);
+        glyph.push(ctx.atlas.indexOf(AURORA_GLYPHS[Math.floor(rng() * AURORA_GLYPHS.length)]));
+        alpha.push(1 - j / length);
+      }
+    }
+    auroraDrift.add(makePoints(pos, { aGlyph: glyph, aAlpha: alpha, aBoost: Array(glyph.length).fill(0) }, material));
+  });
+
+  const forestMaterial = createDiscMaterial({ color: FOREST_COLOR, size: 0.6, uScale: ctx.uScale, uSky: ctx.uSky });
+  const forest = { pos: [] as number[], size: [] as number[] };
+  const perTree = isPhone ? 60 : 150;
+  for (let k = 0; k < FOREST_TREES; k++) {
+    const tx = -220 + k * 11 + (rng() - 0.5) * 6;
+    const tz = -90 - rng() * 40;
+    const h = 6 + rng() * 8;
+    for (let c = 0; c < perTree; c++) {
+      const trunk = c < perTree * 0.12;
+      if (trunk) {
+        forest.pos.push(tx, rng() * h * 0.45, tz);
+      } else {
+        const u = rng() * 2 - 1;
+        const v = rng() * 2 - 1;
+        const w = rng() * 2 - 1;
+        if (u * u + v * v + w * w > 1) continue;
+        forest.pos.push(tx + u * h * 0.3, h * 0.65 + v * h * 0.35, tz + w * h * 0.3);
+      }
+      forest.size.push(0.6 + rng() * 0.6);
+    }
+  }
+  const forestPoints = makePoints(forest.pos, { aSize: forest.size }, forestMaterial);
+  addLayer(0.66).add(forestPoints);
+  const thinnable = [starPoints, forestPoints].map((points) => ({ points, count: points.geometry.attributes.position.count }));
+
+  const fogMaterial = new THREE.ShaderMaterial({
+    uniforms: { uColor: { value: new THREE.Color(0x1b2a4a) }, uDensity: { value: 0.25 } },
+    vertexShader: /* glsl */ `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: /* glsl */ `uniform vec3 uColor; uniform float uDensity; varying vec2 vUv;
+      void main() { float a = uDensity * pow(1.0 - abs(vUv.y * 2.0 - 1.0), 1.5); gl_FragColor = vec4(uColor, a);
+      #include <colorspace_fragment>
+      }`,
+    transparent: true,
+    depthWrite: false,
+  });
+  const fog = new THREE.Mesh(new THREE.PlaneGeometry(900, 36), fogMaterial);
+  fog.position.set(0, 10, FOG_Z);
+  addLayer(0.66).add(fog);
+
+  return {
+    apply(atm: Atmosphere): void {
+      starDots.uniforms.uAlpha.value = atm.starAlpha;
+      starDots.uniforms.uColor.value.set(atm.starTint);
+      starGlyphs.uniforms.uAlpha.value = atm.starAlpha;
+      starGlyphs.uniforms.uFarColor.value.set(atm.starTint);
+      starGlyphs.uniforms.uNearColor.value.set(atm.starTint);
+      auroraMaterials.forEach((material, i) => {
+        material.uniforms.uFarColor.value.set(atm.auroraColors[i]);
+        material.uniforms.uNearColor.value.set(atm.auroraColors[i]);
+        material.uniforms.uAlpha.value = atm.auroraAlpha * 0.6;
+      });
+      const style = SEASON_STYLE[atm.season];
+      forestMaterial.uniforms.uColor.value.set(mixColor(FOREST_COLOR, style.tint, style.mix));
+      forestMaterial.uniforms.uAlpha.value = 0.35 * atm.forestBrightness;
+      fogMaterial.uniforms.uColor.value.set(atm.fogColor);
+      fogMaterial.uniforms.uDensity.value = atm.fogDensity;
+      moonHolder.visible = atm.moon.visible;
+      if (atm.moon.visible) {
+        const az = (atm.moon.azimuthDeg * Math.PI) / 180;
+        const el = (atm.moon.elevationDeg * Math.PI) / 180;
+        moonHolder.position.set(Math.sin(az) * MOON_DISTANCE, Math.sin(el) * MOON_DISTANCE * 0.6 + 8, -Math.cos(az) * MOON_DISTANCE);
+        if (Math.abs(atm.moon.phase - moonShown) > 0.005) buildMoon(atm.moon.phase, atm.moon.illumination);
+      }
+    },
+    follow(cameraX: number): void {
+      for (const layer of layers) layer.group.position.x = cameraX * (1 - layer.factor);
+    },
+    animate(nowSec: number): void {
+      starDots.uniforms.uTime.value = nowSec;
+      auroraDrift.position.x = Math.sin(nowSec * 0.05) * 6;
+    },
+    setDensity(density: number): void {
+      for (const { points, count } of thinnable) points.geometry.setDrawRange(0, Math.max(1, Math.floor(count * density)));
+    },
+  };
+}
