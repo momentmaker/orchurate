@@ -120,6 +120,24 @@ describe('buildTree with a very large repository', () => {
   });
 });
 
+describe('buildTree with files on an internal node', () => {
+  const mixed = {
+    name: 'mixed',
+    lines: 30,
+    files: [0],
+    children: [{ name: 'leaf', lines: 10, files: [1] }],
+  };
+
+  it('counts the internal node files under its segment and gives them a twig', () => {
+    // #when
+    const built = buildTree(mixed, [0, 1], 'mixed');
+
+    // #then
+    expect([...built.segmentFiles[0]].sort()).toEqual([0, 1]);
+    expect(built.twigs.has(0)).toBe(true);
+  });
+});
+
 describe('buildSeedling', () => {
   it('builds a small sprout from the name', () => {
     // #when

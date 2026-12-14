@@ -35,8 +35,10 @@ export function parseGitLog(
       a += count(parts[0]);
       d += count(parts[1]);
       const index = pathIndex.get(parts.slice(2).join('\t'));
-      if (index !== undefined) f.add(index);
-      if (index !== undefined) births[index] = t;
+      if (index !== undefined) {
+        f.add(index);
+        births[index] = t;
+      }
     }
     totals.commits += 1;
     totals.added += a;

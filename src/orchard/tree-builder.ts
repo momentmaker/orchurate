@@ -70,16 +70,16 @@ export function buildTree(tree: TreeNode, glyphFiles: ArrayLike<number>, seedKey
     segments.push(...origin, ...end);
     const slot = segmentFiles.length;
     segmentFiles.push([]);
+    const own = node.files ?? [];
+    for (const f of own) twigs.set(f, end);
     if (!node.children || node.children.length === 0) {
-      const own = node.files ?? [];
-      for (const f of own) twigs.set(f, end);
       segmentFiles[slot] = [...own];
       return segmentFiles[slot];
     }
     const kids = [...node.children].sort((a, b) => b.lines - a.lines || a.name.localeCompare(b.name));
     const [u, v] = basis(dir);
     const phase = rng() * Math.PI * 2;
-    const below: number[] = [];
+    const below: number[] = [...own];
     kids.forEach((kid, k) => {
       const share = node.lines > 0 ? kid.lines / node.lines : 1 / kids.length;
       const tilt = kids.length === 1 ? 0.15 : 0.45 + rng() * 0.35;
