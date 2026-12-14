@@ -87,5 +87,13 @@ const github = (repo?: string) => (repo ? `https://github.com/${repo}` : undefin
         sampled from its real code. The amber pulses rising up the trunks are real commits.
       </p>
     </footer>
+
+    <script>
+      import { initPanels } from '../ui/panels';
+      import { initKeys } from '../ui/keys';
+
+      initPanels();
+      initKeys();
+    </script>
   </body>
 </html>
