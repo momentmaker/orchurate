@@ -28,21 +28,30 @@ export function initSoundToggle(engine: SoundEngine, doc: Document = document, w
   let on = storedSoundOn(win.localStorage);
   render(on);
 
+  const startEngine = (): void => {
+    engine.start().catch((err: unknown) => console.warn('orchurate: could not start the sound', err));
+  };
+
   button.addEventListener('click', () => {
     on = !on;
     render(on);
     save(on);
-    if (on) void engine.start();
+    if (on) startEngine();
     else engine.stop();
   });
 
   if (on) {
+    const gestures = ['click', 'keydown', 'touchend'];
+    const disarm = (): void => gestures.forEach((name) => doc.removeEventListener(name, resume, true));
     const resume = (): void => {
-      doc.removeEventListener('pointerdown', resume, true);
-      doc.removeEventListener('keydown', resume, true);
-      if (on && !engine.isRunning()) void engine.start();
+      if (!on) return disarm();
+      engine
+        .start()
+        .then(() => {
+          if (engine.isRunning()) disarm();
+        })
+        .catch((err: unknown) => console.warn('orchurate: could not start the sound', err));
     };
-    doc.addEventListener('pointerdown', resume, true);
-    doc.addEventListener('keydown', resume, true);
+    gestures.forEach((name) => doc.addEventListener(name, resume, true));
   }
 }

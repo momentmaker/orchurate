@@ -100,7 +100,10 @@ export function createSoundEngine(win: Window = window): SoundEngine {
 
   return {
     async start(): Promise<void> {
-      if (ctx) return;
+      if (ctx) {
+        await ctx.resume();
+        return;
+      }
       ctx = new AudioContext();
       master = ctx.createGain();
       master.gain.value = MASTER_GAIN;
@@ -146,12 +149,12 @@ export function createSoundEngine(win: Window = window): SoundEngine {
       timers.splice(0).forEach((id) => win.clearInterval(id));
       listeners.splice(0).forEach(([name, fn]) => win.removeEventListener(name, fn));
       document.removeEventListener('visibilitychange', onVisibility);
-      void ctx?.close();
+      ctx?.close().catch((err: unknown) => console.warn('orchurate: could not close the audio context', err));
       ctx = null;
       master = null;
       air = null;
       noise = null;
     },
-    isRunning: () => ctx !== null,
+    isRunning: () => ctx?.state === 'running',
   };
 }
