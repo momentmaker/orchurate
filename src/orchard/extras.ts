@@ -1,6 +1,7 @@
 import { atmosphereFor } from './atmosphere';
 import { createAtmosphereView } from './atmosphere-view';
 import type { OrchardHandle } from './scene';
+import { initCaptureMenu } from '../ui/capture-menu';
 
 export interface ExtrasOptions {
   now: () => Date;
@@ -32,4 +33,6 @@ function attachAtmosphere(handle: OrchardHandle, now: () => Date): void {
 
 export function attachExtras(handle: OrchardHandle, options: ExtrasOptions): void {
   attachAtmosphere(handle, options.now);
+  if (options.capture) return;
+  initCaptureMenu(handle, options.now);
 }

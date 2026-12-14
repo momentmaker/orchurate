@@ -95,3 +95,16 @@ dialog.panel::backdrop { background: rgba(0, 0, 0, 0.45); }
 .what-is h3 { margin: 0 0 0.4rem; color: var(--ink); font-size: 0.95rem; }
 .wordmark { display: flex; align-items: center; gap: 0.6rem; }
 .mark { display: block; }
+
+.orchard-corner { position: fixed; z-index: 22; left: 1.5rem; bottom: 1.2rem; display: flex; gap: 0.6rem; align-items: flex-end; font-size: 0.75rem; }
+body:not([data-orchard='running']):not([data-orchard='frozen']) .orchard-corner { display: none; }
+.corner-button { all: unset; cursor: pointer; padding: 0.35rem 0.6rem; border: 1px solid var(--line); border-radius: 4px; background: var(--panel); color: var(--ink); }
+.corner-button:hover, .corner-button:focus-visible { border-color: var(--amber); color: var(--amber); }
+.capture { position: relative; }
+.capture-menu { position: absolute; bottom: calc(100% + 0.4rem); left: 0; display: grid; gap: 0.3rem; min-width: 14rem; padding: 0.5rem; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
+.capture-menu[hidden] { display: none; }
+.capture-menu button { all: unset; cursor: pointer; padding: 0.25rem 0.4rem; color: var(--ink); }
+.capture-menu button:hover, .capture-menu button:focus-visible { color: var(--amber); }
+.capture-menu button[hidden] { display: none; }
+.capture-status { margin: 0.2rem 0 0; color: var(--dim); }
+@media (max-width: 720px) { .orchard-corner { bottom: auto; top: 9rem; } .capture-menu { bottom: auto; top: calc(100% + 0.4rem); } }

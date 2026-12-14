@@ -59,7 +59,19 @@ const github = (repo?: string) => (repo ? `https://github.com/${repo}` : undefin
           <nav class="tags" id="tags" aria-label="Trees"></nav>
         </div>
       </div>
-      <div class="orchard-corner" id="orchard-corner"></div>
+      <div class="orchard-corner" id="orchard-corner">
+        <div class="capture">
+          <button type="button" id="capture-button" class="corner-button" aria-expanded="false" aria-controls="capture-menu">Capture scan</button>
+          <div id="capture-menu" class="capture-menu" hidden>
+            <button type="button" data-capture="screen">This screen</button>
+            <button type="button" data-capture="desktop5k">Desktop 5K</button>
+            <button type="button" data-capture="phone">Phone</button>
+            <button type="button" data-capture="text">Plain text</button>
+            <button type="button" data-capture="golden" data-anomaly-unlock hidden>Golden ✦</button>
+            <p class="capture-status" id="capture-status" aria-live="polite"></p>
+          </div>
+        </div>
+      </div>
 
       <section class="plain-list" id="projects" aria-labelledby="projects-heading">
         <h2 id="projects-heading">All projects</h2>
