@@ -380,6 +380,9 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
     if (reducedMotion) requestRender();
   };
   window.addEventListener('scroll', markInput, { passive: true });
+  for (const type of ['wheel', 'touchstart', 'pointerdown']) {
+    window.addEventListener(type, () => { pending = null; }, { capture: true, passive: true });
+  }
 
   let dragX: number | null = null;
   let dragged = false;

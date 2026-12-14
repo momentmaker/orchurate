@@ -42,6 +42,26 @@ test('two quick arrow presses advance two stations', async ({ page }) => {
   await expect(page.locator('body')).toHaveAttribute('data-station', '2', { timeout: 10_000 });
 });
 
+test('scrolling back before a key press lands does not skip a station', async ({ page }) => {
+  // #given
+  await waitForOrchard(page);
+  await page.keyboard.press('ArrowRight');
+
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+
+  // #when
+  await page.mouse.move(400, 300);
+  await page.mouse.wheel(0, -3000);
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  await expect.poll(() => page.evaluate(() => window.scrollY), { timeout: 10_000 }).toBe(0);
+  await page.waitForTimeout(500);
+  await expect(page.locator('body')).toHaveAttribute('data-station', '0');
+  await page.keyboard.press('ArrowRight');
+
+  // #then
+  await expect(page.locator('body')).toHaveAttribute('data-station', '1', { timeout: 10_000 });
+});
+
 test('a station event announces the nearest tree', async ({ page }) => {
   // #given
   await waitForOrchard(page);
