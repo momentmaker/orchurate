@@ -108,4 +108,60 @@ describe('bodiesWithoutThen', () => {
     // #then
     expect(missing).toEqual(['fakes it']);
   });
+
+  it('reads a slash after return as a regex', () => {
+    // #given
+    const source = ["it('tests with a regex return', () => {", '  const check = (x: string) => { return /}/.test(x); };', '  // #then', '});'].join('\n');
+
+    // #then
+    expect(bodiesWithoutThen(source)).toEqual([]);
+  });
+
+  it('does not count a #then line inside a multi-line template literal', () => {
+    // #given
+    const source = ["it('hides it in a template', () => {", '  const s = `', '// #then', '`;', '});'].join('\n');
+
+    // #then
+    expect(bodiesWithoutThen(source)).toEqual(['hides it in a template']);
+  });
+
+  it('fails loudly on a concatenated title', () => {
+    // #given
+    const source = ["it('a' + suffix, () => {", '  // #then', '});'].join('\n');
+
+    // #then
+    expect(() => bodiesWithoutThen(source)).toThrow('line 1');
+  });
+
+  it('accepts a template literal title with interpolation', () => {
+    // #given
+    const source = ['it(`meets ${name}`, () => {', '  // #then', '});', 'it(`lacks ${name}`, () => {', '});'].join('\n');
+
+    // #then
+    expect(bodiesWithoutThen(source)).toEqual(['lacks ${name}']);
+  });
+
+  it('checks test.skip, test.only and test.fixme', () => {
+    // #given
+    const source = ['skip', 'only', 'fixme'].map((mode) => `test.${mode}('${mode}d', async () => {\n  expect(1).toBe(1);\n});`).join('\n');
+
+    // #then
+    expect(bodiesWithoutThen(source)).toEqual(['skipd', 'onlyd', 'fixmed']);
+  });
+
+  it('checks tagged-template each tables', () => {
+    // #given
+    const source = ["it.each`", '  a | b', '  ${1} | ${2}', "`('adds', ({ a }) => {", '  expect(a).toBe(1);', '});'].join('\n');
+
+    // #then
+    expect(bodiesWithoutThen(source)).toEqual(['adds']);
+  });
+
+  it('ignores a conditional test.skip that is not a test', () => {
+    // #given
+    const source = ["test.skip(enabled, 'not configured');", "test.fixme(isCi, 'flaky on ci');"].join('\n');
+
+    // #then
+    expect(bodiesWithoutThen(source)).toEqual([]);
+  });
 });

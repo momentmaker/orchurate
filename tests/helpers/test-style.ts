@@ -1,4 +1,5 @@
 const REGEX_PRECEDERS = '(,=:[!&|?{};+-*%<>~^';
+const REGEX_KEYWORDS = /(?:^|[^\w$.])(?:return|typeof|case|in|of|delete|void|throw|instanceof|new|yield|await|else|do)\s*$/;
 
 function skipLineComment(source: string, from: number): number {
   const newline = source.indexOf('\n', from);
@@ -54,7 +55,9 @@ function skipNonCode(source: string, i: number): number {
   if (c === '/' && source[i + 1] === '*') return skipBlockComment(source, i);
   if (c === '/') {
     const before = previousCodeChar(source, i);
-    if (before === '' || REGEX_PRECEDERS.includes(before)) return skipRegex(source, i);
+    if (before === '' || REGEX_PRECEDERS.includes(before) || REGEX_KEYWORDS.test(source.slice(Math.max(0, i - 16), i))) {
+      return skipRegex(source, i);
+    }
   }
   return i;
 }
@@ -84,18 +87,22 @@ function lineOf(source: string, index: number): number {
 
 export function bodiesWithoutThen(source: string): string[] {
   const missing: string[] = [];
-  const opener = /^\s*(?:it|test)(\.each)?\(/gm;
+  const opener = /^\s*(?:it|test)(?:\.(?:skip|only|fixme|concurrent))*(\.each)?(?=[(`])/gm;
   let match: RegExpExecArray | null;
   while ((match = opener.exec(source)) !== null) {
-    let open = match.index + match[0].length - 1;
+    let open = match.index + match[0].length;
     if (match[1]) {
-      const tableEnd = matchClose(source, open);
+      const tableEnd = source[open] === '`' ? skipNonCode(source, open) : matchClose(source, open) + 1;
       open = source.indexOf('(', tableEnd);
     }
     const close = matchClose(source, open);
     const call = source.slice(open + 1, close);
-    const title = /^\s*(['"`])((?:\\.|(?!\1).)*)\1/s.exec(call);
-    if (!title) throw new Error(`test title at line ${lineOf(source, open)} is not a string literal`);
+    const conditional = /^\.(?:skip|fixme)/.test(match[0].trim().replace(/^(?:it|test)/, '')) && !/^\s*['"`]/.test(call);
+    if (conditional) continue;
+    const title = /^\s*(['"`])((?:\\.|(?!\1).)*)\1\s*(?=[,)]|$)/s.exec(call);
+    if (!title) {
+      throw new Error(`test title at line ${lineOf(source, open)} is not a plain string literal`);
+    }
     const name = title[2];
     const afterTitle = open + 1 + title[0].length;
     const callback = /=>|\bfunction\b/.exec(source.slice(afterTitle, close));
@@ -104,13 +111,17 @@ export function bodiesWithoutThen(source: string): string[] {
       missing.push(name);
       continue;
     }
-    const end = matchClose(source, brace);
-    const body = source.slice(brace, end);
-    if (!hasThenComment(body)) missing.push(name);
+    if (!hasThenComment(source, brace, matchClose(source, brace))) missing.push(name);
   }
   return missing;
 }
 
-function hasThenComment(body: string): boolean {
-  return body.split('\n').some((line) => /^\s*\/\/ #then\b/.test(line));
+function hasThenComment(source: string, from: number, to: number): boolean {
+  for (let i = from; i < to; i++) {
+    const skipped = skipNonCode(source, i);
+    if (skipped === i) continue;
+    if (source.startsWith('//', i) && /^\/\/ #then\b/.test(source.slice(i, skipped))) return true;
+    i = skipped - 1;
+  }
+  return false;
 }
