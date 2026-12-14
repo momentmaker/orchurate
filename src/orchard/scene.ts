@@ -15,6 +15,7 @@ import { restartStationFade } from './station-fade';
 import { isTyping } from '../lib/dom';
 import { clampToSafe, createTags, placeTag, tagInsets } from './tags';
 import { NOT_GROWING } from './growth';
+import { bindWindow } from './window-bindings';
 import { createTreeView, disposeTreeView, setHighlight, type TreeView, type ViewContext } from './tree-view';
 import {
   followPending, nearestStation, nextTarget, settledStation, stationKind, walkFrom, walkStep, wheelMovesWalk,
@@ -59,6 +60,7 @@ export interface OrchardHandle {
   onBeforeRender(cb: (camera: THREE.PerspectiveCamera) => void): void;
   onViewReplaced(cb: (oldView: TreeView, newView: TreeView) => void): void;
   addClickHandler(fn: (x: number, y: number) => boolean): void;
+  dispose(): void;
 }
 
 export interface OrchardOptions {
@@ -363,7 +365,9 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
     ctx.uScale.value = renderer.getDrawingBufferSize(new THREE.Vector2()).y * 0.5;
     requestRender();
   };
-  new ResizeObserver(resize).observe(canvasHost);
+  const teardown = new AbortController();
+  const resizeObserver = new ResizeObserver(resize);
+  resizeObserver.observe(canvasHost);
   resize();
 
   let pageVisible = !document.hidden;
@@ -372,35 +376,22 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
   document.addEventListener('visibilitychange', () => {
     pageVisible = !document.hidden;
     updateLoop();
-  });
-  new IntersectionObserver(([entry]) => {
+  }, { signal: teardown.signal });
+  const trackObserver = new IntersectionObserver(([entry]) => {
     trackVisible = entry.isIntersecting;
     updateLoop();
-  }).observe(track);
+  });
+  trackObserver.observe(track);
 
   const markInput = (): void => {
     lastInput = performance.now();
     if (reducedMotion) requestRender();
   };
-  window.addEventListener('scroll', () => {
-    markInput();
-    if (pending !== null) pending = followPending(pending, currentTarget(), performance.now());
-  }, { passive: true });
-  window.addEventListener('wheel', (e) => {
-    if (wheelMovesWalk(e, currentTarget(), walk)) pending = null;
-  }, { capture: true, passive: true });
-  for (const type of ['touchstart', 'pointerdown']) {
-    window.addEventListener(type, () => { pending = null; }, { capture: true, passive: true });
-  }
-
   let dragX: number | null = null;
   let dragged = false;
   canvas.addEventListener('pointerdown', (e) => {
     dragX = e.clientX;
     dragged = false;
-  });
-  window.addEventListener('pointerup', () => {
-    dragX = null;
   });
   canvas.addEventListener('pointermove', (e) => {
     markInput();
@@ -431,41 +422,53 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
     if (id) window.dispatchEvent(new CustomEvent('orchard:open', { detail: { id } }));
   });
 
-  window.addEventListener('keydown', (e) => {
-    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
-    if (document.querySelector('dialog[open]') || isTyping(e.target)) return;
-    const rect = track.getBoundingClientRect();
-    if (rect.bottom <= 0 || rect.top >= window.innerHeight) return;
-    const step = walkStep(e.key);
-    if (step === null) return;
-    e.preventDefault();
-    markInput();
-    gotoStation(nextTarget(pending, lastStation ?? nearestStation(cam.t, walk), step, performance.now(), walk));
-  });
-
-  window.addEventListener('orchard:jump', (e) => {
-    markInput();
-    const station = walk.stationOf[(e as CustomEvent<{ index: number }>).detail.index];
-    if (station > 0) gotoStation(station);
-  });
-  window.addEventListener('orchard:goto', (e) => {
-    const { station, instant } = (e as CustomEvent<{ station: number; instant?: boolean }>).detail;
-    markInput();
-    gotoStation(station, instant === true);
-  });
-  window.addEventListener('orchard:focus', (e) => {
-    const { id, instant } = (e as CustomEvent<{ id: string; instant?: boolean }>).detail;
-    const index = indexOfId(id);
-    if (index === null || index < 0) return;
-    tryUpgrade(index);
-    gotoStation(walk.stationOf[index], instant === true);
-  });
-  window.addEventListener('orchard:highlight', (e) => {
-    const index = indexOfId((e as CustomEvent<{ id: string | null }>).detail.id);
-    if (listLit !== null && listLit !== hovered) setHighlight(views[listLit], false);
-    listLit = index !== null && index >= 0 ? index : null;
-    if (listLit !== null) setHighlight(views[listLit], true);
-    requestRender();
+  bindWindow(window, teardown.signal, {
+    scroll: () => {
+      markInput();
+      if (pending !== null) pending = followPending(pending, currentTarget(), performance.now());
+    },
+    wheel: (e) => {
+      if (wheelMovesWalk(e, currentTarget(), walk)) pending = null;
+    },
+    interrupt: () => {
+      pending = null;
+    },
+    pointerUp: () => {
+      dragX = null;
+    },
+    keydown: (e) => {
+      if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      if (document.querySelector('dialog[open]') || isTyping(e.target)) return;
+      const rect = track.getBoundingClientRect();
+      if (rect.bottom <= 0 || rect.top >= window.innerHeight) return;
+      const step = walkStep(e.key);
+      if (step === null) return;
+      e.preventDefault();
+      markInput();
+      gotoStation(nextTarget(pending, lastStation ?? nearestStation(cam.t, walk), step, performance.now(), walk));
+    },
+    jump: ({ index }) => {
+      markInput();
+      const station = walk.stationOf[index];
+      if (station > 0) gotoStation(station);
+    },
+    goto: ({ station, instant }) => {
+      markInput();
+      gotoStation(station, instant === true);
+    },
+    focus: ({ id, instant }) => {
+      const index = indexOfId(id);
+      if (index === null || index < 0) return;
+      tryUpgrade(index);
+      gotoStation(walk.stationOf[index], instant === true);
+    },
+    highlight: ({ id }) => {
+      const index = indexOfId(id);
+      if (listLit !== null && listLit !== hovered) setHighlight(views[listLit], false);
+      listLit = index !== null && index >= 0 ? index : null;
+      if (listLit !== null) setHighlight(views[listLit], true);
+      requestRender();
+    },
   });
 
   canvas.addEventListener('webglcontextlost', (e) => {
@@ -502,5 +505,11 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
     onBeforeRender: (cb) => beforeRenderCallbacks.push(cb),
     onViewReplaced: (cb) => replacedCallbacks.push(cb),
     addClickHandler: (fn) => clickHandlers.push(fn),
+    dispose: () => {
+      teardown.abort();
+      resizeObserver.disconnect();
+      trackObserver.disconnect();
+      renderer.setAnimationLoop(null);
+    },
   };
 }
