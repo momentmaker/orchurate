@@ -12,9 +12,10 @@ interface HarnessOptions {
   url: string;
   station?: number;
   reported?: boolean;
+  elementIds?: string[];
 }
 
-function createUrlHarness({ url, station = 0, reported = false }: HarnessOptions) {
+function createUrlHarness({ url, station = 0, reported = false, elementIds = [] }: HarnessOptions) {
   const parsed = new URL(url, 'https://orchurate.com');
   const location = { pathname: parsed.pathname, search: parsed.search, hash: parsed.hash };
   const writes: string[] = [];
@@ -39,6 +40,7 @@ function createUrlHarness({ url, station = 0, reported = false }: HarnessOptions
   let dialogOpen = false;
   const doc = {
     querySelector: (): object | null => (dialogOpen ? {} : null),
+    getElementById: (id: string): object | null => (elementIds.includes(id) ? {} : null),
     addEventListener: add(docListeners),
   };
   let current = station;
@@ -145,6 +147,19 @@ describe('initUrlFollow', () => {
     // #then
     expect(h.writes).toEqual(['/?q=1']);
     expect(h.location.hash).toBe('');
+  });
+
+  it('leaves the skip link hash alone when it names an element on the page', () => {
+    // #given
+    const h = createUrlHarness({ url: '/', station: 0, reported: true, elementIds: ['project-list'] });
+    h.wait();
+
+    // #when
+    h.editHash('#project-list');
+    h.wait();
+
+    // #then
+    expect(h.writes).toEqual([]);
   });
 
   it.each(['#kept', '#clearing'])('schedules no write when the hash changes to %s, which names a station', (hash) => {

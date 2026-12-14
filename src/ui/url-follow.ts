@@ -25,7 +25,9 @@ export function initUrlFollow(handle: OrchardHandle, win: Window = window, doc: 
 
   win.addEventListener('orchard:station', schedule);
   win.addEventListener('hashchange', () => {
-    if (stationForLocation(win.location.pathname, win.location.hash, handle.walk, ids) === null) schedule();
+    const { pathname, hash } = win.location;
+    if (stationForLocation(pathname, hash, handle.walk, ids) !== null || doc.getElementById(hash.slice(1))) return;
+    schedule();
   });
   doc.addEventListener('close', write, { capture: true });
   if (handle.stationReported()) schedule();
