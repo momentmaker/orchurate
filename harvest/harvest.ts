@@ -3,13 +3,14 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
   DETAIL_COMMITS, FOLD_DEPTH, OVERVIEW_COMMITS,
-  type Overview, type OverviewProject, type ProjectDetail, type ProjectEntry,
+  type Overview, type OverviewProject, type ProjectDetail, type ProjectEntry, type Seed,
 } from '../src/lib/types';
 import { buildFileTree, foldTree } from './file-tree';
 import { countLines, isBinary, isSkippedPath, looksGenerated } from './filters';
 import type { GitRunner } from './git';
 import { fetchFacts, type FetchFn } from './github';
 import { findAnomaly } from './anomaly';
+import { fetchComments, toSeeds } from './guestbook';
 import { GIT_LOG_ARGS, parseGitLog } from './history';
 import { topLanguages } from '../src/lib/languages';
 import { detailSampleSize, overviewSubset, sampleGlyphs, type SourceFile } from './sample';
@@ -20,6 +21,7 @@ export interface HarvestDeps {
   token?: string;
   repoUrl: (repo: string) => string;
   now: () => Date;
+  guestbook?: { repo: string; discussionNumber: number } | null;
 }
 
 export interface HarvestResult {
@@ -141,13 +143,23 @@ export async function harvestAll(
     warnings.push(...result.warnings);
   }
   const anomaly = findAnomaly(projects);
+  let guestbook: Seed[] = [];
+  if (deps.guestbook) {
+    try {
+      const comments = await fetchComments(deps.guestbook.repo, deps.guestbook.discussionNumber, deps.fetchFn, deps.token);
+      guestbook = toSeeds(comments, anomaly?.char ?? null);
+    } catch (err) {
+      warnings.push(`guestbook: comments unavailable (${(err as Error).message})`);
+    }
+  }
+  const extraText = [...(anomaly ? [anomaly.char] : []), ...guestbook.flatMap((s) => [s.text, s.author])];
   return {
     overview: {
       generatedAt: deps.now().toISOString(),
-      charset: collectCharset(projects, details, anomaly ? [anomaly.char] : []),
+      charset: collectCharset(projects, details, extraText),
       projects,
       anomaly,
-      guestbook: [],
+      guestbook,
     },
     details,
     warnings,

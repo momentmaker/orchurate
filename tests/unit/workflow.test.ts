@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
 
 interface Workflow {
+  on: Record<string, unknown>;
   permissions: Record<string, string>;
   jobs: Record<string, { permissions?: Record<string, string>; 'timeout-minutes'?: number }>;
 }
@@ -16,7 +17,11 @@ describe('deploy workflow', () => {
 
   it('gives Pages and OIDC write access to the deploy job only', () => {
     expect(workflow.jobs.deploy.permissions).toEqual({ pages: 'write', 'id-token': 'write' });
-    expect(workflow.jobs.build.permissions).toBeUndefined();
+    expect(workflow.jobs.build.permissions).toEqual({ contents: 'read', discussions: 'read' });
+  });
+
+  it('rebuilds when guestbook comments change', () => {
+    expect(workflow.on.discussion_comment).toEqual({ types: ['created', 'edited', 'deleted'] });
   });
 
   it('bounds how long each job can run', () => {

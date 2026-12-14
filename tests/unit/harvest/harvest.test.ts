@@ -24,6 +24,12 @@ const repoDir = makeRepo([
 const imagesOnly = makeRepo([{ message: 'art', time: 1_700_000_000, files: { 'a.png': png } }]);
 
 const okFetch: FetchFn = async (url) => {
+  if (url === 'https://api.github.com/graphql') {
+    return new Response(JSON.stringify({ data: { repository: { discussion: { comments: {
+      pageInfo: { hasNextPage: false, endCursor: null },
+      nodes: [{ author: { login: 'ada' }, bodyText: 'hi 🌻', createdAt: '2026-12-01T00:00:00Z', isMinimized: false }],
+    } } } } }));
+  }
   if (url.endsWith('/releases?per_page=12')) {
     return new Response(
       JSON.stringify([{ name: 'v1', tag_name: 'v1', published_at: '2026-01-01T00:00:00Z', html_url: 'https://g/r', draft: false }]),
@@ -125,6 +131,24 @@ describe('harvestAll', () => {
     expect(overview.charset).toContain('h');
     expect(overview.charset).toContain('@');
     expect(overview.charset.some((c) => /\s/.test(c))).toBe(false);
+  });
+
+  it('reads guestbook seeds when configured', async () => {
+    // #when
+    const { overview } = await harvestAll([entry('demo', 'o/demo')], deps({ token: 't', guestbook: { repo: 'o/r', discussionNumber: 1 } }));
+
+    // #then
+    expect(overview.guestbook).toEqual([{ author: 'ada', text: 'hi 🌻', createdAt: '2026-12-01T00:00:00Z', golden: false }]);
+    expect(overview.charset).toContain('🌻');
+  });
+
+  it('warns and continues when the guestbook cannot be read', async () => {
+    // #when
+    const { overview, warnings } = await harvestAll([entry('demo', 'o/demo')], deps({ guestbook: { repo: 'o/r', discussionNumber: 1 } }));
+
+    // #then
+    expect(overview.guestbook).toEqual([]);
+    expect(warnings.some((w) => w.startsWith('guestbook: comments unavailable'))).toBe(true);
   });
 });
 

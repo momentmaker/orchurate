@@ -1,4 +1,5 @@
 import { appendFile, readFile } from 'node:fs/promises';
+import { GUESTBOOK, guestbookEnabled } from '../src/config/guestbook';
 import { runGit } from './git';
 import { harvestAll } from './harvest';
 import { checkLinks } from './links';
@@ -15,6 +16,7 @@ async function main(): Promise<void> {
     token: process.env.GITHUB_TOKEN,
     repoUrl: (repo) => `https://github.com/${repo}.git`,
     now: () => new Date(),
+    guestbook: guestbookEnabled() ? { repo: GUESTBOOK.repo, discussionNumber: GUESTBOOK.discussionNumber as number } : null,
   });
   await writeOutputs(OUT_DIR, overview, details);
   const linkWarnings = await checkLinks(entries, fetch);
