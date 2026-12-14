@@ -17,7 +17,14 @@ const GLYPH_VERTEX = /* glsl */ `
   varying float vNear;
   varying float vBoost;
   varying float vAlpha;
+  #ifdef TINT
+  attribute float aTint;
+  varying float vTint;
+  #endif
   void main() {
+    #ifdef TINT
+    vTint = aTint;
+    #endif
     vec4 mv = modelViewMatrix * vec4(position, 1.0);
     float dist = max(-mv.z, 0.1);
     vNear = clamp((uGlyphDistance - dist) / (uGlyphDistance * 0.5), 0.0, 1.0);
@@ -42,6 +49,10 @@ const GLYPH_FRAGMENT = /* glsl */ `
   varying float vNear;
   varying float vBoost;
   varying float vAlpha;
+  #ifdef TINT
+  uniform vec3 uTintColor;
+  varying float vTint;
+  #endif
   void main() {
     vec2 cell = vec2(mod(vGlyph, uGrid.x), floor(vGlyph / uGrid.x));
     float glyphA = texture2D(uAtlas, (cell + gl_PointCoord) / uGrid).a;
@@ -49,6 +60,9 @@ const GLYPH_FRAGMENT = /* glsl */ `
     float a = mix(dotA, glyphA, vNear) * vAlpha * uAlpha * (0.22 + 0.18 * vNear + 0.6 * vBoost);
     if (a < 0.02) discard;
     vec3 c = mix(mix(uFarColor, uNearColor, vNear), uBoostColor, vBoost);
+    #ifdef TINT
+    c = mix(c, uTintColor, vTint);
+    #endif
     gl_FragColor = vec4(c * uSky * uHighlight, a);
     #include <colorspace_fragment>
   }
@@ -100,8 +114,10 @@ export function createGlyphMaterial(o: {
   uScale: SharedUniform;
   uSky: SharedUniform;
   uGrow?: SharedUniform;
+  tint?: number;
 }): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
+    defines: o.tint === undefined ? {} : { TINT: '' },
     uniforms: {
       uAtlas: { value: o.texture },
       uGrid: { value: new THREE.Vector2(o.cols, o.rows) },
@@ -115,6 +131,7 @@ export function createGlyphMaterial(o: {
       uHighlight: { value: 1 },
       uAlpha: { value: 1 },
       uGrow: o.uGrow ?? { value: NOT_GROWING },
+      uTintColor: { value: new THREE.Color(o.tint ?? 0) },
     },
     vertexShader: GLYPH_VERTEX,
     fragmentShader: GLYPH_FRAGMENT,

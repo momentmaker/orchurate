@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
+import { peakDrawCallsAlongWalk, PHONE_DRAW_CALL_BUDGET } from '../helpers/draw-calls';
 
 const SEED_COUNT = 60;
-const DRAW_CALL_BUDGET = 40;
 
 const fixtureSeeds = Array.from({ length: SEED_COUNT }, (_, i) => ({
   author: `visitor${i}`,
@@ -22,29 +22,18 @@ async function serveSeeds(page: Page): Promise<void> {
 test.describe('a phone held sideways with a full seed bed', () => {
   test.use({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
 
-  test('stays within the draw-call budget at a tree and in the clearing', async ({ page }) => {
+  test('stays within the draw-call budget at every tree and in the clearing once each settles', async ({ page }) => {
     // #given
+    test.setTimeout(150_000);
     await serveSeeds(page);
     await page.goto('/');
     await expect(page.locator('body')).toHaveAttribute('data-orchard', 'running', { timeout: 30_000 });
-    const callsAt = async (station: number): Promise<number> => {
-      await page.evaluate((s) => {
-        document.body.removeAttribute('data-draw-calls');
-        window.dispatchEvent(new CustomEvent('orchard:goto', { detail: { station: s, instant: true } }));
-      }, station);
-      await expect(page.locator('body')).toHaveAttribute('data-draw-calls', /^\d+$/, { timeout: 10_000 });
-      return Number(await page.locator('body').getAttribute('data-draw-calls'));
-    };
 
     // #when
-    const atTree = await callsAt(1);
-    const atClearing = await callsAt(99);
-    console.log(`phone draw calls with ${SEED_COUNT} seeds: tree ${atTree}, clearing ${atClearing}`);
+    const peaks = await peakDrawCallsAlongWalk(page);
+    console.log(`phone peak draw calls with ${SEED_COUNT} seeds: ${[...peaks].map(([s, n]) => `${s}:${n}`).join(' ')}`);
 
     // #then
-    expect(atTree).toBeGreaterThan(0);
-    expect(atTree).toBeLessThanOrEqual(DRAW_CALL_BUDGET);
-    expect(atClearing).toBeGreaterThan(0);
-    expect(atClearing).toBeLessThanOrEqual(DRAW_CALL_BUDGET);
+    expect(Math.max(...peaks.values())).toBeLessThanOrEqual(PHONE_DRAW_CALL_BUDGET);
   });
 });

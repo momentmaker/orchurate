@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { peakDrawCallsAlongWalk, PHONE_DRAW_CALL_BUDGET } from '../helpers/draw-calls';
 
 async function waitForOrchard(page: import('@playwright/test').Page, state: 'running' | 'frozen' = 'running'): Promise<void> {
   await page.goto('/');
@@ -147,27 +148,17 @@ test('a station event announces the nearest tree', async ({ page }) => {
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
-  test('stays within the draw-call budget at a tree and in the clearing', async ({ page }) => {
+  test('stays within the draw-call budget at every tree and in the clearing once each settles', async ({ page }) => {
     // #given
+    test.setTimeout(150_000);
     await waitForOrchard(page);
-    const callsAt = async (station: number): Promise<number> => {
-      await page.evaluate((s) => {
-        document.body.removeAttribute('data-draw-calls');
-        window.dispatchEvent(new CustomEvent('orchard:goto', { detail: { station: s, instant: true } }));
-      }, station);
-      await expect(page.locator('body')).toHaveAttribute('data-draw-calls', /^\d+$/, { timeout: 10_000 });
-      return Number(await page.locator('body').getAttribute('data-draw-calls'));
-    };
 
     // #when
-    const atTree = await callsAt(1);
-    const atClearing = await callsAt(99);
+    const peaks = await peakDrawCallsAlongWalk(page);
+    console.log(`phone peak draw calls: ${[...peaks].map(([s, n]) => `${s}:${n}`).join(' ')}`);
 
     // #then
-    expect(atTree).toBeGreaterThan(0);
-    expect(atTree).toBeLessThanOrEqual(40);
-    expect(atClearing).toBeGreaterThan(0);
-    expect(atClearing).toBeLessThanOrEqual(40);
+    expect(Math.max(...peaks.values())).toBeLessThanOrEqual(PHONE_DRAW_CALL_BUDGET);
   });
 });
 
