@@ -68,3 +68,26 @@ test('favicons and the manifest resolve', async ({ page, request }) => {
   const manifest = await (await request.get('/manifest.webmanifest')).json();
   for (const icon of manifest.icons) expect((await request.get(icon.src)).status()).toBe(200);
 });
+
+test('visitor pages load the analytics tracker for orchurate.com only, ignoring walk hashes', async ({ page }) => {
+  for (const path of ['/', '/p/kept/', '/anomaly/']) {
+    // #when
+    await page.goto(path);
+
+    // #then
+    const tracker = page.locator('script[data-website-id]');
+    await expect(tracker).toHaveAttribute('src', 'https://analytics.jivx.com/script.js');
+    await expect(tracker).toHaveAttribute('data-website-id', 'd0e039dc-9133-4094-941c-497a15090282');
+    await expect(tracker).toHaveAttribute('data-domains', 'orchurate.com');
+    await expect(tracker).toHaveAttribute('data-exclude-hash', 'true');
+    await expect(tracker).toHaveAttribute('defer', '');
+  }
+});
+
+test('the capture page used for share images loads no analytics tracker', async ({ page }) => {
+  // #when
+  await page.goto('/capture/');
+
+  // #then
+  await expect(page.locator('script[data-website-id]')).toHaveCount(0);
+});

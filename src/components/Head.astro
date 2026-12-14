@@ -1,4 +1,5 @@
 ---
+import { ANALYTICS_DOMAINS, ANALYTICS_SCRIPT_SRC, ANALYTICS_WEBSITE_ID } from '../config/analytics';
 import { jsonLdScript, type PageMeta } from '../lib/seo';
 
 interface Props {
@@ -34,3 +35,11 @@ const { meta, jsonLd } = Astro.props;
 <meta name="twitter:description" content={meta.description} />
 <meta name="twitter:image" content={meta.ogImage} />
 <script type="application/ld+json" set:html={jsonLdScript(jsonLd)} />
+<script
+  is:inline
+  defer
+  src={ANALYTICS_SCRIPT_SRC}
+  data-website-id={ANALYTICS_WEBSITE_ID}
+  data-domains={ANALYTICS_DOMAINS}
+  data-exclude-hash="true"
+></script>
