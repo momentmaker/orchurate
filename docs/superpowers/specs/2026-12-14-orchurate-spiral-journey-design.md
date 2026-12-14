@@ -54,7 +54,7 @@ Out of scope:
   - The outer radius is sized so neighboring trees never overlap.
   - The inner radius leaves room for the clearing.
   - Trees are evenly spaced along the spiral's arc length by order, not by date, so trees planted in the same week don't bunch up.
-  - Each tree sits on the outward side of the path.
+  - Trees stand on the spiral. The drawn path runs just outside them, on the camera's side, so the path and its month markers sit in the foreground of each view.
 - **Seed vault.** Vault trees (other people's projects) stand apart in a small violet grove outside the spiral, at the entrance. The walk passes them first, then joins the outer ring. Their dates are not part of the timeline.
 - **Clearing.** The clearing is the spiral's center. The nursery bed of guestbook seeds moves from the old "edge before the first tree" into the clearing.
 - **Distant forest.** It now rings the full horizon (360°), because the camera turns.
@@ -69,7 +69,7 @@ Scroll progress `p ∈ [0, 1]` maps to a sequence of **stations**:
 
 1. **Opening.** The camera stands outside the spiral, pulled back and slightly raised, looking in. The first tree sits off to one side, so the title has open sky.
 2. **One station per tree, in walk order.** As `p` passes a tree, the camera follows the path and swings through a partial orbit of about 40° around the tree. The parallax shows the point cloud as a 3D object. The look target eases from tree to tree.
-3. **Clearing.** The camera rises and turns to look down over the center. The final pose looks straight down, with a slight tilt so a sliver of horizon and sky remains, and the whole spiral is in view.
+3. **Clearing.** The camera rises and turns to look down over the center. The final pose looks down steeply (about 60° below the horizon), far enough back that the whole spiral is in view on any screen shape. The sky is out of frame here; the spiral's shape is the reveal.
 
 Rules:
 
