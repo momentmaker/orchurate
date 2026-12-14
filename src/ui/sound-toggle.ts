@@ -43,8 +43,9 @@ export function initSoundToggle(engine: SoundEngine, doc: Document = document, w
   if (on) {
     const gestures = ['click', 'keydown', 'touchend'];
     const disarm = (): void => gestures.forEach((name) => doc.removeEventListener(name, resume, true));
-    const resume = (): void => {
+    const resume = (e: Event): void => {
       if (!on) return disarm();
+      if (button.contains(e.target as Node | null)) return;
       engine
         .start()
         .then(() => {

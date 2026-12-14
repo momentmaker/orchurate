@@ -16,6 +16,7 @@ import { initTrail } from '../ui/trail';
 import { initUrlFollow } from '../ui/url-follow';
 import { initStroll } from '../ui/stroll';
 import { createSoundEngine } from '../sound/engine';
+import { voiceMix } from '../sound/voice';
 import { initSoundToggle } from '../ui/sound-toggle';
 
 export interface ExtrasOptions {
@@ -111,6 +112,17 @@ function attachNursery(handle: OrchardHandle, now: () => Date): void {
   handle.requestRender();
 }
 
+const VOICE_MIX_MS = 250;
+
+function attachVoices(handle: OrchardHandle): void {
+  window.setInterval(() => {
+    const width = Math.max(1, handle.canvasHost.clientWidth);
+    const xs = handle.views.map((_, i) => (handle.screenOf(i).x / width) * 2 - 1);
+    const levels = voiceMix(handle.cameraT(), handle.walk.stationOf, handle.walk.stationCount, xs);
+    window.dispatchEvent(new CustomEvent('orchard:voices', { detail: { levels } }));
+  }, VOICE_MIX_MS);
+}
+
 export function attachExtras(handle: OrchardHandle, options: ExtrasOptions): void {
   attachAtmosphere(handle, options.now);
   createMarkers(handle.scene, handle.ctx, handle.layout, handle.overview.projects);
@@ -122,5 +134,6 @@ export function attachExtras(handle: OrchardHandle, options: ExtrasOptions): voi
   initUrlFollow(handle);
   initStroll(handle);
   attachAnomaly(handle);
-  initSoundToggle(createSoundEngine());
+  initSoundToggle(createSoundEngine(window, { projects: handle.overview.projects, now: options.now }));
+  attachVoices(handle);
 }

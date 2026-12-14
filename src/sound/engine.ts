@@ -1,5 +1,8 @@
+import type { OverviewProject } from '../lib/types';
 import { atmosphereFor } from '../orchard/atmosphere';
 import { birdsPerMinute, createLeafLimiter, cricketsOn, MASTER_GAIN, noteFrequency, rustleFrequency, sapDegree, sapGain } from './score';
+import { voiceFor, type VoiceLevel } from './voice';
+import { createVoicePlayer, type VoicePlayer } from './voices';
 
 export interface SoundEngine {
   start(): Promise<void>;
@@ -17,10 +20,11 @@ const AMBIENCE_MS = 1000;
 const AIR_MS = 250;
 const MAX_AIR_GAIN = 0.12;
 
-export function createSoundEngine(win: Window = window): SoundEngine {
+export function createSoundEngine(win: Window = window, opts: { projects?: OverviewProject[]; now?: () => Date } = {}): SoundEngine {
   let ctx: AudioContext | null = null;
   let master: GainNode | null = null;
   let air: GainNode | null = null;
+  let voices: VoicePlayer | null = null;
   let noise: AudioBuffer | null = null;
   const timers: number[] = [];
   const listeners: Array<[string, EventListener]> = [];
@@ -105,6 +109,7 @@ export function createSoundEngine(win: Window = window): SoundEngine {
         return;
       }
       ctx = new AudioContext();
+      lastScroll = win.scrollY;
       master = ctx.createGain();
       master.gain.value = MASTER_GAIN;
       master.connect(ctx.destination);
@@ -112,6 +117,7 @@ export function createSoundEngine(win: Window = window): SoundEngine {
       const data = noise.getChannelData(0);
       for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
       startBed(ctx, master);
+      voices = createVoicePlayer(ctx, master, (opts.projects ?? []).map((p) => voiceFor(p, (opts.now ?? (() => new Date()))())));
 
       timers.push(
         win.setInterval(() => {
@@ -142,6 +148,12 @@ export function createSoundEngine(win: Window = window): SoundEngine {
         tone(1046.5, 1.5, 0.12);
         tone(1568, 1.8, 0.08);
       });
+      listen('orchard:voices', (e) => {
+        voices?.setMix((e as CustomEvent<{ levels: VoiceLevel[] }>).detail.levels);
+      });
+      listen('orchard:sprout', (e) => {
+        voices?.sprout((e as CustomEvent<{ index: number }>).detail.index);
+      });
       document.addEventListener('visibilitychange', onVisibility);
       await ctx.resume();
     },
@@ -149,6 +161,8 @@ export function createSoundEngine(win: Window = window): SoundEngine {
       timers.splice(0).forEach((id) => win.clearInterval(id));
       listeners.splice(0).forEach(([name, fn]) => win.removeEventListener(name, fn));
       document.removeEventListener('visibilitychange', onVisibility);
+      voices?.stop();
+      voices = null;
       ctx?.close().catch((err: unknown) => console.warn('orchurate: could not close the audio context', err));
       ctx = null;
       master = null;

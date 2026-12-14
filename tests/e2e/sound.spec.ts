@@ -49,3 +49,44 @@ test('a returning visitor keeps the choice but waits for a gesture', async ({ pa
   await page.keyboard.press('Shift');
   await expect.poll(() => contexts(page)).toBe(1);
 });
+
+test('the nearest tree gets the loudest voice and the clearing plays them all', async ({ page }) => {
+  // #given
+  await page.goto('/');
+  await expect(page.locator('body')).toHaveAttribute('data-orchard', 'running', { timeout: 30_000 });
+  const nextMix = () =>
+    page.evaluate(
+      () => new Promise<Array<{ index: number; level: number }>>((resolve) =>
+        window.addEventListener('orchard:voices', (e) => resolve((e as CustomEvent<{ levels: Array<{ index: number; level: number }> }>).detail.levels), { once: true })),
+    );
+
+  // #when
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('orchard:goto', { detail: { station: 2, instant: true } })));
+  await page.waitForTimeout(600);
+  const atTree = await nextMix();
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('orchard:goto', { detail: { station: 99, instant: true } })));
+  await page.waitForTimeout(600);
+  const atClearing = await nextMix();
+
+  // #then
+  expect(atTree.length).toBeLessThanOrEqual(2);
+  expect(Math.max(...atTree.map((v) => v.level))).toBeGreaterThan(0.9);
+  expect(atClearing.length).toBeGreaterThan(2);
+});
+
+test('turning sound on at a tree builds its voice without errors', async ({ page }) => {
+  // #given
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/');
+  await expect(page.locator('body')).toHaveAttribute('data-orchard', 'running', { timeout: 30_000 });
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('orchard:goto', { detail: { station: 2, instant: true } })));
+
+  // #when
+  await page.locator('#sound-toggle').click();
+  await page.waitForTimeout(1_500);
+
+  // #then
+  await expect(page.locator('#sound-toggle')).toHaveAttribute('aria-pressed', 'true');
+  expect(errors).toEqual([]);
+});
