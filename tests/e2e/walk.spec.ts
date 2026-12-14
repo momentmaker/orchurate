@@ -62,6 +62,22 @@ test('scrolling back before a key press lands does not skip a station', async ({
   await expect(page.locator('body')).toHaveAttribute('data-station', '1', { timeout: 10_000 });
 });
 
+test('a key press after the pending target expires steps from the real station', async ({ page }) => {
+  // #given
+  await waitForOrchard(page);
+  await page.keyboard.press('ArrowRight');
+  await page.waitForTimeout(100);
+
+  // #when
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  await page.waitForTimeout(1200);
+  await expect(page.locator('body')).toHaveAttribute('data-station', '0');
+  await page.keyboard.press('ArrowRight');
+
+  // #then
+  await expect(page.locator('body')).toHaveAttribute('data-station', '1', { timeout: 10_000 });
+});
+
 test('a station event announces the nearest tree', async ({ page }) => {
   // #given
   await waitForOrchard(page);

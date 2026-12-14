@@ -77,6 +77,7 @@ const SWAY_YAW = 0.06;
 const DRAW_CALL_SAMPLE_FRAMES = 30;
 const FADE_CLASS = 'station-fade';
 const PHONE_BRANCH_LOD = 90;
+const PENDING_MS = 900;
 
 export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle> {
   const { canvasHost, track, tagHost, overview, reducedMotion, onState } = opts;
@@ -149,6 +150,7 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
   let renderQueued = false;
   let lastStation: number | null = null;
   let pending: number | null = null;
+  let pendingUntil = 0;
   let lastDetail: StationDetail = { station: 0, kind: 'opening', id: null };
   let visibleKey = '';
   let frameCount = 0;
@@ -172,6 +174,7 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
     const s = Math.min(walk.stationCount - 1, Math.max(0, Math.round(station)));
     if (instant) snapNext = true;
     pending = s;
+    pendingUntil = performance.now() + PENDING_MS;
     window.scrollTo({
       top: scrollForIndex(s, walk.stationCount, trackTop(), track.offsetHeight, window.innerHeight),
       behavior: reducedMotion || instant ? 'auto' : 'smooth',
@@ -427,7 +430,7 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
     if (document.querySelector('dialog[open]')) return;
     const rect = track.getBoundingClientRect();
     if (rect.bottom <= 0 || rect.top >= window.innerHeight) return;
-    const current = pending ?? nearestStation(cam.t, walk);
+    const current = pending !== null && performance.now() < pendingUntil ? pending : nearestStation(cam.t, walk);
     const next =
       e.key === 'ArrowRight' || e.key === 'ArrowDown' ? current + 1
         : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? current - 1
