@@ -5,7 +5,7 @@ import {
   CAMERA_DISTANCE, clampTarget, directionOf, distanceScaleFor, indexForScroll, LOOK_HEIGHT, leanDirection, limitTurn, ORBIT_DEG,
   pointerLean, scrollForIndex, stationPose, stepCamera, stepSway, VFOV_DEG, type V3,
 } from '../../../src/orchard/camera';
-import { layoutSpiral } from '../../../src/orchard/spiral';
+import { layoutSpiral, type Station } from '../../../src/orchard/spiral';
 
 const project = (id: string, t: number): OverviewProject => ({
   ...seedlingOverview({ id, name: id, tagline: 't', kind: 'app', zone: 'grove', links: [] }),
@@ -53,6 +53,13 @@ describe('camera easing and scroll mapping', () => {
     expect(stepSway(1, false, 1)).toBeLessThan(1);
   });
 });
+
+const shiftStation = (s: Station, dx: number, dz: number): Station => {
+  const by = (p: { x: number; z: number }) => ({ x: p.x + dx, z: p.z + dz });
+  if (s.kind === 'opening') return { ...s, anchor: by(s.anchor) };
+  if (s.kind === 'tree') return { ...s, tree: by(s.tree) };
+  return { ...s, center: by(s.center) };
+};
 
 describe('stationPose', () => {
   it('stands outside a tree, looking at it, when exactly at its station', () => {
@@ -158,6 +165,38 @@ describe('stationPose', () => {
 
     // #then
     expect(pose.position.every(Number.isFinite)).toBe(true);
+    expect(pose.lookAt.every(Number.isFinite)).toBe(true);
+  });
+
+  it('walks an orchard of one tree from the opening to the clearing', () => {
+    // #given
+    const one = layoutSpiral([project('solo', 1)]);
+    const tree = one.stations[1];
+    if (tree.kind !== 'tree') throw new Error('expected a tree station');
+
+    // #when
+    const poses = [0, 0.5, 1, 1.5, 2].map((t) => stationPose(t, one.stations, opts));
+
+    // #then
+    expect(poses.every((p) => [...p.position, ...p.lookAt].every(Number.isFinite))).toBe(true);
+    expect(poses[2].lookAt).toEqual([tree.tree.x, LOOK_HEIGHT, tree.tree.z]);
+  });
+
+  it('blends around the spiral center rather than the world origin', () => {
+    // #given
+    const dx = 40;
+    const dz = -25;
+    const shifted = stations.map((s) => shiftStation(s, dx, dz));
+
+    // #when
+    const drift = [0.5, 2.5, stations.length - 1.5].map((t) => {
+      const home = stationPose(t, stations, opts);
+      const away = stationPose(t, shifted, opts);
+      return len(sub(away.position, [home.position[0] + dx, home.position[1], home.position[2] + dz]));
+    });
+
+    // #then
+    drift.forEach((d) => expect(d).toBeCloseTo(0, 6));
   });
 });
 
@@ -175,7 +214,8 @@ describe('camera helpers', () => {
 
     // #then
     expect(angle(turned, [0, 0, -1])).toBeCloseTo(0.2);
-    expect(limitTurn([0, 0, -1], [0.05, 0, -1], 0.2)).toEqual([0.05, 0, -1].map((v) => v / Math.hypot(0.05, 1)));
+    const within = limitTurn([0, 0, -1], [0.05, 0, -1], 0.2);
+    [0.05, 0, -1].forEach((v, k) => expect(within[k]).toBeCloseTo(v / Math.hypot(0.05, 1), 10));
   });
 
   it('falls back to the target when the current heading is not a number', () => {
@@ -192,6 +232,21 @@ describe('camera helpers', () => {
 
     // #then
     expect(angle(turned, [0, 0, -1])).toBeCloseTo(0.2);
+  });
+
+  it.each([89.9, 89.43, 60, -60, -89.9])('turns by the full cap when the target is directly behind a heading at %s° elevation', (deg) => {
+    // #given
+    const e = (deg * Math.PI) / 180;
+    const heading: V3 = [0.3 * Math.cos(e), Math.sin(e), -Math.sqrt(0.91) * Math.cos(e)];
+    const behind: V3 = [-heading[0], -heading[1], -heading[2]];
+    const cap = 1.6 * 0.1;
+
+    // #when
+    const turned = limitTurn(heading, behind, cap);
+
+    // #then
+    expect(len(turned)).toBeCloseTo(1, 10);
+    expect(angle(turned, heading)).toBeCloseTo(cap, 6);
   });
 
   it('leans right for positive yaw and up for positive pitch', () => {

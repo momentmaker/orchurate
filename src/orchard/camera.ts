@@ -1,4 +1,4 @@
-import type { Station } from './spiral';
+import type { Station, XZ } from './spiral';
 
 export type V3 = [number, number, number];
 
@@ -102,16 +102,25 @@ function poseAt(station: Station, t: number, index: number, aspect: number, redu
   };
 }
 
-function blendPolar(a: V3, b: V3, f: number): V3 {
-  const ra = Math.hypot(a[0], a[2]);
-  const rb = Math.hypot(b[0], b[2]);
-  const aa = Math.atan2(a[2], a[0]);
-  let delta = Math.atan2(b[2], b[0]) - aa;
+function blendPolar(a: V3, b: V3, f: number, center: XZ): V3 {
+  const ax = a[0] - center.x;
+  const az = a[2] - center.z;
+  const bx = b[0] - center.x;
+  const bz = b[2] - center.z;
+  const ra = Math.hypot(ax, az);
+  const rb = Math.hypot(bx, bz);
+  const aa = Math.atan2(az, ax);
+  let delta = Math.atan2(bz, bx) - aa;
   if (delta > Math.PI) delta -= 2 * Math.PI;
   if (delta < -Math.PI) delta += 2 * Math.PI;
   const r = ra + (rb - ra) * f;
   const ang = aa + delta * f;
-  return [Math.cos(ang) * r, a[1] + (b[1] - a[1]) * f, Math.sin(ang) * r];
+  return [center.x + Math.cos(ang) * r, a[1] + (b[1] - a[1]) * f, center.z + Math.sin(ang) * r];
+}
+
+function spiralCenter(stations: Station[]): XZ {
+  const clearing = stations[stations.length - 1];
+  return clearing?.kind === 'clearing' ? clearing.center : { x: 0, z: 0 };
 }
 
 const lerp3 = (a: V3, b: V3, f: number): V3 => [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f];
@@ -130,7 +139,7 @@ export function stationPose(t: number, stations: Station[], opts: { aspect: numb
   const f = smooth(0.2, 0.8, clamped - k);
   if (f === 0) return a;
   if (f === 1) return b;
-  return { position: blendPolar(a.position, b.position, f), lookAt: lerp3(a.lookAt, b.lookAt, f) };
+  return { position: blendPolar(a.position, b.position, f, spiralCenter(stations)), lookAt: lerp3(a.lookAt, b.lookAt, f) };
 }
 
 const normalize = (v: V3): V3 => {
@@ -149,11 +158,19 @@ export function limitTurn(current: V3, target: V3, maxAngle: number): V3 {
   const cos = clamp(a[0] * b[0] + a[1] * b[1] + a[2] * b[2], -1, 1);
   const angle = Math.acos(cos);
   if (angle <= maxAngle || angle < 1e-6) return b;
-  if (angle > Math.PI - 1e-6) return leanDirection(a, maxAngle, 0);
+  if (angle > Math.PI - 1e-6) return turnAway(a, maxAngle);
   const sin = Math.sin(angle);
   const wa = Math.sin(angle - maxAngle) / sin;
   const wb = Math.sin(maxAngle) / sin;
   return normalize([a[0] * wa + b[0] * wb, a[1] * wa + b[1] * wb, a[2] * wa + b[2] * wb]);
+}
+
+function turnAway(a: V3, maxAngle: number): V3 {
+  const h = Math.hypot(a[0], a[2]);
+  const side: V3 = h > 1e-3 ? [-a[2] / h, 0, a[0] / h] : normalize([1 - a[0] * a[0], -a[0] * a[1], -a[0] * a[2]]);
+  const c = Math.cos(maxAngle);
+  const s = Math.sin(maxAngle);
+  return [a[0] * c + side[0] * s, a[1] * c + side[1] * s, a[2] * c + side[2] * s];
 }
 
 export function leanDirection(dir: V3, yaw: number, pitch: number): V3 {
