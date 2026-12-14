@@ -32,6 +32,7 @@ export interface FakeAudio {
   destination: object;
   starts: number[];
   gains: FakeParam[];
+  sources: Array<{ loop: boolean }>;
   createGain(): { gain: FakeParam };
   createStereoPanner(): { pan: FakeParam };
   createOscillator(): { type: string; frequency: FakeParam; start(at: number): void; stop(at: number): void };
@@ -51,6 +52,7 @@ export function createFakeAudio(): FakeAudio {
     destination: {},
     starts: [],
     gains: [],
+    sources: [],
     createGain: () => {
       const gain = param();
       audio.gains.push(gain);
@@ -59,7 +61,11 @@ export function createFakeAudio(): FakeAudio {
     createStereoPanner: () => node({ pan: param() }),
     createOscillator: () => node({ type: 'sine', frequency: param(), start: (at: number) => void audio.starts.push(at), stop: () => undefined }),
     createBiquadFilter: () => node({ type: 'lowpass', frequency: param(), Q: param() }),
-    createBufferSource: () => node({ buffer: null, loop: false, start: () => undefined }),
+    createBufferSource: () => {
+      const source = node({ buffer: null, loop: false, start: () => undefined });
+      audio.sources.push(source);
+      return source;
+    },
     createBuffer: () => ({ getChannelData: () => new Float32Array(16) }),
     resume: async () => {
       audio.state = 'running';

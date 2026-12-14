@@ -138,3 +138,27 @@ describe('sound engine voice-mix polling', () => {
     expect(h.mixEvents()).toBe(1);
   });
 });
+
+describe('sound engine ambient bed', () => {
+  it('starts no constant drone under the voices when sound is turned on', async () => {
+    // #given
+    const h = harness();
+
+    // #when
+    await h.engine.start();
+
+    // #then
+    expect(h.audio[0].starts).toHaveLength(0);
+  });
+
+  it('plays no looping wind that follows scrolling when sound is turned on', async () => {
+    // #given
+    const h = harness();
+
+    // #when
+    await h.engine.start();
+
+    // #then
+    expect(h.audio[0].sources.filter((s) => s.loop)).toHaveLength(0);
+  });
+});

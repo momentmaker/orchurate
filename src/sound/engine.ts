@@ -17,21 +17,17 @@ interface SapDetail {
 }
 
 const AMBIENCE_MS = 1000;
-const AIR_MS = 250;
 const MIX_MS = 250;
-const MAX_AIR_GAIN = 0.12;
 
 export function createSoundEngine(win: Window = window, opts: { projects?: OverviewProject[]; now?: () => Date; mix?: () => VoiceLevel[] } = {}): SoundEngine {
   let ctx: AudioContext | null = null;
   let master: GainNode | null = null;
-  let air: GainNode | null = null;
   let voices: VoicePlayer | null = null;
   let noise: AudioBuffer | null = null;
   const timers: number[] = [];
   let mixTimer: number | null = null;
   const listeners: Array<[string, EventListener]> = [];
   const leaves = createLeafLimiter();
-  let lastScroll = win.scrollY;
 
   const listen = (name: string, fn: EventListener): void => {
     win.addEventListener(name, fn);
@@ -71,34 +67,6 @@ export function createSoundEngine(win: Window = window, opts: { projects?: Overv
     src.stop(t + duration);
   };
 
-  const startBed = (c: AudioContext, out: GainNode): void => {
-    const hum = c.createGain();
-    hum.gain.value = 0.06;
-    const lowpass = c.createBiquadFilter();
-    lowpass.type = 'lowpass';
-    lowpass.frequency.value = 400;
-    for (const freq of [55, 55.4]) {
-      const osc = c.createOscillator();
-      osc.type = 'triangle';
-      osc.frequency.value = freq;
-      osc.connect(lowpass);
-      osc.start();
-    }
-    lowpass.connect(hum).connect(out);
-
-    const loop = c.createBufferSource();
-    loop.buffer = noise;
-    loop.loop = true;
-    const band = c.createBiquadFilter();
-    band.type = 'bandpass';
-    band.frequency.value = 800;
-    band.Q.value = 0.7;
-    air = c.createGain();
-    air.gain.value = 0;
-    loop.connect(band).connect(air).connect(out);
-    loop.start();
-  };
-
   const syncMixPolling = (): void => {
     if (mixTimer !== null) win.clearInterval(mixTimer);
     mixTimer = null;
@@ -120,14 +88,12 @@ export function createSoundEngine(win: Window = window, opts: { projects?: Overv
         return;
       }
       ctx = new (win as Window & typeof globalThis).AudioContext();
-      lastScroll = win.scrollY;
       master = ctx.createGain();
       master.gain.value = MASTER_GAIN;
       master.connect(ctx.destination);
       noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
       const data = noise.getChannelData(0);
       for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
-      startBed(ctx, master);
       voices = createVoicePlayer(ctx, master, (opts.projects ?? []).map((p) => voiceFor(p, (opts.now ?? (() => new Date()))())), win);
 
       timers.push(
@@ -136,12 +102,6 @@ export function createSoundEngine(win: Window = window, opts: { projects?: Overv
           if (Math.random() < birdsPerMinute(atm.phase) / 60) tone(2200 + Math.random() * 800, 0.12, 0.08, 'sine', 3400 + Math.random() * 600);
           if (cricketsOn(atm.phase, atm.season)) noiseBurst(4500, 0.05, 0.015);
         }, AMBIENCE_MS),
-        win.setInterval(() => {
-          if (!ctx || !air) return;
-          const speed = (Math.abs(win.scrollY - lastScroll) * 1000) / AIR_MS;
-          lastScroll = win.scrollY;
-          air.gain.setTargetAtTime(Math.min(MAX_AIR_GAIN, speed / 4000), ctx.currentTime, 0.3);
-        }, AIR_MS),
       );
 
       listen('orchard:sap', (e) => {
@@ -179,7 +139,6 @@ export function createSoundEngine(win: Window = window, opts: { projects?: Overv
       ctx = null;
       syncMixPolling();
       master = null;
-      air = null;
       noise = null;
     },
     isRunning: () => ctx?.state === 'running',
