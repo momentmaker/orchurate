@@ -1,0 +1,37 @@
+---
+import type { OverviewProject } from '../lib/types';
+
+interface Props {
+  project: OverviewProject;
+}
+
+const { project: p } = Astro.props;
+const latest = p.releases[0];
+const owner = p.entry.repo?.split('/')[0];
+---
+
+<dialog class="panel" id={`panel-${p.entry.id}`} aria-labelledby={`panel-title-${p.entry.id}`}>
+  <form method="dialog"><button class="close" aria-label="Close">×</button></form>
+  <p class="panel-kind">
+    {p.entry.kind}{p.entry.zone === 'vault' && owner && ` · seed vault · by ${owner}`}
+  </p>
+  <h2 id={`panel-title-${p.entry.id}`}>{p.entry.name}</h2>
+  <p class="panel-tagline">{p.entry.tagline}</p>
+  {
+    p.status === 'grown' ? (
+      <dl class="facts">
+        <div><dt>Commits</dt><dd>{p.totals.commits.toLocaleString('en-US')}</dd></div>
+        <div><dt>Latest release</dt><dd>{latest ? `${latest.name} · ${latest.date.slice(0, 10)}` : 'none yet'}</dd></div>
+        <div><dt>Languages</dt><dd>{p.languages.length ? p.languages.join(', ') : '—'}</dd></div>
+        <div><dt>License</dt><dd>{p.license ?? '—'}</dd></div>
+      </dl>
+    ) : (
+      <p class="germinating">GERMINATING</p>
+    )
+  }
+  <p class="panel-links">
+    {p.entry.url ? <a class="visit big" href={p.entry.url}>Visit site ↗</a> : <span class="soon big">Coming soon</span>}
+    {p.entry.repo && <a href={`https://github.com/${p.entry.repo}`}>GitHub</a>}
+    {p.entry.links.map((l) => <a href={l.url}>{l.label}</a>)}
+  </p>
+</dialog>
