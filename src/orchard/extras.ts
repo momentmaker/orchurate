@@ -7,7 +7,9 @@ import { createAtmosphereView, FOREST_MARGIN } from './atmosphere-view';
 import { nearestSeed } from './nursery';
 import { createNursery } from './nursery-view';
 import type { OrchardHandle } from './scene';
+import { initCaption } from '../ui/caption';
 import { initCaptureMenu } from '../ui/capture-menu';
+import { initTrail } from '../ui/trail';
 import { createSoundEngine } from '../sound/engine';
 import { initSoundToggle } from '../ui/sound-toggle';
 
@@ -104,6 +106,8 @@ export function attachExtras(handle: OrchardHandle, options: ExtrasOptions): voi
   attachNursery(handle, options.now);
   if (options.capture) return;
   initCaptureMenu(handle, options.now);
+  initCaption(handle, options.now);
+  initTrail(handle);
   attachAnomaly(handle);
   initSoundToggle(createSoundEngine());
 }
