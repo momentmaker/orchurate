@@ -33,8 +33,10 @@ export function initStroll(handle: OrchardHandle, doc: Document = document, win:
     wakeLock
       ?.request('screen')
       .then((l) => {
-        if (on) lock = l;
-        else l.release().catch((err: unknown) => console.warn('orchurate: could not release the wake lock', err));
+        if (on) {
+          releaseLock();
+          lock = l;
+        } else l.release().catch((err: unknown) => console.warn('orchurate: could not release the wake lock', err));
       })
       .catch((err: unknown) => console.warn('orchurate: Stroll runs without a wake lock', err));
   };
@@ -92,7 +94,10 @@ export function initStroll(handle: OrchardHandle, doc: Document = document, win:
   doc.addEventListener('visibilitychange', () => {
     if (!on) return;
     if (doc.hidden) clear();
-    else schedule(handle.currentStation().station);
+    else {
+      requestLock();
+      schedule(handle.currentStation().station);
+    }
   });
   render();
 }
