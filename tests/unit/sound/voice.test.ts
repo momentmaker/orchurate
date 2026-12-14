@@ -14,6 +14,8 @@ const project = (id: string, over: Partial<OverviewProject> = {}): OverviewProje
   languages: ['TypeScript'],
   ...over,
 });
+const baseRatio = (depth: number): number => (depth === 0.6 ? 2 : depth === 1.4 ? 3.5 : 1);
+const jitterOf = (v: { timbre: { fmRatio: number; fmDepth: number } }): number => v.timbre.fmRatio / baseRatio(v.timbre.fmDepth);
 const inScale = (freq: number): boolean => {
   let f = freq;
   while (f >= 523.25) f /= 2;
@@ -23,34 +25,58 @@ const inScale = (freq: number): boolean => {
 
 describe('euclid', () => {
   it('spreads pulses evenly', () => {
+    // #given
+    const pulses = 3;
+
+    // #when
+    const pattern = euclid(pulses, 8);
+
     // #then
-    expect(euclid(3, 8)).toEqual([true, false, false, true, false, false, true, false]);
+    expect(pattern).toEqual([true, false, false, true, false, false, true, false]);
     expect(euclid(5, 8).filter(Boolean)).toHaveLength(5);
   });
 
   it('rotates the pattern to the right', () => {
+    // #given
+    const rotation = 1;
+
+    // #when
+    const pattern = euclid(3, 8, rotation);
+
     // #then
-    expect(euclid(3, 8, 1)).toEqual([false, true, false, false, true, false, false, true]);
+    expect(pattern).toEqual([false, true, false, false, true, false, false, true]);
   });
 });
 
 describe('voiceFor', () => {
   it('gives the same tree the same voice every time', () => {
+    // #given
+    const first = voiceFor(project('kept'), NOW);
+
+    // #when
+    const second = voiceFor(project('kept'), NOW);
+
     // #then
-    expect(voiceFor(project('kept'), NOW)).toEqual(voiceFor(project('kept'), NOW));
+    expect(second).toEqual(first);
   });
 
   it('gives different trees different voices', () => {
+    // #given
+    const ids = ['kept', 'pancakemaker'];
+
     // #when
-    const a = voiceFor(project('kept'), NOW);
-    const b = voiceFor(project('pancakemaker'), NOW);
+    const a = voiceFor(project(ids[0]), NOW);
+    const b = voiceFor(project(ids[1]), NOW);
 
     // #then
     expect([a.root, a.degrees.join(), a.steps]).not.toEqual([b.root, b.degrees.join(), b.steps]);
   });
 
   it('only ever plays notes of the shared pentatonic scale', () => {
-    for (const id of ['a', 'b', 'c', 'kept', 'ehlo', 'open-points']) {
+    // #given
+    const ids = ['a', 'b', 'c', 'kept', 'ehlo', 'open-points'];
+
+    for (const id of ids) {
       // #when
       const v = voiceFor(project(id), NOW);
 
@@ -60,8 +86,11 @@ describe('voiceFor', () => {
   });
 
   it('keeps the rhythm musical: a known step count and at least two pulses', () => {
+    // #given
+    const commits = Array.from({ length: 200 }, (_, i) => commit(i % 80));
+
     // #when
-    const v = voiceFor(project('kept', { commits: Array.from({ length: 200 }, (_, i) => commit(i % 80)) }), NOW);
+    const v = voiceFor(project('kept', { commits }), NOW);
 
     // #then
     expect(STEP_CHOICES).toContain(v.steps);
@@ -101,6 +130,22 @@ describe('voiceFor', () => {
   });
 });
 
+describe('voiceFor timbre stability', () => {
+  it('keeps the fm jitter when a repo gains or loses a detected language', () => {
+    // #given
+    const ids = ['kept', 'pancakemaker', 'ehlo', 'open-points'];
+
+    for (const id of ids) {
+      // #when
+      const withLanguage = voiceFor(project(id, { languages: ['TypeScript'] }), NOW);
+      const without = voiceFor(project(id, { languages: [] }), NOW);
+
+      // #then
+      expect(jitterOf(without)).toBeCloseTo(jitterOf(withLanguage), 10);
+    }
+  });
+});
+
 describe('voiceMix', () => {
   const stationOf = [1, 2, 3, 4];
 
@@ -109,13 +154,19 @@ describe('voiceMix', () => {
     const mix = voiceMix(2, stationOf, 6, [0, 0.5, -0.5, 0.9]);
 
     // #then
-    expect(mix).toHaveLength(MAX_VOICES);
+    expect(mix.length).toBeLessThanOrEqual(MAX_VOICES);
     expect(mix[0]).toEqual({ index: 1, level: 1, pan: 0.4 });
   });
 
   it('keeps the opening quiet', () => {
+    // #given
+    const screenX = [0, 0, 0, 0];
+
+    // #when
+    const mix = voiceMix(0, stationOf, 6, screenX);
+
     // #then
-    expect(voiceMix(0, stationOf, 6, [0, 0, 0, 0])).toEqual([]);
+    expect(mix).toEqual([]);
   });
 
   it('plays every voice quietly together in the clearing', () => {
@@ -124,5 +175,27 @@ describe('voiceMix', () => {
 
     // #then
     expect(mix.map((m) => m.level)).toEqual([CLEARING_LEVEL, CLEARING_LEVEL, CLEARING_LEVEL, CLEARING_LEVEL]);
+  });
+});
+
+describe('voiceMix continuity', () => {
+  it('never jumps by more than 0.05 for a 0.01 step along the whole walk', () => {
+    // #given
+    const stationOf = [1, 2, 3, 4];
+    const levelsAt = (t: number): number[] => {
+      const mix = voiceMix(t, stationOf, 6, [0, 0, 0, 0]);
+      return stationOf.map((_, i) => mix.find((m) => m.index === i)?.level ?? 0);
+    };
+    let worst = 0;
+
+    // #when
+    for (let t = 0; t < 5.5; t += 0.01) {
+      const a = levelsAt(t);
+      const b = levelsAt(t + 0.01);
+      worst = Math.max(worst, ...a.map((v, i) => Math.abs(v - b[i])));
+    }
+
+    // #then
+    expect(worst).toBeLessThanOrEqual(0.05);
   });
 });

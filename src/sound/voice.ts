@@ -36,6 +36,10 @@ export const STEP_CHOICES = [8, 12, 16] as const;
 export const VOICE_RANGE = 1.5;
 export const CLEARING_LEVEL = 0.25;
 export const MAX_VOICES = 2;
+const OPENING_EDGE = 0.5;
+const CLEARING_BLEND = 1;
+const CUTOFF_EASE = 0.4;
+const MIN_LEVEL = 0.001;
 const DAY = 86_400;
 const RECENT_DAYS = 90;
 const BRIGHT_DAYS = 120;
@@ -62,7 +66,8 @@ export function voiceFor(project: OverviewProject, now: Date): Voice {
   const cellLength = 4 + Math.floor(rng() * 3);
   const cell = Array.from({ length: cellLength }, () => root + Math.floor(rng() * 7) - 2);
   const steps = STEP_CHOICES[Math.floor(rng() * STEP_CHOICES.length)];
-  const family = degreeForLanguage(project.languages[0] ?? null) ?? Math.floor(rng() * 10);
+  const fallbackFamily = Math.floor(rng() * 10);
+  const family = degreeForLanguage(project.languages[0] ?? null) ?? fallbackFamily;
   const base = FAMILIES[family % FAMILIES.length];
   const fmRatio = base.fmRatio * (1 + (rng() - 0.5) * 0.1);
 
@@ -91,14 +96,21 @@ export function voiceFor(project: OverviewProject, now: Date): Voice {
   };
 }
 
+const smooth = (x: number): number => {
+  const k = clamp(x, 0, 1);
+  return k * k * (3 - 2 * k);
+};
+
 export function voiceMix(t: number, stationOf: number[], stationCount: number, screenX: number[]): VoiceLevel[] {
   const pan = (i: number): number => Math.round(clamp((screenX[i] ?? 0) * 0.8, -0.8, 0.8) * 1000) / 1000;
-  if (t < 0.5) return [];
-  if (t > stationCount - 1.5) return stationOf.map((_, index) => ({ index, level: CLEARING_LEVEL, pan: pan(index) }));
-  return stationOf
-    .map((station, index) => ({ index, d: Math.abs(station - t) }))
-    .filter(({ d }) => d < VOICE_RANGE)
-    .sort((a, b) => a.d - b.d)
-    .slice(0, MAX_VOICES)
-    .map(({ index, d }) => ({ index, level: 1 - d / VOICE_RANGE, pan: pan(index) }));
+  const opening = smooth(t / OPENING_EDGE);
+  const clearing = smooth(t - (stationCount - 1.5 - CLEARING_BLEND));
+  const ranked = stationOf.map((station, index) => ({ index, d: Math.abs(station - t) })).sort((a, b) => a.d - b.d);
+  const cutoff = ranked[MAX_VOICES]?.d ?? Infinity;
+  return ranked
+    .map(({ index, d }) => {
+      const near = d < VOICE_RANGE ? (1 - d / VOICE_RANGE) * opening * smooth((cutoff - d) / CUTOFF_EASE) : 0;
+      return { index, level: near + (CLEARING_LEVEL - near) * clearing, pan: pan(index) };
+    })
+    .filter(({ level }) => level > MIN_LEVEL);
 }
