@@ -55,6 +55,7 @@ export interface OrchardHandle {
   screenOf(projectIndex: number): ScreenPoint;
   gotoStation(station: number, instant?: boolean): void;
   currentStation(): StationDetail;
+  stationReported(): boolean;
   loadAllDetails(onProgress?: (loaded: number, total: number) => void): Promise<void>;
   onFrame(cb: (nowSec: number, dt: number, visible: Set<number>) => void): void;
   onBeforeRender(cb: (camera: THREE.PerspectiveCamera) => void): void;
@@ -509,6 +510,7 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
     screenOf,
     gotoStation,
     currentStation: () => lastDetail,
+    stationReported: () => lastStation !== null,
     loadAllDetails,
     onFrame: (cb) => frameCallbacks.push(cb),
     onBeforeRender: (cb) => beforeRenderCallbacks.push(cb),

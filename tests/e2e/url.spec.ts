@@ -74,7 +74,7 @@ test('a project page lands at its tree with its panel open', async ({ page }) =>
   await expect(page.locator('body')).toHaveAttribute('data-station', String(stationOf('pilgrim-landing')), { timeout: 10_000 });
 });
 
-test('an unknown or junk hash lands at the opening without errors', async ({ page }) => {
+test('an unknown hash lands at the opening without errors', async ({ page }) => {
   // #given
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -82,12 +82,53 @@ test('an unknown or junk hash lands at the opening without errors', async ({ pag
   // #when
   await page.goto('/#nope');
   await running(page);
-  await page.goto('/#%E0%A4%A');
+
+  // #then
+  await expect(page.locator('body')).toHaveAttribute('data-station', '0', { timeout: 10_000 });
+  await expect(page).toHaveURL(/\/$/, { timeout: 2_000 });
+  expect(errors).toEqual([]);
+});
+
+test('a junk hash loaded fresh lands at the opening without errors', async ({ page }) => {
+  // #given
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+
+  // #when
+  await page.goto('/#%%%junk');
   await running(page);
 
   // #then
-  await expect(page.locator('body')).toHaveAttribute('data-station', '0');
+  await expect(page.locator('body')).toHaveAttribute('data-station', '0', { timeout: 10_000 });
+  await expect(page).toHaveURL(/\/$/, { timeout: 2_000 });
   expect(errors).toEqual([]);
+});
+
+test('an unknown hash typed at the opening is cleaned from the address bar', async ({ page }) => {
+  // #given
+  await page.goto('/?utm_source=test');
+  await running(page);
+  await expect(page.locator('body')).toHaveAttribute('data-station', '0', { timeout: 10_000 });
+
+  // #when
+  await page.evaluate(() => {
+    window.location.hash = 'nope';
+  });
+
+  // #then
+  await expect(page).toHaveURL(/\/\?utm_source=test$/, { timeout: 2_000 });
+});
+
+test('walking keeps the query string in the URL', async ({ page }) => {
+  // #given
+  await page.goto('/?utm_source=test');
+  await running(page);
+
+  // #when
+  await page.keyboard.press('ArrowRight');
+
+  // #then
+  await expect(page).toHaveURL(new RegExp(`/\\?utm_source=test#${firstId}$`), { timeout: 5_000 });
 });
 
 test.describe('without WebGL', () => {

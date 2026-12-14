@@ -38,12 +38,13 @@ export function stationKind(station: number, walk: Walk): StationKind {
   return station >= walk.stationCount - 1 ? 'clearing' : 'tree';
 }
 
-export function hashForStation(station: number, walk: Walk, ids: string[]): string {
+export function hashForStation(station: number, walk: Walk, ids: string[], search = ''): string {
   const kind = stationKind(station, walk);
-  if (kind === 'opening') return '/';
-  if (kind === 'clearing') return `/#${CLEARING_HASH}`;
+  const root = `/${search}`;
+  if (kind === 'opening') return root;
+  if (kind === 'clearing') return `${root}#${CLEARING_HASH}`;
   const projectIndex = walk.projectAt[station];
-  return projectIndex === null ? '/' : `/#${encodeURIComponent(ids[projectIndex])}`;
+  return projectIndex === null ? root : `${root}#${encodeURIComponent(ids[projectIndex])}`;
 }
 
 function decode(text: string): string | null {

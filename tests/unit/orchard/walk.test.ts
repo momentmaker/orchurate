@@ -82,6 +82,13 @@ describe('station URLs', () => {
     expect(hashForStation(4, walk, ids)).toBe('/#clearing');
   });
 
+  it('carries the query string into every station URL', () => {
+    // #then
+    expect([0, 2, 4].map((s) => hashForStation(s, walk, ids, '?utm_source=feed'))).toEqual([
+      '/?utm_source=feed', '/?utm_source=feed#kept', '/?utm_source=feed#clearing',
+    ]);
+  });
+
   it('reads a tree hash, the clearing hash and a project page path', () => {
     // #then
     expect(stationForLocation('/', '#kept', walk, ids)).toBe(2);

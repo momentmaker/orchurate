@@ -1,5 +1,5 @@
 import type { OrchardHandle } from '../orchard/scene';
-import { hashForStation } from '../orchard/walk';
+import { hashForStation, stationForLocation } from '../orchard/walk';
 
 export const URL_DEBOUNCE_MS = 400;
 
@@ -8,9 +8,12 @@ export function initUrlFollow(handle: OrchardHandle, win: Window = window, doc: 
   let timer: number | null = null;
 
   const write = (): void => {
-    if (doc.querySelector('dialog[open]')) return;
-    const next = hashForStation(handle.currentStation().station, handle.walk, ids);
-    if (win.location.pathname + win.location.hash !== next) win.history.replaceState(null, '', next);
+    if (!handle.stationReported() || doc.querySelector('dialog[open]')) return;
+    const { pathname, search, hash } = win.location;
+    const station = handle.currentStation().station;
+    if (stationForLocation(pathname, hash, handle.walk, ids) === station) return;
+    const next = hashForStation(station, handle.walk, ids, search);
+    if (pathname + search + hash !== next) win.history.replaceState(null, '', next);
   };
   const schedule = (): void => {
     if (timer !== null) win.clearTimeout(timer);
@@ -21,6 +24,9 @@ export function initUrlFollow(handle: OrchardHandle, win: Window = window, doc: 
   };
 
   win.addEventListener('orchard:station', schedule);
+  win.addEventListener('hashchange', () => {
+    if (stationForLocation(win.location.pathname, win.location.hash, handle.walk, ids) === null) schedule();
+  });
   doc.addEventListener('close', write, { capture: true });
-  schedule();
+  if (handle.stationReported()) schedule();
 }
