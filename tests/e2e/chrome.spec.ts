@@ -113,23 +113,28 @@ test('a grown project panel still shows its facts', async ({ page }) => {
   await expect(page.locator('#panel-kept dl.facts')).toBeVisible();
 });
 
-test.describe('on a tablet', () => {
-  test.use({ viewport: { width: 768, height: 1024 } });
+const intersects = (a: { x: number; y: number; width: number; height: number }, b: { x: number; y: number; width: number; height: number }): boolean =>
+  a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 
-  test('the dock and the trail do not overlap', async ({ page }) => {
-    // #given
-    await waitForOrchard(page);
+for (const viewport of [{ width: 768, height: 1024 }, { width: 721, height: 900 }]) {
+  test.describe(`on a ${viewport.width}×${viewport.height} tablet`, () => {
+    test.use({ viewport });
 
-    // #when
-    await page.keyboard.press('ArrowRight');
-    await expect(page.locator('body')).toHaveAttribute('data-station', '1');
-    await page.waitForTimeout(600);
-    const dock = (await page.locator('#dock').boundingBox())!;
-    const trail = (await page.locator('#trail').boundingBox())!;
+    test('the trail stays clear of the dock and the project toggle', async ({ page }) => {
+      // #given
+      await waitForOrchard(page);
 
-    // #then
-    const apart =
-      dock.x + dock.width <= trail.x || trail.x + trail.width <= dock.x || dock.y + dock.height <= trail.y || trail.y + trail.height <= dock.y;
-    expect(apart).toBe(true);
+      // #when
+      await page.keyboard.press('ArrowRight');
+      await expect(page.locator('body')).toHaveAttribute('data-station', '1');
+      await page.waitForTimeout(600);
+      const dock = (await page.locator('#dock').boundingBox())!;
+      const trail = (await page.locator('#trail').boundingBox())!;
+      const toggle = (await page.locator('#project-list .list-toggle').boundingBox())!;
+
+      // #then
+      expect(intersects(dock, trail)).toBe(false);
+      expect(intersects(toggle, trail)).toBe(false);
+    });
   });
-});
+}

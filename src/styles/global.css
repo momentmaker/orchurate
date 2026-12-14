@@ -194,7 +194,7 @@ body[data-orchard='running'] .plain-list, body[data-orchard='frozen'] .plain-lis
 body[data-orchard='running'] .site-footer, body[data-orchard='frozen'] .site-footer { display: none; }
 
 @media (min-width: 721px) and (max-width: 960px) {
-  body[data-orchard='running'] .trail, body[data-orchard='frozen'] .trail { top: 1.2rem; bottom: auto; left: 50%; transform: translateX(-50%); }
+  body[data-orchard='running'] .trail, body[data-orchard='frozen'] .trail { top: auto; bottom: 1.6rem; right: 1.5rem; left: auto; transform: none; }
 }
 
 @media (max-width: 720px) {
