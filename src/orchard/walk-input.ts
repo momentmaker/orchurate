@@ -22,7 +22,8 @@ export function nextTarget(pending: PendingTarget | null, current: number, step:
   const last = walk.stationCount - 1;
   if (step === 'first') return 0;
   if (step === 'last') return last;
-  const from = pending !== null && now - pending.movedAt < PENDING_STALL_MS ? pending.station : current;
+  const live = pending !== null && (pending.gap < PENDING_SLACK || now - pending.movedAt < PENDING_STALL_MS);
+  const from = live ? pending.station : current;
   return Math.min(last, Math.max(0, from + step));
 }
 

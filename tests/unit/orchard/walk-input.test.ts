@@ -52,6 +52,14 @@ describe('nextTarget', () => {
     expect(nextTarget(pending, 2, 1, 1000 + PENDING_STALL_MS, walk)).toBe(3);
   });
 
+  it('keeps the pending target while the scroll rests on it waiting for the camera', () => {
+    // #given
+    const landed = traveling(4, 0.003, 1000);
+
+    // #then
+    expect(nextTarget(landed, 2, -1, 1000 + PENDING_STALL_MS * 5, walk)).toBe(3);
+  });
+
   it('jumps to the ends regardless of what is pending', () => {
     // #given
     const pending = traveling(2, 1, 0);
