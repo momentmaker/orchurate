@@ -51,5 +51,6 @@ export function toSeeds(comments: RawComment[], anomalyChar: string | null): See
       const text = Array.from(golden ? body.slice(marker.length).trim() : body).slice(0, SEED_TEXT_MAX).join('');
       return { author: c.author?.login ?? 'ghost', text, createdAt: c.createdAt, golden };
     })
+    .filter((s) => s.text.length > 0)
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }

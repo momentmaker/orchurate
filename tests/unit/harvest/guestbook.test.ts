@@ -46,6 +46,17 @@ describe('toSeeds', () => {
     expect(toSeeds([comment({ bodyText: `${goldenMarker('c')} hi` })], null)[0].golden).toBe(false);
     expect(toSeeds([comment({ bodyText: `${goldenMarker('x')} hi` })], 'c')[0].golden).toBe(false);
   });
+
+  it('drops comments that are empty once the golden marker is removed', () => {
+    // #given
+    const marker = goldenMarker('✦');
+
+    // #when
+    const seeds = toSeeds([comment({ bodyText: '   ' }), comment({ bodyText: marker }), comment({ bodyText: `${marker} hi` })], '✦');
+
+    // #then
+    expect(seeds.map((s) => s.text)).toEqual(['hi']);
+  });
 });
 
 describe('fetchComments', () => {

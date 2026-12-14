@@ -119,4 +119,15 @@ describe('llms.txt', () => {
     expect(text.indexOf('## Seed vault')).toBeLessThan(text.indexOf('[cep]'));
     expect(text).not.toContain('/anomaly/');
   });
+
+  it('leaves out the seed vault heading when there is no vault', () => {
+    // #given
+    const groveOnly = { ...overview, projects: overview.projects.filter((p) => p.entry.zone === 'grove') };
+
+    // #when
+    const text = llmsTxt(groveOnly);
+
+    // #then
+    expect(text).not.toContain('## Seed vault');
+  });
 });

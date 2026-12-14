@@ -104,12 +104,22 @@ function attachNursery(handle: OrchardHandle, now: () => Date): void {
   };
   handle.addClickHandler((x, y) => seedAt(x, y) !== null);
   handle.renderer.domElement.addEventListener('pointermove', (e) => {
+    if (e.buttons) {
+      tag.hidden = true;
+      return;
+    }
     const rect = handle.renderer.domElement.getBoundingClientRect();
     seedAt(e.clientX - rect.left, e.clientY - rect.top);
   });
   window.addEventListener('scroll', () => {
     tag.hidden = true;
   }, { passive: true });
+  let density = handle.density();
+  handle.onBeforeRender(() => {
+    if (handle.density() === density) return;
+    density = handle.density();
+    nursery.setDensity(density);
+  });
   handle.requestRender();
 }
 

@@ -13,22 +13,6 @@ function line(p: OverviewProject): string {
 export function llmsTxt(o: Overview): string {
   const grove = o.projects.filter((p) => p.entry.zone === 'grove').map(line);
   const vault = o.projects.filter((p) => p.entry.zone === 'vault').map(line);
-  return [
-    '# orchurate',
-    '',
-    `> ${SITE_DESCRIPTION}`,
-    '',
-    WHAT_IS,
-    '',
-    '## Projects',
-    '',
-    ...grove,
-    '',
-    '## Seed vault',
-    '',
-    'Open source projects by others that share our vibe.',
-    '',
-    ...vault,
-    '',
-  ].join('\n');
+  const vaultSection = vault.length ? ['## Seed vault', '', 'Open source projects by others that share our vibe.', '', ...vault, ''] : [];
+  return ['# orchurate', '', `> ${SITE_DESCRIPTION}`, '', WHAT_IS, '', '## Projects', '', ...grove, '', ...vaultSection].join('\n');
 }

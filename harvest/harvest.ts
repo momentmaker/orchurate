@@ -12,6 +12,7 @@ import { fetchFacts, type FetchFn } from './github';
 import { findAnomaly } from './anomaly';
 import { fetchComments, toSeeds } from './guestbook';
 import { GIT_LOG_ARGS, parseGitLog } from './history';
+import { NURSERY_MAX } from '../src/orchard/nursery';
 import { MARKER_TEXT } from '../src/orchard/timeline';
 import { WEATHER_TEXT } from '../src/orchard/weather';
 import { topLanguages } from '../src/lib/languages';
@@ -151,7 +152,7 @@ export async function harvestAll(
   if (deps.guestbook) {
     try {
       const comments = await fetchComments(deps.guestbook.repo, deps.guestbook.discussionNumber, deps.fetchFn, deps.token);
-      guestbook = toSeeds(comments, anomaly?.char ?? null);
+      guestbook = toSeeds(comments, anomaly?.char ?? null).slice(0, NURSERY_MAX);
     } catch (err) {
       warnings.push(`guestbook: comments unavailable (${(err as Error).message})`);
     }

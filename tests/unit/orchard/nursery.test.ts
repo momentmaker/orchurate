@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Seed } from '../../../src/lib/types';
-import { NURSERY_MAX, nearestSeed, nurseryPositions, seedGlyphCount, seedScale, visibleSeeds } from '../../../src/orchard/nursery';
+import { CLEARING_RADIUS } from '../../../src/orchard/spiral';
+import { NURSERY_INNER, NURSERY_MAX, nearestSeed, nurseryPositions, seedGlyphCount, seedScale, visibleSeeds } from '../../../src/orchard/nursery';
 
 const now = new Date('2026-12-29T00:00:00Z');
 
@@ -33,18 +34,22 @@ describe('nursery layout', () => {
     expect(visibleSeeds(seeds)[0].author).toBe('a0');
   });
 
-  it('places seeds inside the bed before the first tree, the same way every time', () => {
+  it('rings the seeds around the clearing center, the same way every time', () => {
     // #when
     const spots = nurseryPositions(60);
 
     // #then
     expect(spots).toEqual(nurseryPositions(60));
     for (const s of spots) {
-      expect(s.x).toBeGreaterThanOrEqual(-14);
-      expect(s.x).toBeLessThanOrEqual(-4);
-      expect(s.z).toBeGreaterThanOrEqual(-4);
-      expect(s.z).toBeLessThanOrEqual(6);
+      const r = Math.hypot(s.x, s.z);
+      expect(r).toBeGreaterThanOrEqual(NURSERY_INNER);
+      expect(r).toBeLessThanOrEqual(CLEARING_RADIUS * 0.7);
     }
+  });
+
+  it('grows a seed with an unreadable date to full size instead of vanishing', () => {
+    // #then
+    expect(seedScale('not a date', new Date('2026-12-14T00:00:00Z'))).toBe(1);
   });
 
   it('finds the seed under the pointer', () => {

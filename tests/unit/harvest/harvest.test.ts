@@ -152,6 +152,24 @@ describe('harvestAll', () => {
     expect(overview.guestbook).toEqual([]);
     expect(warnings.some((w) => w.startsWith('guestbook: comments unavailable'))).toBe(true);
   });
+
+  it('keeps only the newest sixty seeds in the overview', async () => {
+    // #given
+    const nodes = Array.from({ length: 80 }, (_, i) => ({
+      author: { login: `a${i}` }, bodyText: `seed ${i}`, createdAt: new Date(Date.UTC(2026, 0, 1) + i * 86_400_000).toISOString(), isMinimized: false,
+    }));
+    const manySeeds: FetchFn = async (url, init) =>
+      url === 'https://api.github.com/graphql'
+        ? new Response(JSON.stringify({ data: { repository: { discussion: { comments: { pageInfo: { hasPreviousPage: false, startCursor: null }, nodes } } } } }))
+        : okFetch(url, init);
+
+    // #when
+    const { overview } = await harvestAll([entry('ehlo')], deps({ token: 't', fetchFn: manySeeds, guestbook: { repo: 'o/r', discussionNumber: 1 } }));
+
+    // #then
+    expect(overview.guestbook).toHaveLength(60);
+    expect(overview.guestbook[0].text).toBe('seed 79');
+  });
 });
 
 describe('collectCharset', () => {
