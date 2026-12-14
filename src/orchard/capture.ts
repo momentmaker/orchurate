@@ -109,16 +109,16 @@ export async function renderPng(handle: OrchardHandle, size: CaptureSize, opts: 
   const target = new THREE.WebGLRenderTarget(size.width, size.height);
   target.texture.colorSpace = THREE.SRGBColorSpace;
   const previous = { aspect: camera.aspect, scale: ctx.uScale.value };
-  const restoreColors = opts.golden ? paintGold(scene) : () => undefined;
-  camera.aspect = size.width / size.height;
-  camera.updateProjectionMatrix();
-  ctx.uScale.value = size.height * 0.5;
+  const pixels = new Uint8Array(size.width * size.height * 4);
+  let restoreColors: () => void = () => undefined;
   try {
+    if (opts.golden) restoreColors = paintGold(scene);
+    camera.aspect = size.width / size.height;
+    camera.updateProjectionMatrix();
+    ctx.uScale.value = size.height * 0.5;
     renderer.setRenderTarget(target);
     renderer.render(scene, camera);
-    const pixels = new Uint8Array(size.width * size.height * 4);
     renderer.readRenderTargetPixels(target, 0, 0, size.width, size.height, pixels);
-    return await pixelsToPng(pixels, size, opts.stamp);
   } finally {
     renderer.setRenderTarget(null);
     target.dispose();
@@ -128,6 +128,7 @@ export async function renderPng(handle: OrchardHandle, size: CaptureSize, opts: 
     ctx.uScale.value = previous.scale;
     handle.requestRender();
   }
+  return pixelsToPng(pixels, size, opts.stamp);
 }
 
 export function asciiFromScene(handle: OrchardHandle): string[] {

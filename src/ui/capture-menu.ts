@@ -9,6 +9,7 @@ export function initCaptureMenu(handle: OrchardHandle, now: () => Date, doc: Doc
   const menu = doc.getElementById('capture-menu');
   const status = doc.getElementById('capture-status');
   if (!button || !menu || !status) return;
+  let busy = false;
 
   button.addEventListener('click', () => {
     const open = menu.hidden;
@@ -18,6 +19,9 @@ export function initCaptureMenu(handle: OrchardHandle, now: () => Date, doc: Doc
 
   menu.querySelectorAll<HTMLButtonElement>('button[data-capture]').forEach((item) =>
     item.addEventListener('click', async () => {
+      if (busy) return;
+      busy = true;
+      menu.setAttribute('aria-busy', 'true');
       const choice = item.dataset.capture as CaptureChoice | 'text';
       const date = now();
       const stamp = captureStamp(date, seasonFor(date));
@@ -35,6 +39,9 @@ export function initCaptureMenu(handle: OrchardHandle, now: () => Date, doc: Doc
       } catch (err) {
         console.error('orchurate: capture failed', err);
         status.textContent = 'Capture failed. Try a smaller size.';
+      } finally {
+        busy = false;
+        menu.removeAttribute('aria-busy');
       }
     }),
   );
