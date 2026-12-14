@@ -1,4 +1,4 @@
-import type { OverviewProject } from '../lib/types';
+import type { FirstCommit, OverviewProject } from '../lib/types';
 
 export interface XZ {
   x: number;
@@ -62,12 +62,23 @@ function phiAt(table: ArcTable, a: number): number {
   return table.phi[lo] + f * ARC_STEP;
 }
 
+interface Indexed {
+  p: OverviewProject;
+  i: number;
+}
+
+interface PlantedIndexed extends Indexed {
+  p: OverviewProject & { firstCommit: FirstCommit };
+}
+
+const isPlantedGrove = (x: Indexed): x is PlantedIndexed => x.p.entry.zone === 'grove' && x.p.firstCommit !== null;
+
 export function walkOrder(projects: OverviewProject[]): number[] {
-  const indexed = projects.map((p, i) => ({ p, i }));
+  const indexed: Indexed[] = projects.map((p, i) => ({ p, i }));
   const vault = indexed.filter(({ p }) => p.entry.zone === 'vault').map(({ i }) => i);
   const planted = indexed
-    .filter(({ p }) => p.entry.zone === 'grove' && p.firstCommit !== null)
-    .sort((a, b) => a.p.firstCommit!.t - b.p.firstCommit!.t || a.i - b.i)
+    .filter(isPlantedGrove)
+    .sort((a, b) => a.p.firstCommit.t - b.p.firstCommit.t || a.i - b.i)
     .map(({ i }) => i);
   const waiting = indexed.filter(({ p }) => p.entry.zone === 'grove' && p.firstCommit === null).map(({ i }) => i);
   return [...vault, ...planted, ...waiting];

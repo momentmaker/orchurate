@@ -109,8 +109,11 @@ describe('layoutSpiral', () => {
     const withVault = layoutSpiral(orchard);
     const groveOnly = layoutSpiral(orchard.filter((p) => p.entry.zone === 'grove'));
 
+    // #when
+    const vaultIndex = orchard.findIndex((p) => p.entry.zone === 'vault');
+
     // #then
-    expect(withVault.vaultCenter).toEqual(withVault.positions[7]);
+    expect(withVault.vaultCenter).toEqual(withVault.positions[vaultIndex]);
     expect(groveOnly.vaultCenter).toBeNull();
   });
 
@@ -123,5 +126,47 @@ describe('layoutSpiral', () => {
     expect(one.stations.map((s) => s.kind)).toEqual(['opening', 'tree', 'clearing']);
     expect(none.stations.map((s) => s.kind)).toEqual(['opening', 'clearing']);
     expect(Number.isFinite(none.outerRadius)).toBe(true);
+  });
+
+  it.each([
+    ['an empty orchard', [] as OverviewProject[]],
+    ['a single tree', [project('solo', 'grove', 1)]],
+  ])('keeps every position, outward vector and path point finite for %s', (_label, projects) => {
+    // #given
+    const layout = layoutSpiral(projects);
+
+    // #when
+    const points = [...layout.positions, ...layout.outward, ...layout.path];
+
+    // #then
+    expect(layout.path.length).toBeGreaterThan(0);
+    expect(points.every((p) => Number.isFinite(p.x) && Number.isFinite(p.z))).toBe(true);
+  });
+
+  it('walks a vault-only orchard and centers the vault on its trees', () => {
+    // #given
+    const vaultOnly = [project('a', 'vault', 3), project('b', 'vault', 1)];
+
+    // #when
+    const layout = layoutSpiral(vaultOnly);
+
+    // #then
+    expect(layout.order).toEqual([0, 1]);
+    expect(layout.stations.map((s) => s.kind)).toEqual(['opening', 'tree', 'tree', 'clearing']);
+    expect(layout.vaultCenter?.x).toBeCloseTo((layout.positions[0].x + layout.positions[1].x) / 2);
+    expect(layout.vaultCenter?.z).toBeCloseTo((layout.positions[0].z + layout.positions[1].z) / 2);
+  });
+
+  it('walks an orchard of unplanted trees in listed order', () => {
+    // #given
+    const unplanted = [project('x', 'grove', null), project('y', 'grove', null), project('z', 'grove', null)];
+
+    // #when
+    const layout = layoutSpiral(unplanted);
+
+    // #then
+    expect(layout.order).toEqual([0, 1, 2]);
+    expect(layout.positions.every((p) => Number.isFinite(p.x) && Number.isFinite(p.z))).toBe(true);
+    expect(layout.vaultCenter).toBeNull();
   });
 });
