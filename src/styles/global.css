@@ -107,7 +107,7 @@ body:not([data-orchard='running']):not([data-orchard='frozen']) .orchard-corner 
 .capture-menu button:hover, .capture-menu button:focus-visible { color: var(--amber); }
 .capture-menu button[hidden] { display: none; }
 .capture-status { margin: 0.2rem 0 0; color: var(--dim); }
-@media (max-width: 720px) { .orchard-corner { bottom: auto; top: 9rem; } .capture-menu { bottom: auto; top: calc(100% + 0.4rem); } }
+@media (max-width: 720px) { .orchard-corner { bottom: auto; top: 9rem; } .capture-menu { bottom: auto; top: calc(100% + 0.4rem); } body[data-orchard-out-of-view] .orchard-corner { display: none; } }
 
 .unlocks { padding-left: 1.1rem; line-height: 1.7; }
 .anomaly h2 { color: #fff1a8; }
@@ -116,7 +116,8 @@ body:not([data-orchard='running']):not([data-orchard='frozen']) .orchard-corner 
 
 .guestbook-list { margin-top: 2.5rem; }
 .guestbook-list ul { display: grid; gap: 0.5rem; padding: 0; list-style: none; font-size: 0.85rem; }
+.guestbook-list li { overflow-wrap: anywhere; }
 .guestbook-list .author { color: var(--dim); }
 .guestbook-list .golden, .guestbook-list .golden .author { color: #fff1a8; }
 .giscus-host { min-height: 12rem; }
-.seed-tag { max-width: 22rem; white-space: normal; pointer-events: none; }
+.seed-tag { max-width: 22rem; white-space: normal; overflow-wrap: anywhere; pointer-events: none; }

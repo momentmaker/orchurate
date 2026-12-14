@@ -63,6 +63,9 @@ export async function startCapture(doc: Document = document, win: Window = windo
     onDetailLoaded: (index) => {
       if (index === framing.index) markReady();
     },
+    onDetailFailed: (index, err) => {
+      if (index === framing.index) body.dataset.captureError = String(err);
+    },
   });
   attachLife(handle, { now: () => at });
   attachExtras(handle, { now: () => at, capture: true });

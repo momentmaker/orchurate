@@ -95,7 +95,7 @@ export function createSoundEngine(win: Window = window): SoundEngine {
 
   const onVisibility = (): void => {
     if (!ctx) return;
-    void (document.hidden ? ctx.suspend() : ctx.resume());
+    (document.hidden ? ctx.suspend() : ctx.resume()).catch((err: unknown) => console.warn('orchurate: could not change audio state', err));
   };
 
   return {

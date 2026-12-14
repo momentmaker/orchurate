@@ -34,6 +34,9 @@ export async function startOrchard(): Promise<void> {
         body.dataset.orchard = state;
       },
     });
+    const openPanel = document.querySelector('dialog.panel[open]');
+    const initialId = openPanel?.id.replace(/^panel-/, '');
+    if (initialId) window.dispatchEvent(new CustomEvent('orchard:focus', { detail: { id: initialId, instant: true } }));
     attachLife(handle);
     const { attachExtras } = await import('./extras');
     attachExtras(handle, { now: () => new Date() });

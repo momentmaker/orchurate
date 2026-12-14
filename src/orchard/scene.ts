@@ -36,6 +36,7 @@ export interface OrchardOptions {
   fixedTarget?: number;
   distanceScale?: number;
   onDetailLoaded?: (index: number) => void;
+  onDetailFailed?: (index: number, err: unknown) => void;
   canvasHost: HTMLElement;
   track: HTMLElement;
   tagHost: HTMLElement;
@@ -103,10 +104,10 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
   const trackTop = () => track.getBoundingClientRect().top + window.scrollY;
   const currentTarget = () =>
     opts.fixedTarget ?? indexForScroll(window.scrollY, count, trackTop(), track.offsetHeight, window.innerHeight);
-  const scrollToIndex = (i: number) =>
+  const scrollToIndex = (i: number, instant = false) =>
     window.scrollTo({
       top: scrollForIndex(i, count, trackTop(), track.offsetHeight, window.innerHeight),
-      behavior: reducedMotion ? 'auto' : 'smooth',
+      behavior: reducedMotion || instant ? 'auto' : 'smooth',
     });
 
   let cam: CameraState = { t: currentTarget(), target: currentTarget() };
@@ -135,7 +136,7 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
   const upgrade = (i: number) => {
     const project = projects[i];
     if (!project || !project.hasDetail || views[i].detailLoaded) return;
-    void loader.load(project.entry.id).then((detail) => {
+    loader.load(project.entry.id).then((detail) => {
       if (!detail || views[i].detailLoaded) return;
       const old = views[i];
       const next = createTreeView(project, detail.glyphs, detail.commits, ctx, { anomaly: anomalyFor(project), files: detail.files });
@@ -150,6 +151,9 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
       replacedCallbacks.forEach((cb) => cb(old, next));
       applyDensity();
       requestRender();
+    }).catch((err: unknown) => {
+      console.warn(`orchurate: could not load the detail for ${project.entry.id}`, err);
+      opts.onDetailFailed?.(i, err);
     });
   };
 
@@ -236,6 +240,8 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
   });
   new IntersectionObserver(([entry]) => {
     trackVisible = entry.isIntersecting;
+    if (trackVisible) delete document.body.dataset.orchardOutOfView;
+    else document.body.dataset.orchardOutOfView = '';
     updateLoop();
   }).observe(track);
 
@@ -295,10 +301,11 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
     scrollToIndex((e as CustomEvent<{ index: number }>).detail.index);
   });
   window.addEventListener('orchard:focus', (e) => {
-    const index = indexOfId((e as CustomEvent<{ id: string }>).detail.id);
+    const { id, instant } = (e as CustomEvent<{ id: string; instant?: boolean }>).detail;
+    const index = indexOfId(id);
     if (index === null || index < 0) return;
     upgrade(index);
-    scrollToIndex(index);
+    scrollToIndex(index, instant === true);
   });
   window.addEventListener('orchard:highlight', (e) => {
     const index = indexOfId((e as CustomEvent<{ id: string | null }>).detail.id);

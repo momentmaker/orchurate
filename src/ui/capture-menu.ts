@@ -21,12 +21,12 @@ export function initCaptureMenu(handle: OrchardHandle, now: () => Date, doc: Doc
     item.addEventListener('click', async () => {
       if (busy) return;
       busy = true;
-      menu.setAttribute('aria-busy', 'true');
-      const choice = item.dataset.capture as CaptureChoice | 'text';
-      const date = now();
-      const stamp = captureStamp(date, seasonFor(date));
-      status.textContent = 'Rendering…';
       try {
+        menu.setAttribute('aria-busy', 'true');
+        const choice = item.dataset.capture as CaptureChoice | 'text';
+        const date = now();
+        const stamp = captureStamp(date, seasonFor(date));
+        status.textContent = 'Rendering…';
         if (choice === 'text') {
           downloadBlob(new Blob([asciiDocument(asciiFromScene(handle), stamp)], { type: 'text/plain' }), captureFilename(date, null, 'txt'));
           status.textContent = 'Saved plain text.';

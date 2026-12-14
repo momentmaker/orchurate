@@ -5,7 +5,7 @@ import '../styles/global.css';
 import Head from '../components/Head.astro';
 import AnomalyPanel from '../components/AnomalyPanel.astro';
 import GuestbookPanel from '../components/GuestbookPanel.astro';
-import { guestbookEnabled } from '../config/guestbook';
+import { discussionUrl, guestbookEnabled } from '../config/guestbook';
 import ProjectPanel from '../components/ProjectPanel.astro';
 import type { PageMeta } from '../lib/seo';
 import { WHAT_IS } from '../lib/seo';
@@ -21,6 +21,7 @@ interface Props {
 const { overview, meta, jsonLd, initialPanel } = Astro.props;
 const { projects } = overview;
 const guestbookOn = guestbookEnabled();
+const guestbookUrl = guestbookOn ? discussionUrl() : null;
 const github = (repo?: string) => (repo ? `https://github.com/${repo}` : undefined);
 ---
 
@@ -107,7 +108,10 @@ const github = (repo?: string) => (repo ? `https://github.com/${repo}` : undefin
           guestbookOn && (
             <section class="guestbook-list" id="guestbook" aria-labelledby="guestbook-heading">
               <h2 id="guestbook-heading">Guestbook</h2>
-              <p><button type="button" class="corner-button" data-plant>Plant a seed</button></p>
+              <p>
+                <button type="button" class="corner-button" data-plant>Plant a seed</button>
+                {guestbookUrl && <a class="guestbook-link" href={guestbookUrl}>Open the guestbook on GitHub ↗</a>}
+              </p>
               {overview.guestbook.length > 0 && (
                 <ul>
                   {overview.guestbook.slice(0, 20).map((seed) => (

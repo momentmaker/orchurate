@@ -54,3 +54,56 @@ test('"Skip the orchard" is on screen without keyboard focus', async ({ page }) 
   // #then
   await expect(page.getByRole('link', { name: 'Skip the orchard' })).toBeInViewport();
 });
+
+test('a shared /p/ page scrolls the orchard to that project', async ({ page }) => {
+  // #when
+  await page.goto('/p/pilgrim-landing/');
+  await expect(page.locator('body')).toHaveAttribute('data-orchard', 'running', { timeout: 30_000 });
+
+  // #then
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+});
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 375, height: 667 } });
+
+  test('a long unbroken guestbook comment does not widen the page', async ({ page }) => {
+    // #given
+    await page.goto('/');
+    await page.evaluate(() => {
+      const long = 'x'.repeat(140);
+      const section = document.createElement('section');
+      section.className = 'guestbook-list';
+      section.innerHTML = `<ul><li><span class="author">@someone</span> ${long}</li></ul>`;
+      document.getElementById('projects')!.appendChild(section);
+      const tag = document.createElement('div');
+      tag.className = 'tag seed-tag';
+      tag.textContent = `@someone: ${long}`;
+      document.getElementById('tags')!.appendChild(tag);
+    });
+
+    // #then
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+    expect(await page.locator('.seed-tag').evaluate((el) => getComputedStyle(el).overflowWrap)).toBe('anywhere');
+  });
+
+  test('the corner buttons leave when the orchard scrolls out of view', async ({ page }) => {
+    // #given
+    await waitForOrchard(page);
+    await expect(page.locator('.orchard-corner')).toBeVisible();
+
+    // #when
+    await page.locator('#projects').scrollIntoViewIfNeeded();
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+
+    // #then
+    await expect(page.locator('body')).toHaveAttribute('data-orchard-out-of-view', '');
+    await expect(page.locator('.orchard-corner')).toBeHidden();
+
+    // #when
+    await page.evaluate(() => window.scrollTo(0, 0));
+
+    // #then
+    await expect(page.locator('.orchard-corner')).toBeVisible();
+  });
+});
