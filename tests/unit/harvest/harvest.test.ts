@@ -1,0 +1,136 @@
+import { describe, expect, it } from 'vitest';
+import type { ProjectEntry } from '../../../src/lib/types';
+import type { FetchFn } from '../../../harvest/github';
+import { runGit } from '../../../harvest/git';
+import { collectCharset, harvestAll, harvestProject, type HarvestDeps } from '../../../harvest/harvest';
+import { makeRepo } from '../../helpers/git-fixture';
+
+const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x00, 0x00]);
+
+const repoDir = makeRepo([
+  { message: 'chore: first', time: 1_700_000_000, files: { 'src/main.ts': 'export const a = 1;\n', 'logo.png': png } },
+  {
+    message: 'feat: grow 🌱',
+    time: 1_700_000_100,
+    files: {
+      'src/main.ts': 'export const a = 1;\nexport const b = 2;\n',
+      'src/lib/util.ts': 'export function grow() {\n  return "tree";\n}\n',
+      'node_modules/dep/index.js': 'module.exports = 1;\n',
+      'README.md': '# demo\n',
+    },
+  },
+]);
+
+const imagesOnly = makeRepo([{ message: 'art', time: 1_700_000_000, files: { 'a.png': png } }]);
+
+const okFetch: FetchFn = async (url) => {
+  if (url.endsWith('/releases?per_page=12')) {
+    return new Response(
+      JSON.stringify([{ name: 'v1', tag_name: 'v1', published_at: '2026-01-01T00:00:00Z', html_url: 'https://g/r', draft: false }]),
+    );
+  }
+  return new Response(JSON.stringify({ license: { spdx_id: 'MIT' } }));
+};
+
+function deps(overrides: Partial<HarvestDeps> = {}): HarvestDeps {
+  return {
+    git: runGit,
+    fetchFn: okFetch,
+    repoUrl: (repo) => (repo === 'o/images' ? imagesOnly : repo === 'o/demo' ? repoDir : '/nonexistent/repo'),
+    now: () => new Date('2026-12-13T00:00:00Z'),
+    ...overrides,
+  };
+}
+
+const entry = (id: string, repo?: string): ProjectEntry => ({
+  id, name: id, repo, url: repo ? 'https://example.com/' : undefined, tagline: 't', kind: 'app', zone: 'grove', links: [],
+});
+
+describe('harvestProject', () => {
+  it('grows a tree from a real repo, skipping binaries and vendored code', async () => {
+    // #when
+    const { overview, detail, warnings } = await harvestProject(entry('demo', 'o/demo'), deps());
+
+    // #then
+    expect(warnings).toEqual([]);
+    expect(overview.status).toBe('grown');
+    expect(detail!.files).toEqual(['README.md', 'src/lib/util.ts', 'src/main.ts']);
+    expect(overview.totals).toEqual({ commits: 2, added: 7, deleted: 0 });
+    expect(overview.commits[0].m).toBe('feat: grow 🌱');
+    expect(overview.license).toBe('MIT');
+    expect(overview.releases).toEqual([{ name: 'v1', date: '2026-01-01T00:00:00Z', url: 'https://g/r' }]);
+    expect(overview.languages).toEqual(['TypeScript']);
+    expect(detail!.glyphs.chars.length).toBeGreaterThan(0);
+    expect(overview.glyphs.chars).toEqual(detail!.glyphs.chars.slice(0, overview.glyphs.chars.length));
+    expect(overview.hasDetail).toBe(true);
+  });
+
+  it('turns an unreadable repo into a seedling with a warning', async () => {
+    // #when
+    const { overview, detail, warnings } = await harvestProject(entry('gone', 'o/gone'), deps());
+
+    // #then
+    expect(overview.status).toBe('seedling');
+    expect(overview.entry.url).toBe('https://example.com/');
+    expect(detail).toBeNull();
+    expect(warnings[0]).toMatch(/^gone: could not read o\/gone/);
+  });
+
+  it('turns a repo with no source files into a seedling', async () => {
+    // #when
+    const { overview, warnings } = await harvestProject(entry('images', 'o/images'), deps());
+
+    // #then
+    expect(overview.status).toBe('seedling');
+    expect(warnings[0]).toMatch(/no source files after filtering/);
+  });
+
+  it('keeps the tree when the GitHub API fails', async () => {
+    // #given
+    const failing: FetchFn = async () => new Response('', { status: 502 });
+
+    // #when
+    const { overview, warnings } = await harvestProject(entry('demo', 'o/demo'), deps({ fetchFn: failing }));
+
+    // #then
+    expect(overview.status).toBe('grown');
+    expect(overview.license).toBeNull();
+    expect(overview.releases).toEqual([]);
+    expect(warnings[0]).toMatch(/GitHub API facts unavailable/);
+  });
+
+  it('returns a seedling for an entry without a repo', async () => {
+    // #when
+    const { overview, detail } = await harvestProject(entry('ehlo'), deps());
+
+    // #then
+    expect(overview.status).toBe('seedling');
+    expect(detail).toBeNull();
+  });
+});
+
+describe('harvestAll', () => {
+  it('collects results in order with a charset covering glyphs, messages and names', async () => {
+    // #when
+    const { overview, details } = await harvestAll([entry('demo', 'o/demo'), entry('ehlo')], deps());
+
+    // #then
+    expect(overview.generatedAt).toBe('2026-12-13T00:00:00.000Z');
+    expect(overview.projects.map((p) => p.entry.id)).toEqual(['demo', 'ehlo']);
+    expect(details.map((d) => d.id)).toEqual(['demo']);
+    expect(overview.charset).toContain('🌱');
+    expect(overview.charset).toContain('h');
+    expect(overview.charset).toContain('@');
+    expect(overview.charset.some((c) => /\s/.test(c))).toBe(false);
+  });
+});
+
+describe('collectCharset', () => {
+  it('is sorted and unique', () => {
+    // #when
+    const charset = collectCharset([], []);
+
+    // #then
+    expect(charset).toEqual([...new Set(charset)].sort());
+  });
+});

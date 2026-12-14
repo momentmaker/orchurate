@@ -4,7 +4,7 @@ projects:
   - id: kept
     name: kept
     repo: momentmaker/kept
-    url: https://ypuf.com/          # switch to https://kept.orchurate.com when it is live
+    url: https://kept.orchurate.com
     tagline: A calm new tab that tidies itself.
     kind: extension
     zone: grove
