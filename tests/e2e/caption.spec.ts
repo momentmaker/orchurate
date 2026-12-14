@@ -60,23 +60,27 @@ test('the announcer names the tree once per station', async ({ page }) => {
   await expect(page.locator('#walk-announcer')).toHaveText('pancakemaker');
 });
 
-test('a fast flick across many trees does not flicker the caption', async ({ page }) => {
+test('a fast flick across many trees rewrites the caption at most once per station', async ({ page }) => {
   // #given
-  const changes = await page.evaluate(() => {
-    const el = document.getElementById('caption-name')!;
-    (window as unknown as { __captionChanges: number }).__captionChanges = 0;
-    new MutationObserver(() => (window as unknown as { __captionChanges: number }).__captionChanges++).observe(el, { childList: true, characterData: true, subtree: true });
-    return 0;
+  await page.evaluate(() => {
+    const w = window as unknown as { __captionChanges: number };
+    w.__captionChanges = 0;
+    new MutationObserver(() => w.__captionChanges++).observe(document.getElementById('caption-name')!, { childList: true, characterData: true, subtree: true });
   });
 
   // #when
-  await page.mouse.wheel(0, 6000);
+  await page.mouse.move(700, 450);
+  for (let i = 0; i < 3; i++) {
+    await page.mouse.wheel(0, 3000);
+    await page.waitForTimeout(150);
+  }
   await page.waitForTimeout(2500);
 
   // #then
   const seen = await page.evaluate(() => (window as unknown as { __captionChanges: number }).__captionChanges);
   const stations = Number(await page.locator('body').getAttribute('data-station'));
-  expect(seen - changes).toBeLessThanOrEqual(stations + 1);
+  expect(stations).toBeGreaterThan(1);
+  expect(seen).toBeLessThanOrEqual(stations);
 });
 
 test.describe('on a phone', () => {
