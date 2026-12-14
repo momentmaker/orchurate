@@ -16,7 +16,10 @@ export function initCaptureMenu(handle: OrchardHandle, now: () => Date, doc: Doc
     button.setAttribute('aria-expanded', 'false');
   };
   doc.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && !menu.hidden) close();
+    if (e.key !== 'Escape' || menu.hidden) return;
+    const focusInside = menu.contains(doc.activeElement);
+    close();
+    if (focusInside) button.focus();
   });
 
   button.addEventListener('click', () => {
@@ -29,6 +32,7 @@ export function initCaptureMenu(handle: OrchardHandle, now: () => Date, doc: Doc
     item.addEventListener('click', async () => {
       if (busy) return;
       busy = true;
+      let clean = false;
       try {
         menu.setAttribute('aria-busy', 'true');
         const choice = item.dataset.capture as CaptureChoice | 'text';
@@ -38,11 +42,13 @@ export function initCaptureMenu(handle: OrchardHandle, now: () => Date, doc: Doc
         if (choice === 'text') {
           downloadBlob(new Blob([asciiDocument(asciiFromScene(handle), stamp)], { type: 'text/plain' }), captureFilename(date, null, 'txt'));
           status.textContent = 'Saved plain text.';
+          clean = true;
           return;
         }
         const size = captureSize(choice, { width: window.innerWidth, height: window.innerHeight }, window.devicePixelRatio || 1, maxRenderSize(handle.renderer));
         const blob = await renderPng(handle, size, { golden: choice === 'golden', stamp: choice === 'golden' ? `${stamp} · found the Anomaly` : stamp });
         downloadBlob(blob, captureFilename(date, LABELS[choice], 'png'));
+        clean = !size.capped;
         status.textContent = size.capped ? `Rendered at ${size.width}×${size.height} (your graphics card's limit).` : `Saved ${size.width}×${size.height}.`;
       } catch (err) {
         console.error('orchurate: capture failed', err);
@@ -50,8 +56,7 @@ export function initCaptureMenu(handle: OrchardHandle, now: () => Date, doc: Doc
       } finally {
         busy = false;
         menu.removeAttribute('aria-busy');
-        button.title = status.textContent ?? '';
-        close();
+        if (clean) close();
       }
     }),
   );

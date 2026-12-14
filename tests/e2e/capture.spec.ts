@@ -55,3 +55,20 @@ test('the capture menu closes after a choice and on Escape', async ({ page }) =>
   await expect(page.locator('#capture-menu')).toBeHidden();
   await expect(page.locator('#capture-button')).toHaveAttribute('aria-expanded', 'false');
 });
+
+test('the capture menu stays open and shows the failure when a capture throws', async ({ page }) => {
+  // #given
+  await page.addInitScript(() => {
+    HTMLCanvasElement.prototype.toBlob = (callback: BlobCallback): void => callback(null);
+  });
+  await page.reload();
+  await expect(page.locator('body')).toHaveAttribute('data-orchard', 'running', { timeout: 30_000 });
+  await page.locator('#capture-button').click();
+
+  // #when
+  await page.locator('[data-capture="screen"]').click();
+
+  // #then
+  await expect(page.locator('#capture-status')).toContainText('Capture failed');
+  await expect(page.locator('#capture-menu')).toBeVisible();
+});
