@@ -8,10 +8,10 @@ export interface GuestbookConfig {
 
 export const GUESTBOOK: GuestbookConfig = {
   repo: 'momentmaker/orchurate',
-  repoId: '',
+  repoId: 'R_kgDOSzF0SQ',
   category: 'Seeds',
-  categoryId: '',
-  discussionNumber: null,
+  categoryId: 'DIC_kwDOSzF0Sc4DNcGd',
+  discussionNumber: 1,
 };
 
 export function guestbookEnabled(c: GuestbookConfig = GUESTBOOK): boolean {
