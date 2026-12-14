@@ -1,0 +1,21 @@
+export const JS_BUDGET = 300 * 1024;
+export const OVERVIEW_BUDGET = 300 * 1024;
+export const DETAIL_BUDGET = 250 * 1024;
+
+export interface SizedFile {
+  path: string;
+  gzBytes: number;
+}
+
+const kb = (bytes: number) => `${(bytes / 1024).toFixed(1)} KB`;
+
+export function checkBudgets(files: SizedFile[]): string[] {
+  const problems: string[] = [];
+  const js = files.filter((f) => f.path.endsWith('.js')).reduce((n, f) => n + f.gzBytes, 0);
+  if (js > JS_BUDGET) problems.push(`JavaScript is ${kb(js)} gzip, over the ${kb(JS_BUDGET)} budget`);
+  for (const f of files.filter((x) => x.path.includes('/data/') && x.path.endsWith('.json'))) {
+    const limit = f.path.endsWith('/overview.json') ? OVERVIEW_BUDGET : DETAIL_BUDGET;
+    if (f.gzBytes > limit) problems.push(`${f.path} is ${kb(f.gzBytes)} gzip, over the ${kb(limit)} budget`);
+  }
+  return problems;
+}
