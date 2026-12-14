@@ -4,6 +4,7 @@ import type { FetchFn } from '../../../harvest/github';
 import { runGit } from '../../../harvest/git';
 import { collectCharset, harvestAll, harvestProject, type HarvestDeps } from '../../../harvest/harvest';
 import { MARKER_TEXT } from '../../../src/orchard/timeline';
+import { WEATHER_TEXT } from '../../../src/orchard/weather';
 import { makeRepo } from '../../helpers/git-fixture';
 
 const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x00, 0x00]);
@@ -170,5 +171,15 @@ describe('collectCharset markers', () => {
 
     // #then
     for (const c of Array.from(MARKER_TEXT)) if (!/\s/.test(c)) expect(charset).toContain(c);
+  });
+});
+
+describe('collectCharset weather', () => {
+  it('always carries the weather glyphs', () => {
+    // #when
+    const charset = collectCharset([], []);
+
+    // #then
+    for (const c of Array.from(WEATHER_TEXT)) expect(charset).toContain(c);
   });
 });

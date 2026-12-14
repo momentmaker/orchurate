@@ -13,6 +13,7 @@ import { findAnomaly } from './anomaly';
 import { fetchComments, toSeeds } from './guestbook';
 import { GIT_LOG_ARGS, parseGitLog } from './history';
 import { MARKER_TEXT } from '../src/orchard/timeline';
+import { WEATHER_TEXT } from '../src/orchard/weather';
 import { topLanguages } from '../src/lib/languages';
 import { detailSampleSize, overviewSubset, sampleGlyphs, type SourceFile } from './sample';
 
@@ -128,6 +129,7 @@ export function collectCharset(projects: OverviewProject[], details: ProjectDeta
   }
   extraText.forEach(addText);
   addText(MARKER_TEXT);
+  addText(WEATHER_TEXT);
   return [...set].filter((c) => !/\s/.test(c)).sort();
 }
 

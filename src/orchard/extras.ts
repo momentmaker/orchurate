@@ -7,6 +7,8 @@ import { createAtmosphereView, FOREST_MARGIN } from './atmosphere-view';
 import { createMarkers } from './markers-view';
 import { nearestSeed } from './nursery';
 import { createNursery } from './nursery-view';
+import { weatherDensity, weatherFor } from './weather';
+import { createWeatherView } from './weather-view';
 import type { OrchardHandle } from './scene';
 import { initCaption } from '../ui/caption';
 import { initCaptureMenu } from '../ui/capture-menu';
@@ -25,9 +27,11 @@ const RECHECK_MS = 60_000;
 
 function attachAtmosphere(handle: OrchardHandle, now: () => Date): void {
   const view = createAtmosphereView(handle.scene, handle.ctx, handle.isPhone, handle.layout.outerRadius + FOREST_MARGIN);
+  const weather = createWeatherView(handle.scene, handle.ctx, handle.isPhone, handle.reducedMotion);
   const update = (): void => {
     const atm = atmosphereFor(now());
     view.apply(atm);
+    weather.apply(weatherFor(atm.season, atm.phase));
     document.body.dataset.sky = atm.phase;
     const facts = document.getElementById('sky-facts');
     if (facts) facts.textContent = `the sky tonight: ${moonPhaseName(atm.moon.phase)}`;
@@ -41,9 +45,11 @@ function attachAtmosphere(handle: OrchardHandle, now: () => Date): void {
     if (handle.density() !== density) {
       density = handle.density();
       view.setDensity(density);
+      weather.setDensity(weatherDensity(density));
     }
   });
   handle.onFrame((nowSec) => view.animate(nowSec));
+  handle.onFrame((nowSec, dt) => weather.update(dt, nowSec, handle.camera.position.x, handle.camera.position.z));
 }
 
 function attachAnomaly(handle: OrchardHandle): void {
