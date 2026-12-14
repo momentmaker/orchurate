@@ -1,0 +1,48 @@
+---
+import '@fontsource/jetbrains-mono/400.css';
+import '@fontsource/jetbrains-mono/700.css';
+import '../styles/global.css';
+import { SITE_DESCRIPTION } from '../lib/seo';
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="robots" content="noindex" />
+    <title>capture · orchurate</title>
+    <style>
+      .og-card {
+        position: fixed; left: 48px; bottom: 48px; display: flex; gap: 24px; align-items: center; max-width: 760px;
+        padding: 28px 32px; border: 1px solid rgba(125, 249, 255, 0.25); border-radius: 12px; background: rgba(3, 6, 12, 0.72);
+      }
+      .og-kind { margin: 0 0 6px; color: #5b7d8f; font-size: 16px; letter-spacing: 0.2em; text-transform: uppercase; }
+      .og-name { margin: 0; color: #7df9ff; font-size: 56px; letter-spacing: 0.04em; }
+      .og-tagline { margin: 8px 0 0; color: #cfefff; font-size: 22px; line-height: 1.35; }
+    </style>
+  </head>
+  <body data-orchard="loading">
+    <div class="orchard-track" id="orchard-track">
+      <div class="orchard" id="orchard">
+        <div class="canvas-host" id="canvas-host" aria-hidden="true"></div>
+        <nav class="tags" id="tags" hidden></nav>
+      </div>
+    </div>
+    <div class="og-card" id="og-card">
+      <img src="/logo.svg" alt="" width="88" height="88" />
+      <div>
+        <p class="og-kind" id="og-kind"></p>
+        <h1 class="og-name" id="og-name">orchurate</h1>
+        <p class="og-tagline" id="og-tagline">{SITE_DESCRIPTION}</p>
+      </div>
+    </div>
+    <script>
+      import { startCapture } from '../orchard/capture-mode';
+
+      startCapture().catch((err: unknown) => {
+        console.error('capture failed', err);
+        document.body.dataset.captureError = String(err);
+      });
+    </script>
+  </body>
+</html>

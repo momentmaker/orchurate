@@ -33,6 +33,9 @@ export interface OrchardHandle {
 }
 
 export interface OrchardOptions {
+  fixedTarget?: number;
+  distanceScale?: number;
+  onDetailLoaded?: (index: number) => void;
   canvasHost: HTMLElement;
   track: HTMLElement;
   tagHost: HTMLElement;
@@ -94,7 +97,8 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
   applyDensity();
 
   const trackTop = () => track.getBoundingClientRect().top + window.scrollY;
-  const currentTarget = () => indexForScroll(window.scrollY, count, trackTop(), track.offsetHeight, window.innerHeight);
+  const currentTarget = () =>
+    opts.fixedTarget ?? indexForScroll(window.scrollY, count, trackTop(), track.offsetHeight, window.innerHeight);
   const scrollToIndex = (i: number) =>
     window.scrollTo({
       top: scrollForIndex(i, count, trackTop(), track.offsetHeight, window.innerHeight),
@@ -137,6 +141,7 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
       disposeTreeView(old);
       scene.add(next.group);
       views[i] = next;
+      opts.onDetailLoaded?.(i);
       if (hovered === i || listLit === i) setHighlight(next, true);
       replacedCallbacks.forEach((cb) => cb(old, next));
       applyDensity();
@@ -186,7 +191,7 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
     cam = reducedMotion ? { t: target, target } : stepCamera({ t: cam.t, target }, dt);
     swayAmplitude = reducedMotion ? 0 : stepSway(swayAmplitude, now - lastInput > IDLE_MS, dt);
     const sway = swayAmplitude * Math.sin((now / 1000) * 0.15) * 0.6;
-    const pose = cameraPose(cam.t, layout.positions, sway);
+    const pose = cameraPose(cam.t, layout.positions, sway, opts.distanceScale ?? 1);
     camera.position.set(...pose.position);
     camera.lookAt(...pose.lookAt);
 

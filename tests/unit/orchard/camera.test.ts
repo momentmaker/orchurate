@@ -84,4 +84,8 @@ describe('camera', () => {
     expect(indexForScroll(500, 1, 0, 1000, 1000)).toBe(0);
     expect(scrollForIndex(0, 1, 40, 1000, 1000)).toBe(40);
   });
+
+  it('pulls back and up for wide shots', () => {
+    expect(cameraPose(1, positions, 0, 2).position).toEqual([10, CAMERA_HEIGHT + 2, 2 + CAMERA_DISTANCE * 2]);
+  });
 });

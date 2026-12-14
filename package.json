@@ -10,7 +10,8 @@
     "test:e2e": "playwright test",
     "check:size": "tsx scripts/check-size.ts",
     "typecheck": "astro check",
-    "icons": "tsx scripts/make-icons.ts"
+    "icons": "tsx scripts/make-icons.ts",
+    "capture:og": "tsx scripts/capture-og.ts"
   },
   "repository": {
     "type": "git",

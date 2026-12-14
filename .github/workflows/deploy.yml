@@ -37,9 +37,11 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Capture share images
+        run: npm run capture:og
       - name: Size budgets
         run: npm run check:size
-      - run: npx playwright install --with-deps chromium
       - name: Browser tests
         run: npm run test:e2e
       - uses: actions/upload-pages-artifact@v5

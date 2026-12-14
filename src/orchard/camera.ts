@@ -34,10 +34,15 @@ export function pointOnPath(t: number, positions: { x: number; z: number }[]): {
   };
 }
 
-export function cameraPose(t: number, positions: { x: number; z: number }[], sway: number): { position: V3; lookAt: V3 } {
+export function cameraPose(
+  t: number,
+  positions: { x: number; z: number }[],
+  sway: number,
+  distanceScale = 1,
+): { position: V3; lookAt: V3 } {
   const p = pointOnPath(t, positions);
   return {
-    position: [p.x + Math.sin(sway) * 1.5, CAMERA_HEIGHT, p.z + CAMERA_DISTANCE],
+    position: [p.x + Math.sin(sway) * 1.5, CAMERA_HEIGHT + (distanceScale - 1) * 2, p.z + CAMERA_DISTANCE * distanceScale],
     lookAt: [p.x, LOOK_HEIGHT, p.z],
   };
 }

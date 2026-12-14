@@ -3,10 +3,10 @@ import { createSapView } from './sap-view';
 import { createSeasonView } from './season-view';
 import type { OrchardHandle } from './scene';
 
-export function attachLife(handle: OrchardHandle): void {
+export function attachLife(handle: OrchardHandle, options: { now: () => Date } = { now: () => new Date() }): void {
   const sap = createSapView(handle.scene, handle.ctx);
   const seasons = createSeasonView(handle.scene, handle.ctx);
-  seasons.apply(new Date(), handle.views);
+  seasons.apply(options.now(), handle.views);
   document.body.dataset.sap = '0';
 
   handle.onViewReplaced((oldView, newView) => {
