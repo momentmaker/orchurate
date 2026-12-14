@@ -7,7 +7,7 @@ import type { ViewContext } from './tree-view';
 
 export interface AtmosphereView {
   apply(atm: Atmosphere): void;
-  follow(cameraX: number): void;
+  follow(cameraX: number, cameraZ: number): void;
   animate(nowSec: number): void;
   setDensity(density: number): void;
 }
@@ -17,17 +17,32 @@ interface Layer {
   factor: number;
 }
 
+export const FOREST_SPACING = 11;
+export const FOREST_MARGIN = 70;
+export const AURORA_SPAN_DEG = 200;
+const MIN_FOREST_TREES = 24;
 const STAR_GLYPHS = ['+', '*', '·', ':', "'"];
 const AURORA_GLYPHS = ['0', '1', '|', ':', '.'];
 const STAR_RADIUS = 180;
 const MOON_DISTANCE = 170;
 const MOON_RADIUS = 6;
 const MOON_POINTS = 400;
-const AURORA_Z = -120;
-const FOREST_TREES = 40;
+const AURORA_RADIUS = 150;
+const AURORA_COLUMNS = 140;
 const FOREST_COLOR = 0x5fb7d6;
-const FOG_Z = -85;
+const FOG_INSET = 15;
+const FOG_HEIGHT = 36;
 const FAR = 1000;
+const SKY_FOLLOW = 0.02;
+const WORLD_FIXED = 1;
+
+export function forestTreeCount(radius: number): number {
+  return Math.max(MIN_FOREST_TREES, Math.round((2 * Math.PI * radius) / FOREST_SPACING));
+}
+
+export function ringPoint(radius: number, angle: number): { x: number; z: number } {
+  return { x: Math.sin(angle) * radius, z: -Math.cos(angle) * radius };
+}
 
 function makePoints(positions: number[], attributes: Record<string, number[]>, material: THREE.ShaderMaterial): THREE.Points {
   const geometry = new THREE.BufferGeometry();
@@ -47,7 +62,7 @@ function farGlyphMaterial(ctx: ViewContext, color: number, size: number): THREE.
   return material;
 }
 
-export function createAtmosphereView(scene: THREE.Scene, ctx: ViewContext, isPhone: boolean): AtmosphereView {
+export function createAtmosphereView(scene: THREE.Scene, ctx: ViewContext, isPhone: boolean, forestRadius: number): AtmosphereView {
   const rng = seeded('atmosphere');
   const layers: Layer[] = [];
   const addLayer = (factor: number): THREE.Group => {
@@ -62,11 +77,11 @@ export function createAtmosphereView(scene: THREE.Scene, ctx: ViewContext, isPho
   const starGlyphs = farGlyphMaterial(ctx, 0xe8eeff, 2.6);
   const dots = { pos: [] as number[], size: [] as number[], phase: [] as number[] };
   const glyphs = { pos: [] as number[], glyph: [] as number[], alpha: [] as number[], boost: [] as number[] };
-  for (let i = 0; i < (isPhone ? 600 : 1500); i++) {
+  for (let i = 0; i < (isPhone ? 700 : 1800); i++) {
     const theta = rng() * Math.PI * 2;
     const y = 0.08 + rng() * 0.92;
     const r = Math.sqrt(1 - y * y);
-    const p = [Math.cos(theta) * r * STAR_RADIUS, y * STAR_RADIUS * 0.6 + 4, -Math.abs(Math.sin(theta)) * r * STAR_RADIUS - 20];
+    const p = [Math.cos(theta) * r * STAR_RADIUS, y * STAR_RADIUS * 0.6 + 4, Math.sin(theta) * r * STAR_RADIUS];
     if (rng() < 0.06) {
       glyphs.pos.push(...p);
       glyphs.glyph.push(ctx.atlas.indexOf(STAR_GLYPHS[Math.floor(rng() * STAR_GLYPHS.length)]));
@@ -79,10 +94,10 @@ export function createAtmosphereView(scene: THREE.Scene, ctx: ViewContext, isPho
     }
   }
   const starPoints = makePoints(dots.pos, { aSize: dots.size, aPhase: dots.phase }, starDots);
-  addLayer(0.02).add(starPoints, makePoints(glyphs.pos, { aGlyph: glyphs.glyph, aAlpha: glyphs.alpha, aBoost: glyphs.boost }, starGlyphs));
+  addLayer(SKY_FOLLOW).add(starPoints, makePoints(glyphs.pos, { aGlyph: glyphs.glyph, aAlpha: glyphs.alpha, aBoost: glyphs.boost }, starGlyphs));
 
   const moonHolder = new THREE.Group();
-  addLayer(0.02).add(moonHolder);
+  addLayer(SKY_FOLLOW).add(moonHolder);
   const moonLit = createDiscMaterial({ color: 0xf2f7ff, size: 1.2, uScale: ctx.uScale, uSky: ctx.uSky });
   const moonDark = createDiscMaterial({ color: 0x7f9cc4, size: 0.9, uScale: ctx.uScale, uSky: ctx.uSky });
   moonDark.uniforms.uAlpha.value = 0.25;
@@ -112,18 +127,20 @@ export function createAtmosphereView(scene: THREE.Scene, ctx: ViewContext, isPho
   };
 
   const auroraDrift = new THREE.Group();
-  addLayer(0.33).add(auroraDrift);
+  addLayer(SKY_FOLLOW).add(auroraDrift);
   const auroraMaterials = [farGlyphMaterial(ctx, 0x7df9ff, 3.0), farGlyphMaterial(ctx, 0xff8fcb, 3.0)];
+  const span = (AURORA_SPAN_DEG * Math.PI) / 180;
   auroraMaterials.forEach((material, band) => {
     const pos: number[] = [];
     const glyph: number[] = [];
     const alpha: number[] = [];
-    for (let i = 0; i < 70; i++) {
-      const x = -160 + i * 4.6;
+    for (let i = 0; i < AURORA_COLUMNS; i++) {
+      const angle = -span / 2 + (i / (AURORA_COLUMNS - 1)) * span;
+      const at = ringPoint(AURORA_RADIUS + band * 6, angle);
       const baseY = (band ? 55 : 40) + Math.sin(i * 0.22 + band) * 8;
       const length = 6 + Math.round(3 * Math.sin(i * 0.4 + band * 2));
       for (let j = 0; j < length; j++) {
-        pos.push(x, baseY - j * 2.2, AURORA_Z - band * 6);
+        pos.push(at.x, baseY - j * 2.2, at.z);
         glyph.push(ctx.atlas.indexOf(AURORA_GLYPHS[Math.floor(rng() * AURORA_GLYPHS.length)]));
         alpha.push(1 - j / length);
       }
@@ -135,20 +152,20 @@ export function createAtmosphereView(scene: THREE.Scene, ctx: ViewContext, isPho
   const forestPositions: number[][] = [];
   const forestSizes: number[] = [];
   const perTree = isPhone ? 60 : 150;
-  for (let k = 0; k < FOREST_TREES; k++) {
-    const tx = -220 + k * 11 + (rng() - 0.5) * 6;
-    const tz = -90 - rng() * 40;
+  const trees = forestTreeCount(forestRadius);
+  for (let k = 0; k < trees; k++) {
+    const at = ringPoint(forestRadius + rng() * 30, (k / trees) * Math.PI * 2 + (rng() - 0.5) * 0.04);
     const h = 6 + rng() * 8;
     let accepted = 0;
     while (accepted < perTree) {
       if (accepted < perTree * 0.12) {
-        forestPositions.push([tx, rng() * h * 0.45, tz]);
+        forestPositions.push([at.x, rng() * h * 0.45, at.z]);
       } else {
         const u = rng() * 2 - 1;
         const v = rng() * 2 - 1;
         const w = rng() * 2 - 1;
         if (u * u + v * v + w * w > 1) continue;
-        forestPositions.push([tx + u * h * 0.3, h * 0.65 + v * h * 0.35, tz + w * h * 0.3]);
+        forestPositions.push([at.x + u * h * 0.3, h * 0.65 + v * h * 0.35, at.z + w * h * 0.3]);
       }
       forestSizes.push(0.6 + rng() * 0.6);
       accepted++;
@@ -160,7 +177,7 @@ export function createAtmosphereView(scene: THREE.Scene, ctx: ViewContext, isPho
     [forestSizes[i], forestSizes[j]] = [forestSizes[j], forestSizes[i]];
   }
   const forestPoints = makePoints(forestPositions.flat(), { aSize: forestSizes }, forestMaterial);
-  addLayer(0.66).add(forestPoints);
+  addLayer(WORLD_FIXED).add(forestPoints);
   const thinnable = [starPoints, forestPoints].map((points) => ({ points, count: points.geometry.attributes.position.count }));
 
   const fogMaterial = new THREE.ShaderMaterial({
@@ -172,10 +189,12 @@ export function createAtmosphereView(scene: THREE.Scene, ctx: ViewContext, isPho
       }`,
     transparent: true,
     depthWrite: false,
+    side: THREE.DoubleSide,
   });
-  const fog = new THREE.Mesh(new THREE.PlaneGeometry(900, 36), fogMaterial);
-  fog.position.set(0, 10, FOG_Z);
-  addLayer(0.66).add(fog);
+  const fogRadius = Math.max(20, forestRadius - FOG_INSET);
+  const fog = new THREE.Mesh(new THREE.CylinderGeometry(fogRadius, fogRadius, FOG_HEIGHT, 72, 1, true), fogMaterial);
+  fog.position.set(0, FOG_HEIGHT / 2 - 8, 0);
+  addLayer(WORLD_FIXED).add(fog);
 
   return {
     apply(atm: Atmosphere): void {
@@ -199,15 +218,16 @@ export function createAtmosphereView(scene: THREE.Scene, ctx: ViewContext, isPho
         const az = (atm.moon.azimuthDeg * Math.PI) / 180;
         const el = (atm.moon.elevationDeg * Math.PI) / 180;
         moonHolder.position.set(Math.sin(az) * MOON_DISTANCE, Math.sin(el) * MOON_DISTANCE * 0.6 + 8, -Math.cos(az) * MOON_DISTANCE);
+        moonHolder.lookAt(0, moonHolder.position.y, 0);
         if (Math.abs(atm.moon.phase - moonShown) > 0.005) buildMoon(atm.moon.phase, atm.moon.illumination);
       }
     },
-    follow(cameraX: number): void {
-      for (const layer of layers) layer.group.position.x = cameraX * (1 - layer.factor);
+    follow(cameraX: number, cameraZ: number): void {
+      for (const layer of layers) layer.group.position.set(cameraX * (1 - layer.factor), 0, cameraZ * (1 - layer.factor));
     },
     animate(nowSec: number): void {
       starDots.uniforms.uTime.value = nowSec;
-      auroraDrift.position.x = Math.sin(nowSec * 0.05) * 6;
+      auroraDrift.rotation.y = Math.sin(nowSec * 0.05) * 0.04;
     },
     setDensity(density: number): void {
       for (const { points, count } of thinnable) points.geometry.setDrawRange(0, Math.max(1, Math.floor(count * density)));

@@ -3,7 +3,7 @@ import { markAnomalyFound } from '../ui/anomaly-store';
 import { revealAnomalyUnlocks } from '../ui/anomaly-ui';
 import { anomalyHit } from './anomaly';
 import { atmosphereFor } from './atmosphere';
-import { createAtmosphereView } from './atmosphere-view';
+import { createAtmosphereView, FOREST_MARGIN } from './atmosphere-view';
 import { nearestSeed } from './nursery';
 import { createNursery } from './nursery-view';
 import type { OrchardHandle } from './scene';
@@ -19,7 +19,7 @@ export interface ExtrasOptions {
 const RECHECK_MS = 60_000;
 
 function attachAtmosphere(handle: OrchardHandle, now: () => Date): void {
-  const view = createAtmosphereView(handle.scene, handle.ctx, handle.isPhone);
+  const view = createAtmosphereView(handle.scene, handle.ctx, handle.isPhone, handle.layout.outerRadius + FOREST_MARGIN);
   const update = (): void => {
     const atm = atmosphereFor(now());
     view.apply(atm);
@@ -30,7 +30,7 @@ function attachAtmosphere(handle: OrchardHandle, now: () => Date): void {
   window.setInterval(update, RECHECK_MS);
   let density = 1;
   handle.onBeforeRender((camera) => {
-    view.follow(camera.position.x);
+    view.follow(camera.position.x, camera.position.z);
     if (handle.density() !== density) {
       density = handle.density();
       view.setDensity(density);
