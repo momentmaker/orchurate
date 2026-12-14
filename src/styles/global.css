@@ -89,3 +89,7 @@ dialog.panel::backdrop { background: rgba(0, 0, 0, 0.45); }
   .project-list { top: auto; right: 0.5rem; bottom: 0.5rem; left: 0.5rem; width: auto; max-height: 45vh; }
   .plain-list { padding-top: 5rem; }
 }
+.share { all: unset; cursor: pointer; color: var(--dim); border-bottom: 1px dotted var(--dim); }
+.share:hover, .share:focus-visible { color: var(--amber); border-color: var(--amber); }
+.what-is { margin: 0 0 1.5rem; color: var(--dim); font-size: 0.85rem; line-height: 1.6; }
+.what-is h3 { margin: 0 0 0.4rem; color: var(--ink); font-size: 0.95rem; }

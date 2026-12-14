@@ -19,7 +19,7 @@ export async function startOrchard(): Promise<void> {
     return;
   }
   try {
-    const res = await fetch('data/overview.json');
+    const res = await fetch('/data/overview.json');
     if (!res.ok) throw new Error(`overview.json answered ${res.status}`);
     const overview = (await res.json()) as Overview;
     const { createOrchard } = await import('./scene');

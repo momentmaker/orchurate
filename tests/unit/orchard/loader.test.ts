@@ -14,7 +14,7 @@ describe('createDetailLoader', () => {
     await Promise.all([loader.load('kept'), loader.load('kept')]);
 
     // #then
-    expect(calls).toEqual(['data/kept.json']);
+    expect(calls).toEqual(['/data/kept.json']);
   });
 
   it('resolves null when the fetch fails', async () => {

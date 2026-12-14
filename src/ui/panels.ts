@@ -68,7 +68,23 @@ export function initPanels(doc: Document = document, win: Window = window): { op
     if (win.matchMedia('(max-width: 720px)').matches) setExpanded(false);
   }
 
-  const initial = panelIdFromHash(win.location.hash, ids);
+  doc.querySelectorAll<HTMLButtonElement>('button[data-share]').forEach((button) =>
+    button.addEventListener('click', async () => {
+      const url = button.dataset.share ?? '';
+      try {
+        await win.navigator.clipboard.writeText(url);
+        button.textContent = 'Link copied';
+      } catch {
+        button.textContent = url;
+      }
+      win.setTimeout(() => {
+        button.textContent = 'Share';
+      }, 2000);
+    }),
+  );
+
+  const preset = doc.body.dataset.initialPanel;
+  const initial = panelIdFromHash(win.location.hash, ids) ?? (preset && ids.includes(preset) ? preset : null);
   if (initial) open(initial);
   return { open };
 }

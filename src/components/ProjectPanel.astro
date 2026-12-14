@@ -1,4 +1,5 @@
 ---
+import { projectUrl } from '../lib/seo';
 import type { OverviewProject } from '../lib/types';
 
 interface Props {
@@ -32,6 +33,7 @@ const owner = p.entry.repo?.split('/')[0];
   <p class="panel-links">
     {p.entry.url ? <a class="visit big" href={p.entry.url}>Visit site ↗</a> : <span class="soon big">Coming soon</span>}
     {p.entry.repo && <a href={`https://github.com/${p.entry.repo}`}>GitHub</a>}
+    <button type="button" class="share" data-share={projectUrl(p.entry.id)}>Share</button>
     {p.entry.links.map((l) => <a href={l.url}>{l.label}</a>)}
   </p>
 </dialog>

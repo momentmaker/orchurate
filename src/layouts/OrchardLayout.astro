@@ -1,0 +1,113 @@
+---
+import '@fontsource/jetbrains-mono/400.css';
+import '@fontsource/jetbrains-mono/700.css';
+import '../styles/global.css';
+import Head from '../components/Head.astro';
+import ProjectPanel from '../components/ProjectPanel.astro';
+import type { PageMeta } from '../lib/seo';
+import { WHAT_IS } from '../lib/seo';
+import type { Overview } from '../lib/types';
+
+interface Props {
+  overview: Overview;
+  meta: PageMeta;
+  jsonLd: Record<string, unknown>;
+  initialPanel?: string;
+}
+
+const { overview, meta, jsonLd, initialPanel } = Astro.props;
+const { projects } = overview;
+const github = (repo?: string) => (repo ? `https://github.com/${repo}` : undefined);
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <Head meta={meta} jsonLd={jsonLd} />
+  </head>
+  <body data-orchard="loading" data-initial-panel={initialPanel}>
+    <a class="skip" href="#projects">Skip the orchard</a>
+
+    <header class="site-header">
+      <h1 class="wordmark">orchurate</h1>
+      <p class="lede">Open source, grown in public. Every tree is made of its project's own code.</p>
+    </header>
+
+    <nav class="project-list" id="project-list" aria-label="Projects">
+      <button class="list-toggle" type="button" aria-expanded="true" aria-controls="project-list-items" hidden>Projects</button>
+      <ol id="project-list-items">
+        {
+          projects.map((p, i) => (
+            <li data-project={p.entry.id}>
+              <button type="button" class="open-panel" data-open={p.entry.id}>
+                <span class="num" aria-hidden="true">{i < 9 ? i + 1 : ''}</span>
+                {p.entry.name}
+              </button>
+              <span class="kind">{p.entry.kind}</span>
+              {p.entry.url ? <a class="visit" href={p.entry.url}>Visit ↗</a> : <span class="soon">Coming soon</span>}
+              {p.entry.repo && <a class="gh" href={github(p.entry.repo)}>GitHub</a>}
+            </li>
+          ))
+        }
+      </ol>
+    </nav>
+
+    <main>
+      <div class="orchard-track" id="orchard-track">
+        <div class="orchard" id="orchard">
+          <div class="canvas-host" id="canvas-host" aria-hidden="true"></div>
+          <nav class="tags" id="tags" aria-label="Trees"></nav>
+        </div>
+      </div>
+      <div class="orchard-corner" id="orchard-corner"></div>
+
+      <section class="plain-list" id="projects" aria-labelledby="projects-heading">
+        <h2 id="projects-heading">All projects</h2>
+        <section class="what-is" id="what-is">
+          <h3>What is orchurate?</h3>
+          <p>{WHAT_IS}</p>
+        </section>
+        <ul>
+          {
+            projects.map((p) => (
+              <li class="card" id={`card-${p.entry.id}`}>
+                <h3>
+                  {p.entry.name} <span class="kind">{p.entry.kind}</span>
+                  {p.entry.zone === 'vault' && <span class="vault-note">seed vault · by {p.entry.repo?.split('/')[0]}</span>}
+                </h3>
+                <p>{p.entry.tagline}</p>
+                <p class="links">
+                  {p.entry.url ? <a class="visit" href={p.entry.url}>Visit site ↗</a> : <span class="soon">Coming soon</span>}
+                  {p.entry.repo && <a href={github(p.entry.repo)}>GitHub</a>}
+                  {p.entry.links.map((l) => <a href={l.url}>{l.label}</a>)}
+                </p>
+              </li>
+            ))
+          }
+        </ul>
+      </section>
+    </main>
+
+    {projects.map((p) => <ProjectPanel project={p} />)}
+
+    <footer class="site-footer">
+      <p>
+        Grown by <a href="https://github.com/momentmaker">momentmaker</a> · <a href="https://github.com/momentmaker/orchurate">source</a> · MIT
+      </p>
+      <p class="how">
+        How this works: each tree is grown from its repository's folders and files, and every glowing character is
+        sampled from its real code. The amber pulses rising up the trunks are real commits.
+      </p>
+    </footer>
+
+    <script>
+      import { initPanels } from '../ui/panels';
+      import { initKeys } from '../ui/keys';
+      import { startOrchard } from '../orchard/main';
+
+      initPanels();
+      initKeys();
+      void startOrchard();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,52 @@
+import { expect, test } from '@playwright/test';
+
+const content = (page: import('@playwright/test').Page, selector: string) => page.locator(selector).getAttribute('content');
+
+test('a project page has its own title, description, share image and canonical, with its panel open', async ({ page }) => {
+  // #when
+  await page.goto('/p/kept/');
+
+  // #then
+  await expect(page).toHaveTitle(/^kept — .* · orchurate$/);
+  expect(await content(page, 'meta[name="description"]')).toBeTruthy();
+  expect(await page.locator('link[rel="canonical"]').getAttribute('href')).toBe('https://orchurate.com/p/kept/');
+  expect(await content(page, 'meta[property="og:image"]')).toMatch(/^https:\/\/orchurate\.com\/og\/kept\.png\?v=\d{12}$/);
+  expect(await content(page, 'meta[name="twitter:card"]')).toBe('summary_large_image');
+  await expect(page.locator('#panel-kept')).toBeVisible();
+});
+
+test('Share copies the project link', async ({ page, context }) => {
+  // #given
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto('/p/kept/');
+
+  // #when
+  await page.locator('#panel-kept button.share').click();
+
+  // #then
+  await expect(page.locator('#panel-kept button.share')).toHaveText('Link copied');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('https://orchurate.com/p/kept/');
+});
+
+test('structured data parses on the home and project pages', async ({ page }) => {
+  for (const path of ['/', '/p/kept/']) {
+    await page.goto(path);
+    const raw = await page.locator('script[type="application/ld+json"]').textContent();
+    expect(() => JSON.parse(raw ?? '')).not.toThrow();
+  }
+});
+
+test('sitemap, robots and llms.txt are served', async ({ request }) => {
+  // #when
+  const [sitemap, robots, llms] = await Promise.all(['/sitemap.xml', '/robots.txt', '/llms.txt'].map((p) => request.get(p)));
+
+  // #then
+  expect(await sitemap.text()).toContain('<loc>https://orchurate.com/p/kept/</loc>');
+  expect(await robots.text()).toContain('Sitemap: https://orchurate.com/sitemap.xml');
+  expect(await llms.text()).toContain('[kept](https://orchurate.com/p/kept/)');
+});
+
+test('the home page explains what orchurate is', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('#what-is')).toContainText('What is orchurate?');
+});

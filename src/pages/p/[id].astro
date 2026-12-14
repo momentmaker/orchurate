@@ -1,0 +1,15 @@
+---
+import OrchardLayout from '../../layouts/OrchardLayout.astro';
+import { projectJsonLd, projectMeta } from '../../lib/seo';
+import { loadOverview } from '../../lib/site-data';
+import type { OverviewProject } from '../../lib/types';
+
+export function getStaticPaths() {
+  return loadOverview().projects.map((project) => ({ params: { id: project.entry.id }, props: { project } }));
+}
+
+const overview = loadOverview();
+const { project } = Astro.props as { project: OverviewProject };
+---
+
+<OrchardLayout overview={overview} meta={projectMeta(project, overview)} jsonLd={projectJsonLd(project)} initialPanel={project.entry.id} />
