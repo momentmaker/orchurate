@@ -141,6 +141,7 @@ test('arrow keys typed into an editable element do not walk', async ({ page }) =
   await page.evaluate(() => {
     const input = document.createElement('input');
     input.id = 'injected-input';
+    input.style.cssText = 'position:fixed;top:0;left:0;z-index:99';
     document.body.appendChild(input);
   });
   await page.locator('#injected-input').focus();
