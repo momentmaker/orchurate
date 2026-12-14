@@ -11,7 +11,9 @@ projects:
 
   - id: ehlo
     name: ehlo
-    tagline: A new Chrome extension, germinating.   # add repo + https://ehlo.orchurate.com when live
+    repo: momentmaker/ehlo
+    url: https://ehlo.orchurate.com
+    tagline: Keep your own address in Gmail's From, sending through your own Resend account.
     kind: extension
     zone: grove
 

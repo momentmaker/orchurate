@@ -48,13 +48,12 @@ test('an unknown hash opens nothing', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test('a seedling panel says Coming soon instead of linking', async ({ page }) => {
+test('the ehlo panel links to its live site now that it has a repo', async ({ page }) => {
   // #when
   await page.goto('/p/ehlo/');
 
   // #then
-  await expect(page.locator('#panel-ehlo .soon')).toHaveText('Coming soon');
-  await expect(page.locator('#panel-ehlo a.visit')).toHaveCount(0);
+  await expect(page.locator('#panel-ehlo a.visit')).toHaveAttribute('href', 'https://ehlo.orchurate.com');
 });
 
 test('number keys focus a project and travel to its tree', async ({ page }) => {

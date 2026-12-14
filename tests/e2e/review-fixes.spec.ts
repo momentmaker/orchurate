@@ -43,6 +43,17 @@ test('arrow keys with a modifier are left to the browser', async ({ page }) => {
 });
 
 test('the seedling tag says GERMINATING', async ({ page }) => {
+  // #given
+  await page.route('**/data/overview.json', async (route) => {
+    const response = await route.fetch();
+    const overview = (await response.json()) as { projects: Array<{ entry: { id: string; url?: string; repo?: string }; status: string }> };
+    const ehlo = overview.projects.find((p) => p.entry.id === 'ehlo')!;
+    delete ehlo.entry.url;
+    delete ehlo.entry.repo;
+    ehlo.status = 'seedling';
+    await route.fulfill({ response, json: overview });
+  });
+
   // #when
   await waitForOrchard(page);
 
