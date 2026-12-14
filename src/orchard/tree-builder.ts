@@ -14,7 +14,8 @@ export interface BuiltTree {
 
 const GOLDEN_ANGLE = 2.399963;
 const TRUNK = 3;
-const CANOPY_SIGMA = 0.45;
+const CANOPY_SIGMA = 0.6;
+const MAX_HEIGHT = 11;
 
 const add = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 const mul = (a: V3, k: number): V3 => [a[0] * k, a[1] * k, a[2] * k];
@@ -46,6 +47,14 @@ function bounds(positions: Float32Array): { height: number; radius: number } {
 
 export function treeScale(totalLines: number): number {
   return Math.min(3, Math.max(0.6, Math.sqrt(totalLines) / 40));
+}
+
+export function targetHeight(totalLines: number): number {
+  return Math.min(MAX_HEIGHT, 5 + 2.5 * Math.log10(1 + totalLines / 500));
+}
+
+function scaleInPlace(values: Float32Array, k: number): void {
+  for (let i = 0; i < values.length; i++) values[i] *= k;
 }
 
 export function buildTree(tree: TreeNode, glyphFiles: ArrayLike<number>, seedKey: string): BuiltTree {
@@ -87,7 +96,21 @@ export function buildTree(tree: TreeNode, glyphFiles: ArrayLike<number>, seedKey
     glyphPositions[i * 3 + 2] = t[2] + gauss(g) * sigma;
   }
 
-  return { segments: Float32Array.from(segments), twigs, glyphPositions, trunkTop, scale, ...bounds(glyphPositions) };
+  const raw = bounds(glyphPositions);
+  const k = targetHeight(tree.lines) / Math.max(raw.height, trunkTop[1], 1e-6);
+  const scaledSegments = Float32Array.from(segments);
+  scaleInPlace(scaledSegments, k);
+  scaleInPlace(glyphPositions, k);
+  for (const [f, t] of twigs) twigs.set(f, mul(t, k));
+
+  return {
+    segments: scaledSegments,
+    twigs,
+    glyphPositions,
+    trunkTop: mul(trunkTop, k),
+    scale: scale * k,
+    ...bounds(glyphPositions),
+  };
 }
 
 export function buildSeedling(name: string, seedKey: string): { built: BuiltTree; chars: string[] } {

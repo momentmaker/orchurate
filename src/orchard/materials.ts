@@ -1,0 +1,112 @@
+import * as THREE from 'three';
+import { PALETTE } from './seasons';
+
+export type SharedUniform = { value: number };
+
+const GLYPH_VERTEX = /* glsl */ `
+  attribute float aGlyph;
+  attribute float aBoost;
+  attribute float aAlpha;
+  uniform float uScale;
+  uniform float uSize;
+  uniform float uGlyphDistance;
+  varying float vGlyph;
+  varying float vNear;
+  varying float vBoost;
+  varying float vAlpha;
+  void main() {
+    vec4 mv = modelViewMatrix * vec4(position, 1.0);
+    float dist = max(-mv.z, 0.1);
+    vNear = clamp((uGlyphDistance - dist) / (uGlyphDistance * 0.5), 0.0, 1.0);
+    vGlyph = aGlyph;
+    vBoost = aBoost;
+    vAlpha = aAlpha;
+    gl_PointSize = uSize * (1.0 + aBoost * 0.8) * uScale / dist;
+    gl_Position = projectionMatrix * mv;
+  }
+`;
+
+const GLYPH_FRAGMENT = /* glsl */ `
+  uniform sampler2D uAtlas;
+  uniform vec2 uGrid;
+  uniform vec3 uFarColor;
+  uniform vec3 uNearColor;
+  uniform vec3 uBoostColor;
+  uniform float uSky;
+  uniform float uHighlight;
+  varying float vGlyph;
+  varying float vNear;
+  varying float vBoost;
+  varying float vAlpha;
+  void main() {
+    vec2 cell = vec2(mod(vGlyph, uGrid.x), floor(vGlyph / uGrid.x));
+    float glyphA = texture2D(uAtlas, (cell + gl_PointCoord) / uGrid).a;
+    float dotA = smoothstep(0.5, 0.15, length(gl_PointCoord - 0.5));
+    float a = mix(dotA, glyphA, vNear) * vAlpha * (0.22 + 0.18 * vNear + 0.6 * vBoost);
+    if (a < 0.02) discard;
+    vec3 c = mix(mix(uFarColor, uNearColor, vNear), uBoostColor, vBoost);
+    gl_FragColor = vec4(c * uSky * uHighlight, a);
+    #include <colorspace_fragment>
+  }
+`;
+
+const DISC_VERTEX = /* glsl */ `
+  attribute float aSize;
+  uniform float uScale;
+  uniform float uSize;
+  void main() {
+    vec4 mv = modelViewMatrix * vec4(position, 1.0);
+    gl_PointSize = uSize * aSize * uScale / max(-mv.z, 0.1);
+    gl_Position = projectionMatrix * mv;
+  }
+`;
+
+const DISC_FRAGMENT = /* glsl */ `
+  uniform vec3 uColor;
+  uniform float uSky;
+  void main() {
+    float a = smoothstep(0.5, 0.0, length(gl_PointCoord - 0.5));
+    if (a < 0.02) discard;
+    gl_FragColor = vec4(uColor * uSky, a);
+    #include <colorspace_fragment>
+  }
+`;
+
+const additive = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending } as const;
+
+export function createGlyphMaterial(o: {
+  texture: THREE.Texture;
+  cols: number;
+  rows: number;
+  far: number;
+  near: number;
+  uScale: SharedUniform;
+  uSky: SharedUniform;
+}): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uAtlas: { value: o.texture },
+      uGrid: { value: new THREE.Vector2(o.cols, o.rows) },
+      uScale: o.uScale,
+      uSky: o.uSky,
+      uSize: { value: 0.3 },
+      uGlyphDistance: { value: 26 },
+      uFarColor: { value: new THREE.Color(o.far) },
+      uNearColor: { value: new THREE.Color(o.near) },
+      uBoostColor: { value: new THREE.Color(PALETTE.amber) },
+      uHighlight: { value: 1 },
+    },
+    vertexShader: GLYPH_VERTEX,
+    fragmentShader: GLYPH_FRAGMENT,
+    ...additive,
+  });
+}
+
+export function createDiscMaterial(o: { color: number; size: number; uScale: SharedUniform; uSky: SharedUniform }): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    uniforms: { uColor: { value: new THREE.Color(o.color) }, uSize: { value: o.size }, uScale: o.uScale, uSky: o.uSky },
+    vertexShader: DISC_VERTEX,
+    fragmentShader: DISC_FRAGMENT,
+    ...additive,
+  });
+}

@@ -91,9 +91,11 @@ const github = (repo?: string) => (repo ? `https://github.com/${repo}` : undefin
     <script>
       import { initPanels } from '../ui/panels';
       import { initKeys } from '../ui/keys';
+      import { startOrchard } from '../orchard/main';
 
       initPanels();
       initKeys();
+      void startOrchard();
     </script>
   </body>
 </html>

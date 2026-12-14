@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildFileTree, countNodes, foldTree } from '../../../harvest/file-tree';
-import { buildSeedling, buildTree, treeScale } from '../../../src/orchard/tree-builder';
+import { buildSeedling, buildTree, targetHeight, treeScale } from '../../../src/orchard/tree-builder';
 
 const files = [
   { path: 'src/main.ts', lines: 400 },
@@ -59,8 +59,18 @@ describe('buildTree', () => {
       );
 
       // #then
-      expect(distance).toBeLessThan(6 * 0.45 * built.scale);
+      expect(distance).toBeLessThan(6 * 0.6 * built.scale);
     });
+  });
+
+  it('fits the camera: height follows code size and stays within 11 units', () => {
+    // #given
+    const big = foldTree(buildFileTree('big', [{ path: 'src/a.ts', lines: 200_000 }, { path: 'src/b.ts', lines: 100_000 }]));
+
+    // #then
+    expect(built.height).toBeCloseTo(targetHeight(tree.lines), 5);
+    expect(buildTree(big, [0, 1], 'big').height).toBeLessThanOrEqual(11.0001);
+    expect(targetHeight(100)).toBeLessThan(targetHeight(10_000));
   });
 
   it('grows upward', () => {

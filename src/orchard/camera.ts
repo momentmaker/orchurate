@@ -5,9 +5,9 @@ export interface CameraState {
   target: number;
 }
 
-export const CAMERA_DISTANCE = 14;
-export const CAMERA_HEIGHT = 4.5;
-const LOOK_HEIGHT = 3;
+export const CAMERA_DISTANCE = 18;
+export const CAMERA_HEIGHT = 6;
+export const LOOK_HEIGHT = 5.5;
 
 export function clampTarget(target: number, count: number): number {
   return Math.min(Math.max(target, 0), Math.max(0, count - 1));
