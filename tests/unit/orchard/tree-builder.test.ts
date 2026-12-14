@@ -50,7 +50,9 @@ describe('buildTree', () => {
   });
 
   it('positions every glyph near its twig', () => {
+    // #then
     expect(built.glyphPositions.length).toBe(glyphFiles.length * 3);
+
     glyphFiles.forEach((f, i) => {
       // #given
       const twig = built.twigs.get(f)!;

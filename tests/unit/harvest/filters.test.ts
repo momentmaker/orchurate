@@ -24,10 +24,12 @@ describe('isSkippedPath', () => {
     'docs/manual.pdf',
     '.DS_Store',
   ])('skips %s', (path) => {
+    // #then
     expect(isSkippedPath(path)).toBe(true);
   });
 
   it.each(['src/main.ts', 'README.md', 'src/lib/build-tree.ts', 'Cargo.toml', 'index.html'])('keeps %s', (path) => {
+    // #then
     expect(isSkippedPath(path)).toBe(false);
   });
 });

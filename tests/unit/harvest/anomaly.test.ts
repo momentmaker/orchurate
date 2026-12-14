@@ -37,7 +37,7 @@ describe('findAnomaly', () => {
   });
 
   it('is deterministic', () => {
-    // #when
+    // #given
     const projects = [project('early', { t: 100, m: 'x' })];
 
     // #then

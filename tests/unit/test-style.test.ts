@@ -11,13 +11,21 @@ function files(dir: string): string[] {
 
 function bodiesWithoutThen(source: string): string[] {
   const missing: string[] = [];
-  const opener = /^\s*(?:it|test)\(\s*(['"`])(.+?)\1/gm;
+  const opener = /^\s*(?:it|test)(\.each)?\(/gm;
   let match: RegExpExecArray | null;
   while ((match = opener.exec(source)) !== null) {
+    const title = (match[1] ? /\)\(\s*(['"`])(.+?)\1/ : /\(\s*(['"`])(.+?)\1/).exec(source.slice(match.index));
+    if (!title) continue;
+    const name = title[2];
+    const titleEnd = match.index + title.index + title[0].length;
+    const arrow = source.indexOf('=>', titleEnd);
+    if (arrow === -1) {
+      missing.push(name);
+      continue;
+    }
     let depth = 0;
     let started = false;
     let end = match.index;
-    const arrow = source.indexOf('=>', match.index + match[0].length);
     for (let i = source.indexOf('{', arrow); i < source.length; i++) {
       if (source[i] === '{') {
         depth += 1;
@@ -30,7 +38,7 @@ function bodiesWithoutThen(source: string): string[] {
         break;
       }
     }
-    if (!source.slice(match.index, end).includes('// #then')) missing.push(match[2]);
+    if (!source.slice(match.index, end).includes('// #then')) missing.push(name);
   }
   return missing;
 }

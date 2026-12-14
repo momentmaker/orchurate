@@ -106,7 +106,7 @@ describe('fetchComments', () => {
   });
 
   it('throws on GraphQL errors', async () => {
-    // #when
+    // #given
     const fetchFn: FetchFn = async () => new Response(JSON.stringify({ errors: [{ message: 'Could not resolve' }] }));
 
     // #then
