@@ -4,20 +4,27 @@ The home of momentmaker's open source work: an orchard where every tree is grown
 from its project's own code. Live at [orchurate.com](https://orchurate.com).
 
 - The page is one walk through a spiral orchard: trees stand in the order they
-  were planted, oldest on the outside, and the path winds in to a clearing at
-  the center where Watch it grow replays the whole orchard from bare ground.
+  were planted, and the path winds in to a clearing at the center where Watch
+  it grow replays the whole orchard from bare ground. Grove trees run oldest on
+  the outside; the seed vault sits outermost and seedlings innermost.
 - Each tree's shape is its repository's folders and files; every glowing
   character is sampled from its real source. Amber pulses rising up the trunks
   are real commits; recently tended trees pulse twice as often.
 - The nearest tree shows a caption with its real site, its code and when it was
-  last tended; the URL follows the walk, so any moment is shareable.
+  last tended; the URL follows the walk (`/#<id>`, or `/p/<id>/` for a project's
+  own page), so any moment is shareable.
 - The sky follows the visitor's clock and season: stars, tonight's moon, an
   aurora, a forest on the horizon, fog and seasonal weather.
 - Stroll walks the orchard by itself. With sound on, every tree hums a voice
-  generated from its repository, all in one key.
+  generated from its repository, all in one key; at a tree only its own voice
+  sounds.
 - Capture saves wallpapers, a hidden golden Anomaly unlocks extras, and a
   GitHub Discussions guestbook grows visitors' messages into seeds.
-- Without JavaScript or WebGL the page is a plain list with every link.
+- Without JavaScript or WebGL the page is a plain list with every link. A
+  sitemap and `llms.txt` list every project for crawlers and agents.
+- Analytics are [Umami](https://umami.is) at analytics.jivx.com: page views
+  only, hash changes ignored so walking between trees is not counted, and
+  nothing is sent from any host but orchurate.com. The capture page is untracked.
 
 ## Add or change a project
 

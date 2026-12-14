@@ -22,7 +22,7 @@ describe('checkBudgets', () => {
     ]);
 
     // #then
-    expect(problems[0]).toMatch(/^JavaScript is .* over the 165\.0 KB budget$/);
+    expect(problems[0]).toMatch(new RegExp(`^JavaScript is .* over the ${JS_BUDGET / 1024}\\.0 KB budget$`));
   });
 
   it('checks overview and detail files against their own budgets', () => {
