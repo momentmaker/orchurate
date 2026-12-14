@@ -16,6 +16,10 @@ import { SITE_DESCRIPTION } from '../lib/seo';
         position: fixed; left: 48px; bottom: 48px; display: flex; gap: 24px; align-items: center; max-width: 760px;
         padding: 28px 32px; border: 1px solid rgba(125, 249, 255, 0.25); border-radius: 12px; background: rgba(3, 6, 12, 0.72);
       }
+      body[data-capture-home] .og-card { left: 32px; top: 32px; bottom: auto; padding: 16px 24px; gap: 16px; }
+      body[data-capture-home] .og-card img { width: 56px; height: 56px; }
+      body[data-capture-home] .og-name { font-size: 40px; }
+      body[data-capture-home] .og-kind, body[data-capture-home] .og-tagline { display: none; }
       .og-kind { margin: 0 0 6px; color: #5b7d8f; font-size: 16px; letter-spacing: 0.2em; text-transform: uppercase; }
       .og-name { margin: 0; color: #7df9ff; font-size: 56px; letter-spacing: 0.04em; }
       .og-tagline { margin: 8px 0 0; color: #cfefff; font-size: 22px; line-height: 1.35; }

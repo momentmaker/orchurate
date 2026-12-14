@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Overview } from '../../../src/lib/types';
 import { seedlingOverview } from '../../../harvest/harvest';
-import { captureFraming, captureTime } from '../../../src/orchard/capture-mode';
+import { captureFraming, captureTime, homePose } from '../../../src/orchard/capture-mode';
 
 const project = (id: string, hasDetail: boolean) => ({
   ...seedlingOverview({ id, name: id, tagline: 't', kind: 'app' as const, zone: 'grove' as const, links: [] }),
@@ -34,5 +34,20 @@ describe('capture mode', () => {
     // #then
     expect(home).toEqual({ station: 4, needsDetail: false, projectIndex: null });
     expect(captureFraming('nope', overview).projectIndex).toBeNull();
+  });
+
+  it('looks down on the whole spiral from above for home', () => {
+    // #when
+    const pose = homePose(overview, 1200 / 630);
+
+    // #then
+    expect(pose.position[1]).toBeGreaterThan(40);
+    expect(pose.lookAt[1]).toBe(0);
+    expect(pose.position.every(Number.isFinite)).toBe(true);
+  });
+
+  it('pulls the home view back on a narrower frame', () => {
+    // #then
+    expect(homePose(overview, 0.5).position[1]).toBeGreaterThan(homePose(overview, 2).position[1]);
   });
 });
