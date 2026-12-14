@@ -12,14 +12,13 @@ export function initCaptureMenu(handle: OrchardHandle, now: () => Date, doc: Doc
   let busy = false;
 
   const close = (): void => {
+    const focusInside = menu.contains(doc.activeElement);
     menu.hidden = true;
     button.setAttribute('aria-expanded', 'false');
+    if (focusInside) button.focus();
   };
   doc.addEventListener('keydown', (e) => {
-    if (e.key !== 'Escape' || menu.hidden) return;
-    const focusInside = menu.contains(doc.activeElement);
-    close();
-    if (focusInside) button.focus();
+    if (e.key === 'Escape' && !menu.hidden) close();
   });
 
   button.addEventListener('click', () => {

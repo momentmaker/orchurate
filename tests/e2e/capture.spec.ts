@@ -73,3 +73,40 @@ test('the capture menu stays open and shows the failure when a capture throws', 
   await expect(page.locator('#capture-status')).toContainText('Capture failed');
   await expect(page.locator('#capture-menu')).toBeVisible();
 });
+
+test('the capture menu stays open and names the limit when the size is capped', async ({ page }) => {
+  // #given
+  await page.evaluate(() => {
+    const MAX_RENDERBUFFER_SIZE = 0x84e8;
+    const original = WebGL2RenderingContext.prototype.getParameter;
+    WebGL2RenderingContext.prototype.getParameter = function (this: WebGL2RenderingContext, pname: number) {
+      return pname === MAX_RENDERBUFFER_SIZE ? 1024 : original.call(this, pname);
+    };
+  });
+  const download = page.waitForEvent('download');
+
+  // #when
+  await page.locator('[data-capture="desktop5k"]').click();
+  await download;
+
+  // #then
+  await expect(page.locator('#capture-status')).toContainText("your graphics card's limit");
+  await expect(page.locator('#capture-menu')).toBeVisible();
+});
+
+test('a clean save and Escape both return focus to the capture button', async ({ page }) => {
+  // #given
+  const download = page.waitForEvent('download');
+  await page.locator('[data-capture="text"]').focus();
+
+  // #when
+  await page.keyboard.press('Enter');
+  await download;
+
+  // #then
+  await expect(page.locator('#capture-button')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await page.locator('[data-capture="screen"]').focus();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#capture-button')).toBeFocused();
+});
