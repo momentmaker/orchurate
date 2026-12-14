@@ -4,6 +4,8 @@ import { revealAnomalyUnlocks } from '../ui/anomaly-ui';
 import { anomalyHit } from './anomaly';
 import { atmosphereFor } from './atmosphere';
 import { createAtmosphereView } from './atmosphere-view';
+import { nearestSeed } from './nursery';
+import { createNursery } from './nursery-view';
 import type { OrchardHandle } from './scene';
 import { initCaptureMenu } from '../ui/capture-menu';
 
@@ -57,8 +59,45 @@ function attachAnomaly(handle: OrchardHandle): void {
   });
 }
 
+function attachNursery(handle: OrchardHandle, now: () => Date): void {
+  if (handle.overview.guestbook.length === 0) return;
+  const nursery = createNursery(handle.scene, handle.ctx, handle.overview.guestbook, now());
+  const tag = document.createElement('span');
+  tag.className = 'tag seed-tag';
+  tag.hidden = true;
+  handle.canvasHost.parentElement?.appendChild(tag);
+  const v = new THREE.Vector3();
+  const seedAt = (x: number, y: number): number | null => {
+    const rect = handle.renderer.domElement.getBoundingClientRect();
+    const projected = nursery.centers.map(([cx, cy, cz]) => {
+      v.set(cx, cy, cz).project(handle.camera);
+      return { x: ((v.x + 1) / 2) * rect.width, y: ((1 - v.y) / 2) * rect.height, visible: v.z < 1 };
+    });
+    const index = nearestSeed({ x, y }, projected);
+    if (index === null) {
+      tag.hidden = true;
+      return null;
+    }
+    const seed = nursery.seeds[index];
+    tag.textContent = `@${seed.author}: ${seed.text}`;
+    tag.style.transform = `translate(${Math.round(projected[index].x)}px, ${Math.round(projected[index].y)}px) translate(-50%, -120%)`;
+    tag.hidden = false;
+    return index;
+  };
+  handle.addClickHandler((x, y) => seedAt(x, y) !== null);
+  handle.renderer.domElement.addEventListener('pointermove', (e) => {
+    const rect = handle.renderer.domElement.getBoundingClientRect();
+    seedAt(e.clientX - rect.left, e.clientY - rect.top);
+  });
+  window.addEventListener('scroll', () => {
+    tag.hidden = true;
+  }, { passive: true });
+  handle.requestRender();
+}
+
 export function attachExtras(handle: OrchardHandle, options: ExtrasOptions): void {
   attachAtmosphere(handle, options.now);
+  attachNursery(handle, options.now);
   if (options.capture) return;
   initCaptureMenu(handle, options.now);
   attachAnomaly(handle);
