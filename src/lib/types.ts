@@ -94,6 +94,7 @@ export interface ProjectDetail {
   files: string[];
   glyphs: GlyphSet;
   commits: CommitRecord[];
+  births?: number[];
 }
 
 export interface Overview {

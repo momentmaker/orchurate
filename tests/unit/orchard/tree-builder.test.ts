@@ -77,6 +77,13 @@ describe('buildTree', () => {
     expect(built.height).toBeGreaterThan(built.trunkTop[1]);
     expect(built.trunkTop).toEqual([0, 3 * built.scale, 0]);
   });
+
+  it('lists the files under every branch segment', () => {
+    // #then
+    expect(built.segmentFiles).toHaveLength(built.segments.length / 6);
+    expect([...built.segmentFiles[0]].sort()).toEqual([0, 1, 2, 3, 4]);
+    expect(built.segmentFiles.some((files) => files.length === 1)).toBe(true);
+  });
 });
 
 describe('buildSeedling', () => {

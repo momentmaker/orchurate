@@ -91,9 +91,9 @@ export async function harvestProject(entry: ProjectEntry, deps: HarvestDeps): Pr
     const pathIndex = new Map(files.map((f, i) => [f.path, i] as const));
     const totalLines = files.reduce((n, f) => n + f.lines, 0);
     const glyphs = sampleGlyphs(files, detailSampleSize(totalLines), repo);
-    const { commits, totals, first } = parseGitLog(log, pathIndex, DETAIL_COMMITS);
+    const { commits, totals, first, births } = parseGitLog(log, pathIndex, DETAIL_COMMITS);
 
-    const detail: ProjectDetail = { id: entry.id, files: files.map((f) => f.path), glyphs, commits };
+    const detail: ProjectDetail = { id: entry.id, files: files.map((f) => f.path), glyphs, commits, births };
     const overview: OverviewProject = {
       entry,
       status: 'grown',

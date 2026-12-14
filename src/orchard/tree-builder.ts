@@ -4,6 +4,7 @@ import type { V3 } from './camera';
 
 export interface BuiltTree {
   segments: Float32Array;
+  segmentFiles: number[][];
   twigs: Map<number, V3>;
   glyphPositions: Float32Array;
   trunkTop: V3;
@@ -63,24 +64,32 @@ export function buildTree(tree: TreeNode, glyphFiles: ArrayLike<number>, seedKey
   const segments: number[] = [];
   const twigs = new Map<number, V3>();
 
-  const grow = (node: TreeNode, origin: V3, dir: V3, length: number): void => {
+  const segmentFiles: number[][] = [];
+  const grow = (node: TreeNode, origin: V3, dir: V3, length: number): number[] => {
     const end = add(origin, mul(dir, length));
     segments.push(...origin, ...end);
+    const slot = segmentFiles.length;
+    segmentFiles.push([]);
     if (!node.children || node.children.length === 0) {
-      for (const f of node.files ?? []) twigs.set(f, end);
-      return;
+      const own = node.files ?? [];
+      for (const f of own) twigs.set(f, end);
+      segmentFiles[slot] = [...own];
+      return segmentFiles[slot];
     }
     const kids = [...node.children].sort((a, b) => b.lines - a.lines || a.name.localeCompare(b.name));
     const [u, v] = basis(dir);
     const phase = rng() * Math.PI * 2;
+    const below: number[] = [];
     kids.forEach((kid, k) => {
       const share = node.lines > 0 ? kid.lines / node.lines : 1 / kids.length;
       const tilt = kids.length === 1 ? 0.15 : 0.45 + rng() * 0.35;
       const azimuth = phase + k * GOLDEN_ANGLE + (rng() - 0.5) * 0.4;
       const sideways = add(mul(u, Math.cos(azimuth)), mul(v, Math.sin(azimuth)));
       const next = norm(add(add(mul(dir, Math.cos(tilt)), mul(sideways, Math.sin(tilt))), [0, 0.35, 0]));
-      grow(kid, end, next, Math.max(length * (0.5 + 0.4 * Math.sqrt(share)), 0.25 * scale));
+      below.push(...grow(kid, end, next, Math.max(length * (0.5 + 0.4 * Math.sqrt(share)), 0.25 * scale)));
     });
+    segmentFiles[slot] = below;
+    return below;
   };
 
   const trunkTop: V3 = [0, TRUNK * scale, 0];
@@ -105,6 +114,7 @@ export function buildTree(tree: TreeNode, glyphFiles: ArrayLike<number>, seedKey
 
   return {
     segments: scaledSegments,
+    segmentFiles,
     twigs,
     glyphPositions,
     trunkTop: mul(trunkTop, k),
@@ -134,7 +144,7 @@ export function buildSeedling(name: string, seedKey: string): { built: BuiltTree
   }
   const segments = Float32Array.from([0, 0, 0, ...stemTop, ...stemTop, ...leaves[0], ...stemTop, ...leaves[1]]);
   return {
-    built: { segments, twigs: new Map(), glyphPositions, trunkTop: stemTop, scale: 0.4, ...bounds(glyphPositions) },
+    built: { segments, segmentFiles: [[], [], []], twigs: new Map(), glyphPositions, trunkTop: stemTop, scale: 0.4, ...bounds(glyphPositions) },
     chars,
   };
 }

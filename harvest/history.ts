@@ -13,10 +13,11 @@ export function parseGitLog(
   output: string,
   pathIndex: Map<string, number>,
   cap: number = DETAIL_COMMITS,
-): { commits: CommitRecord[]; totals: Totals; first: FirstCommit | null } {
+): { commits: CommitRecord[]; totals: Totals; first: FirstCommit | null; births: number[] } {
   const commits: CommitRecord[] = [];
   const totals: Totals = { commits: 0, added: 0, deleted: 0 };
   let first: FirstCommit | null = null;
+  const births = Array<number>(pathIndex.size).fill(0);
 
   for (const chunk of output.split('\x1e')) {
     if (chunk.trim() === '') continue;
@@ -35,11 +36,12 @@ export function parseGitLog(
       d += count(parts[1]);
       const index = pathIndex.get(parts.slice(2).join('\t'));
       if (index !== undefined) f.add(index);
+      if (index !== undefined) births[index] = t;
     }
     totals.commits += 1;
     totals.added += a;
     totals.deleted += d;
     if (commits.length < cap) commits.push({ t, m, a, d, f: [...f].sort((x, y) => x - y) });
   }
-  return { commits, totals, first };
+  return { commits, totals, first, births };
 }

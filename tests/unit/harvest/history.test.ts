@@ -58,6 +58,14 @@ describe('parseGitLog', () => {
   });
 
   it('returns nothing for empty output', () => {
-    expect(parseGitLog('', pathIndex)).toEqual({ commits: [], totals: { commits: 0, added: 0, deleted: 0 }, first: null });
+    expect(parseGitLog('', pathIndex)).toEqual({ commits: [], totals: { commits: 0, added: 0, deleted: 0 }, first: null, births: [0, 0] });
+  });
+
+  it('records when each file first appeared, across the whole history', () => {
+    // #when
+    const { births } = parseGitLog(output, pathIndex, 1);
+
+    // #then
+    expect(births).toEqual([100, 200]);
   });
 });
