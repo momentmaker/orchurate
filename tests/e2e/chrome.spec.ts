@@ -104,3 +104,32 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 568, height: 320 }
     });
   });
 }
+
+test('a grown project panel still shows its facts', async ({ page }) => {
+  // #when
+  await page.goto('/p/kept/');
+
+  // #then
+  await expect(page.locator('#panel-kept dl.facts')).toBeVisible();
+});
+
+test.describe('on a tablet', () => {
+  test.use({ viewport: { width: 768, height: 1024 } });
+
+  test('the dock and the trail do not overlap', async ({ page }) => {
+    // #given
+    await waitForOrchard(page);
+
+    // #when
+    await page.keyboard.press('ArrowRight');
+    await expect(page.locator('body')).toHaveAttribute('data-station', '1');
+    await page.waitForTimeout(600);
+    const dock = (await page.locator('#dock').boundingBox())!;
+    const trail = (await page.locator('#trail').boundingBox())!;
+
+    // #then
+    const apart =
+      dock.x + dock.width <= trail.x || trail.x + trail.width <= dock.x || dock.y + dock.height <= trail.y || trail.y + trail.height <= dock.y;
+    expect(apart).toBe(true);
+  });
+});

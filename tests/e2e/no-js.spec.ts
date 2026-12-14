@@ -44,3 +44,18 @@ test('the orchard stays hidden without JavaScript', async ({ page }) => {
   await expect(page.locator('#orchard-track')).toBeHidden();
   await expect(page.locator('#projects')).toBeVisible();
 });
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 }, isMobile: true });
+
+  test('the project list sits above the plain list instead of covering it', async ({ page }) => {
+    // #when
+    await page.goto('/');
+    const list = (await page.locator('#project-list').boundingBox())!;
+    const plain = (await page.locator('#projects').boundingBox())!;
+
+    // #then
+    expect(list.y + list.height).toBeLessThanOrEqual(plain.y);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  });
+});

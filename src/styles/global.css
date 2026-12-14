@@ -116,7 +116,7 @@ dialog.panel::backdrop { background: rgba(0, 0, 0, 0.45); }
 
 .skip { color: var(--dim); font-size: 0.72rem; text-decoration: none; border-bottom: 1px dotted var(--dim); pointer-events: auto; }
 .skip:hover, .skip:focus { color: var(--amber); border-color: var(--amber); }
-.facts, .walk-hint { display: none; }
+.opening-facts, .walk-hint { display: none; }
 
 body[data-orchard='running'] .site-header,
 body[data-orchard='frozen'] .site-header { position: fixed; top: 0; left: 0; transition: top 0.4s ease, left 0.4s ease; }
@@ -129,7 +129,7 @@ body[data-orchard='frozen']:not([data-walk='opening']) .skip { display: none; }
 body[data-walk='opening'] .site-header { top: 20vh; left: 7vw; }
 body[data-walk='opening'] .wordmark { font-size: clamp(1.8rem, 5vw, 3.6rem); }
 body[data-walk='opening'] .lede { max-width: 40ch; color: var(--ink); font-size: clamp(0.85rem, 1.4vw, 1.05rem); line-height: 1.6; }
-body[data-walk='opening'] .facts { display: block; margin: 1rem 0 0.8rem; color: var(--dim); font-size: 0.75rem; }
+body[data-walk='opening'] .opening-facts { display: block; margin: 1rem 0 0.8rem; color: var(--dim); font-size: 0.75rem; }
 #sky-facts:not(:empty)::before { content: ' · '; }
 body[data-walk='opening'] .walk-hint {
   display: block; position: fixed; z-index: 10; left: 50%; bottom: 5.5rem; margin: 0; transform: translateX(-50%);
@@ -193,7 +193,12 @@ body[data-walk='clearing'] .tag { font-size: 0.62rem; }
 body[data-orchard='running'] .plain-list, body[data-orchard='frozen'] .plain-list,
 body[data-orchard='running'] .site-footer, body[data-orchard='frozen'] .site-footer { display: none; }
 
+@media (min-width: 721px) and (max-width: 960px) {
+  body[data-orchard='running'] .trail, body[data-orchard='frozen'] .trail { top: 1.2rem; bottom: auto; left: 50%; transform: translateX(-50%); }
+}
+
 @media (max-width: 720px) {
+  body:not([data-orchard='running']):not([data-orchard='frozen']) .project-list { position: static; width: auto; max-height: none; margin: 1rem 0.5rem 0; }
   body[data-walk='opening'] .site-header { top: 12vh; }
   body[data-orchard='running'] .project-list:not([data-sheet='open']),
   body[data-orchard='frozen'] .project-list:not([data-sheet='open']) { display: none; }
