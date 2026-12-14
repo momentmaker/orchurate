@@ -76,6 +76,13 @@ describe('parseProjects', () => {
     expect(problemsOf(yamlText)).toContain('"p": duplicate id');
   });
 
+  it('rejects the id clearing, which the walk reserves for its last station', () => {
+    // #then
+    expect(problemsOf(entry({ ...base, id: 'clearing' }))).toContain(
+      '"clearing": id "clearing" is reserved for the clearing link (/#clearing); pick another id',
+    );
+  });
+
   it('rejects an unknown kind', () => {
     // #then
     expect(problemsOf(entry({ ...base, kind: 'game' }))[0]).toMatch(/unknown kind "game"/);

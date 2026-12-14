@@ -1,5 +1,6 @@
 import { parse } from 'yaml';
 import type { Kind, ProjectEntry, ProjectLink, Zone } from '../src/lib/types';
+import { CLEARING_HASH } from '../src/orchard/walk';
 
 export const KINDS: readonly Kind[] = ['extension', 'app', 'cli', 'dataset', 'site', 'plugin'];
 export const ZONES: readonly Zone[] = ['grove', 'vault'];
@@ -71,6 +72,7 @@ export function parseProjects(yamlText: string): ProjectEntry[] {
     }
     if (typeof r.id === 'string') {
       if (!ID_RE.test(r.id)) problems.push(`${label}: id must be lowercase letters, digits and dashes`);
+      if (r.id === CLEARING_HASH) problems.push(`${label}: id "${CLEARING_HASH}" is reserved for the clearing link (/#${CLEARING_HASH}); pick another id`);
       if (seen.has(r.id)) problems.push(`${label}: duplicate id`);
       seen.add(r.id);
     }
