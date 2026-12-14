@@ -132,6 +132,21 @@ test.describe('with reduced motion', () => {
     // #then
     await expect(page.locator('body')).toHaveAttribute('data-station', '1');
   });
+
+  test('refreshes the draw-call count after every cut', async ({ page }) => {
+    // #given
+    await waitForOrchard(page, 'frozen');
+    await page.keyboard.press('ArrowRight');
+    await expect(page.locator('body')).toHaveAttribute('data-station', '1');
+
+    // #when
+    await page.evaluate(() => document.body.removeAttribute('data-draw-calls'));
+    await page.keyboard.press('ArrowRight');
+
+    // #then
+    await expect(page.locator('body')).toHaveAttribute('data-station', '2');
+    await expect(page.locator('body')).toHaveAttribute('data-draw-calls', /^[1-9]\d*$/, { timeout: 3_000 });
+  });
 });
 
 test('arrow keys typed into an editable element do not walk', async ({ page }) => {

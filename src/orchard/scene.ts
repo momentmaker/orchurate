@@ -82,7 +82,6 @@ const TAG_RANGE = 2.5;
 const MAX_TURN_PER_SEC = 1.6;
 const LEAN_RATE = 3;
 const SWAY_YAW = 0.06;
-const DRAW_CALL_SAMPLE_FRAMES = 30;
 const PHONE_BRANCH_LOD = 90;
 
 export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle> {
@@ -146,7 +145,7 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
   let cam: CameraState = { t: currentTarget(), target: currentTarget() };
   let heading: V3 | null = null;
   let snapNext = true;
-  let lean = { yaw: 0, pitch: 0 };
+  const lean = { yaw: 0, pitch: 0 };
   let leanTarget = { yaw: 0, pitch: 0 };
   let last = performance.now();
   let lastInput = last;
@@ -157,8 +156,8 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
   let lastStation: number | null = null;
   let pending: PendingTarget | null = null;
   let lastDetail: StationDetail = { station: 0, kind: 'opening', id: null };
-  let visibleKey = '';
-  let frameCount = 0;
+  const visible = new Set<number>();
+  const lastVisible = new Set<number>();
 
   const loader = createDetailLoader(async (url) => {
     const res = await fetch(url);
@@ -257,6 +256,7 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
     };
   };
 
+  const tagAt = { x: 0, y: 0 };
   const updateTags = (w: number, h: number): void => {
     const insets = tagInsets(w);
     const atOpening = cam.t < 0.5;
@@ -265,24 +265,28 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
       projected.set(v.group.position.x, v.built.height + 0.8, v.group.position.z).project(camera);
       const near = atClearing || Math.abs(walk.stationOf[i] - cam.t) < TAG_RANGE;
       const onScreen = projected.z < 1 && Math.abs(projected.x) < 1.1 && Math.abs(projected.y) < 1.1;
-      const p = clampToSafe(((projected.x + 1) / 2) * w, ((1 - projected.y) / 2) * h, w, h, insets);
-      placeTag(tags[i], p.x, p.y, !atOpening && near && onScreen);
+      clampToSafe(((projected.x + 1) / 2) * w, ((1 - projected.y) / 2) * h, w, h, insets, tagAt);
+      placeTag(tags[i], tagAt.x, tagAt.y, !atOpening && near && onScreen);
     });
   };
 
-  const candidates = (w: number, h: number): HitCandidate[] =>
-    views.map((v) => {
-      const center = new THREE.Vector3(v.group.position.x, v.built.height * 0.55, v.group.position.z);
-      const edge = center.clone().add(new THREE.Vector3(Math.max(v.built.radius, 0.8), 0, 0));
-      const depth = center.distanceTo(camera.position);
-      center.project(camera);
-      if (center.z > 1) return { id: v.id, x: 0, y: 0, r: 0, depth, behind: true };
+  const hits: HitCandidate[] = views.map((v) => ({ id: v.id, x: 0, y: 0, r: 0, depth: 0, behind: true }));
+  const candidates = (w: number, h: number): HitCandidate[] => {
+    views.forEach((v, i) => {
+      const hit = hits[i];
+      projected.set(v.group.position.x, v.built.height * 0.55, v.group.position.z);
+      edge.set(projected.x + Math.max(v.built.radius, 0.8), projected.y, projected.z);
+      hit.depth = projected.distanceTo(camera.position);
+      projected.project(camera);
+      hit.behind = projected.z > 1;
+      if (hit.behind) return;
       edge.project(camera);
-      const x = ((center.x + 1) / 2) * w;
-      const y = ((1 - center.y) / 2) * h;
-      const r = Math.abs(((edge.x + 1) / 2) * w - x) * 1.1;
-      return { id: v.id, x, y, r, depth, behind: false };
+      hit.x = ((projected.x + 1) / 2) * w;
+      hit.y = ((1 - projected.y) / 2) * h;
+      hit.r = Math.abs(((edge.x + 1) / 2) * w - hit.x) * 1.1;
     });
+    return hits;
+  };
 
   const setHovered = (index: number | null): void => {
     if (index === hovered) return;
@@ -319,7 +323,8 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
     swayAmplitude = reducedMotion ? 0 : stepSway(swayAmplitude, now - lastInput > IDLE_MS, dt);
     const sway = swayAmplitude * Math.sin((now / 1000) * 0.15);
     const k = 1 - Math.exp(-dt * LEAN_RATE);
-    lean = { yaw: lean.yaw + (leanTarget.yaw - lean.yaw) * k, pitch: lean.pitch + (leanTarget.pitch - lean.pitch) * k };
+    lean.yaw += (leanTarget.yaw - lean.yaw) * k;
+    lean.pitch += (leanTarget.pitch - lean.pitch) * k;
 
     const pose = stationPose(cam.t, layout.stations, { aspect: camera.aspect, reducedMotion });
     const wanted = directionOf(pose.position, pose.lookAt);
@@ -334,14 +339,17 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
     tryUpgrade(walk.projectAt[near]);
     tryUpgrade(walk.projectAt[Math.min(walk.stationCount - 1, near + 1)]);
 
-    const visible = new Set<number>();
     const atClearing = cam.t > walk.stationCount - 1.5;
-    views.forEach((_, i) => {
-      if (atClearing || Math.abs(walk.stationOf[i] - cam.t) < VISIBLE_RANGE) visible.add(i);
-    });
-    const key = [...visible].join(',');
-    if (key !== visibleKey) {
-      visibleKey = key;
+    visible.clear();
+    let changed = false;
+    for (let i = 0; i < views.length; i++) {
+      if (!atClearing && Math.abs(walk.stationOf[i] - cam.t) >= VISIBLE_RANGE) continue;
+      visible.add(i);
+      if (!lastVisible.has(i)) changed = true;
+    }
+    if (changed || visible.size !== lastVisible.size) {
+      lastVisible.clear();
+      visible.forEach((i) => lastVisible.add(i));
       counted = visible.size ? [...visible] : views.map((_, i) => i);
       applyDensity();
     }
@@ -351,8 +359,8 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
     beforeRenderCallbacks.forEach((cb) => cb(camera));
     updateTags(canvasHost.clientWidth, canvasHost.clientHeight);
     renderer.render(scene, camera);
-    frameCount += 1;
-    if (frameCount % DRAW_CALL_SAMPLE_FRAMES === 1) document.body.dataset.drawCalls = String(renderer.info.render.calls);
+    const calls = String(renderer.info.render.calls);
+    if (document.body.dataset.drawCalls !== calls) document.body.dataset.drawCalls = calls;
     if (!reducedMotion && quality.tick(now)) applyDensity();
   }
 
@@ -387,6 +395,7 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
     lastInput = performance.now();
     if (reducedMotion) requestRender();
   };
+
   let dragX: number | null = null;
   let dragged = false;
   canvas.addEventListener('pointerdown', (e) => {

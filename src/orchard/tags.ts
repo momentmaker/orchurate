@@ -31,13 +31,17 @@ export interface SafeInsets {
 
 const PHONE_WIDTH = 720;
 
-export function tagInsets(width: number): SafeInsets {
-  return width <= PHONE_WIDTH ? { top: 56, right: 70, bottom: 200, left: 70 } : { top: 64, right: 90, bottom: 80, left: 90 };
+const PHONE_INSETS: Readonly<SafeInsets> = { top: 56, right: 70, bottom: 200, left: 70 };
+const WIDE_INSETS: Readonly<SafeInsets> = { top: 64, right: 90, bottom: 80, left: 90 };
+
+export function tagInsets(width: number): Readonly<SafeInsets> {
+  return width <= PHONE_WIDTH ? PHONE_INSETS : WIDE_INSETS;
 }
 
-export function clampToSafe(x: number, y: number, w: number, h: number, insets: SafeInsets): { x: number; y: number } {
-  return {
-    x: Math.min(w - insets.right, Math.max(insets.left, x)),
-    y: Math.min(h - insets.bottom, Math.max(insets.top, y)),
-  };
+export function clampToSafe(
+  x: number, y: number, w: number, h: number, insets: SafeInsets, out = { x: 0, y: 0 },
+): { x: number; y: number } {
+  out.x = Math.min(w - insets.right, Math.max(insets.left, x));
+  out.y = Math.min(h - insets.bottom, Math.max(insets.top, y));
+  return out;
 }
