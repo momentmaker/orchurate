@@ -53,6 +53,26 @@ export interface Release {
   url: string;
 }
 
+export interface FirstCommit {
+  t: number;
+  m: string;
+}
+
+export interface Anomaly {
+  char: string;
+  projectId: string;
+  message: string;
+  date: string;
+  glyphIndex: number;
+}
+
+export interface Seed {
+  author: string;
+  text: string;
+  createdAt: string;
+  golden: boolean;
+}
+
 export type ProjectStatus = 'grown' | 'seedling';
 
 export interface OverviewProject {
@@ -65,6 +85,7 @@ export interface OverviewProject {
   releases: Release[];
   license: string | null;
   languages: string[];
+  firstCommit: FirstCommit | null;
   hasDetail: boolean;
 }
 
@@ -79,6 +100,8 @@ export interface Overview {
   generatedAt: string;
   charset: string[];
   projects: OverviewProject[];
+  anomaly: Anomaly | null;
+  guestbook: Seed[];
 }
 
 export const OVERVIEW_COMMITS = 50;

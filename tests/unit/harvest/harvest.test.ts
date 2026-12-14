@@ -63,6 +63,7 @@ describe('harvestProject', () => {
     expect(detail!.glyphs.chars.length).toBeGreaterThan(0);
     expect(overview.glyphs.chars).toEqual(detail!.glyphs.chars.slice(0, overview.glyphs.chars.length));
     expect(overview.hasDetail).toBe(true);
+    expect(overview.firstCommit).toEqual({ t: 1_700_000_000, m: 'chore: first' });
   });
 
   it('turns an unreadable repo into a seedling with a warning', async () => {
@@ -118,6 +119,8 @@ describe('harvestAll', () => {
     expect(overview.generatedAt).toBe('2026-12-13T00:00:00.000Z');
     expect(overview.projects.map((p) => p.entry.id)).toEqual(['demo', 'ehlo']);
     expect(details.map((d) => d.id)).toEqual(['demo']);
+    expect(overview.anomaly).toMatchObject({ char: 'c', projectId: 'demo', message: 'chore: first' });
+    expect(overview.guestbook).toEqual([]);
     expect(overview.charset).toContain('🌱');
     expect(overview.charset).toContain('h');
     expect(overview.charset).toContain('@');

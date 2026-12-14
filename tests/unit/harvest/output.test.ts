@@ -14,7 +14,7 @@ const grown = {
   glyphs: { chars: ['a', 'b'], file: [0, 0], line: [1, 1] },
   hasDetail: true,
 };
-const overview: Overview = { generatedAt: '2026-12-13T00:00:00.000Z', charset: ['a'], projects: [grown, seed] };
+const overview: Overview = { generatedAt: '2026-12-13T00:00:00.000Z', charset: ['a'], projects: [grown, seed], anomaly: null, guestbook: [] };
 const details: ProjectDetail[] = [{ id: 'kept', files: ['a.ts'], glyphs: grown.glyphs, commits: [] }];
 
 describe('writeOutputs', () => {

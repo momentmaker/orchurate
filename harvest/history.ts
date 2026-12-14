@@ -1,4 +1,4 @@
-import { DETAIL_COMMITS, type CommitRecord, type Totals } from '../src/lib/types';
+import { DETAIL_COMMITS, type CommitRecord, type FirstCommit, type Totals } from '../src/lib/types';
 
 export const MESSAGE_MAX = 120;
 
@@ -13,9 +13,10 @@ export function parseGitLog(
   output: string,
   pathIndex: Map<string, number>,
   cap: number = DETAIL_COMMITS,
-): { commits: CommitRecord[]; totals: Totals } {
+): { commits: CommitRecord[]; totals: Totals; first: FirstCommit | null } {
   const commits: CommitRecord[] = [];
   const totals: Totals = { commits: 0, added: 0, deleted: 0 };
+  let first: FirstCommit | null = null;
 
   for (const chunk of output.split('\x1e')) {
     if (chunk.trim() === '') continue;
@@ -23,6 +24,7 @@ export function parseGitLog(
     const sep = header.indexOf('\x1f');
     const t = count(header.slice(0, sep));
     const m = Array.from(header.slice(sep + 1)).slice(0, MESSAGE_MAX).join('');
+    first = { t, m };
     let a = 0;
     let d = 0;
     const f = new Set<number>();
@@ -39,5 +41,5 @@ export function parseGitLog(
     totals.deleted += d;
     if (commits.length < cap) commits.push({ t, m, a, d, f: [...f].sort((x, y) => x - y) });
   }
-  return { commits, totals };
+  return { commits, totals, first };
 }

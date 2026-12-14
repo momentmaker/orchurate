@@ -9,8 +9,9 @@ import { buildFileTree, foldTree } from './file-tree';
 import { countLines, isBinary, isSkippedPath, looksGenerated } from './filters';
 import type { GitRunner } from './git';
 import { fetchFacts, type FetchFn } from './github';
+import { findAnomaly } from './anomaly';
 import { GIT_LOG_ARGS, parseGitLog } from './history';
-import { topLanguages } from './languages';
+import { topLanguages } from '../src/lib/languages';
 import { detailSampleSize, overviewSubset, sampleGlyphs, type SourceFile } from './sample';
 
 export interface HarvestDeps {
@@ -38,6 +39,7 @@ export function seedlingOverview(entry: ProjectEntry): OverviewProject {
     releases: [],
     license: null,
     languages: [],
+    firstCommit: null,
     hasDetail: false,
   };
 }
@@ -85,7 +87,7 @@ export async function harvestProject(entry: ProjectEntry, deps: HarvestDeps): Pr
     const pathIndex = new Map(files.map((f, i) => [f.path, i] as const));
     const totalLines = files.reduce((n, f) => n + f.lines, 0);
     const glyphs = sampleGlyphs(files, detailSampleSize(totalLines), repo);
-    const { commits, totals } = parseGitLog(log, pathIndex, DETAIL_COMMITS);
+    const { commits, totals, first } = parseGitLog(log, pathIndex, DETAIL_COMMITS);
 
     const detail: ProjectDetail = { id: entry.id, files: files.map((f) => f.path), glyphs, commits };
     const overview: OverviewProject = {
@@ -98,6 +100,7 @@ export async function harvestProject(entry: ProjectEntry, deps: HarvestDeps): Pr
       releases: facts.releases,
       license: facts.license,
       languages: topLanguages(files),
+      firstCommit: first,
       hasDetail: true,
     };
     return { overview, detail, warnings };
@@ -106,8 +109,8 @@ export async function harvestProject(entry: ProjectEntry, deps: HarvestDeps): Pr
   }
 }
 
-export function collectCharset(projects: OverviewProject[], details: ProjectDetail[]): string[] {
-  const set = new Set<string>(['@', '*', '·']);
+export function collectCharset(projects: OverviewProject[], details: ProjectDetail[], extraText: string[] = []): string[] {
+  const set = new Set<string>(['@', '*', '·', '✦']);
   const addText = (text: string) => {
     for (const c of Array.from(text)) set.add(c);
   };
@@ -120,6 +123,7 @@ export function collectCharset(projects: OverviewProject[], details: ProjectDeta
     d.glyphs.chars.forEach((c) => set.add(c));
     d.commits.forEach((c) => addText(c.m));
   }
+  extraText.forEach(addText);
   return [...set].filter((c) => !/\s/.test(c)).sort();
 }
 
@@ -136,8 +140,15 @@ export async function harvestAll(
     if (result.detail) details.push(result.detail);
     warnings.push(...result.warnings);
   }
+  const anomaly = findAnomaly(projects);
   return {
-    overview: { generatedAt: deps.now().toISOString(), charset: collectCharset(projects, details), projects },
+    overview: {
+      generatedAt: deps.now().toISOString(),
+      charset: collectCharset(projects, details, anomaly ? [anomaly.char] : []),
+      projects,
+      anomaly,
+      guestbook: [],
+    },
     details,
     warnings,
   };

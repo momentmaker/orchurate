@@ -53,7 +53,11 @@ describe('parseGitLog', () => {
     expect(commits[0].m).not.toMatch(/[\uD800-\uDBFF]$/);
   });
 
+  it('reports the oldest commit as first', () => {
+    expect(parseGitLog(output, pathIndex).first).toEqual({ t: 100, m: 'chore: first' });
+  });
+
   it('returns nothing for empty output', () => {
-    expect(parseGitLog('', pathIndex)).toEqual({ commits: [], totals: { commits: 0, added: 0, deleted: 0 } });
+    expect(parseGitLog('', pathIndex)).toEqual({ commits: [], totals: { commits: 0, added: 0, deleted: 0 }, first: null });
   });
 });
