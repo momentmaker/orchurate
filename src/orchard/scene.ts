@@ -12,7 +12,7 @@ import { hitTest, type HitCandidate } from './picking';
 import { createQualityController, densityForBudget, glyphBudget, targetFpsFor } from './quality';
 import { layoutSpiral, type SpiralLayout } from './spiral';
 import { restartStationFade } from './station-fade';
-import { isTyping } from '../ui/keys';
+import { isTyping } from '../lib/dom';
 import { clampToSafe, createTags, placeTag, tagInsets } from './tags';
 import { NOT_GROWING } from './growth';
 import { createTreeView, disposeTreeView, setHighlight, type TreeView, type ViewContext } from './tree-view';

@@ -133,3 +133,22 @@ test.describe('with reduced motion', () => {
     await expect(page.locator('body')).toHaveAttribute('data-station', '1');
   });
 });
+
+test('arrow keys typed into an editable element do not walk', async ({ page }) => {
+  // #given
+  await page.goto('/');
+  await expect(page.locator('body')).toHaveAttribute('data-orchard', 'running', { timeout: 30_000 });
+  await page.evaluate(() => {
+    const input = document.createElement('input');
+    input.id = 'injected-input';
+    document.body.appendChild(input);
+  });
+  await page.locator('#injected-input').focus();
+
+  // #when
+  await page.keyboard.press('ArrowDown');
+  await page.waitForTimeout(1_500);
+
+  // #then
+  await expect(page.locator('body')).toHaveAttribute('data-station', '0');
+});

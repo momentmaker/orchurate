@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { OrchardHandle } from '../../../src/orchard/scene';
-import { STROLL_DWELL_MS, initStroll, keyStopsStroll, strollNext } from '../../../src/ui/stroll';
+import { STROLL_ARRIVAL_GRACE_MS, STROLL_DWELL_MS, initStroll, keyStopsStroll, strollNext } from '../../../src/ui/stroll';
 
 describe('strollNext', () => {
   it('walks to the next station', () => {
@@ -245,7 +245,7 @@ describe('initStroll', () => {
     expect(h.gotos).toEqual([1]);
 
     // #when
-    vi.advanceTimersByTime(STROLL_DWELL_MS.tree * 3);
+    vi.advanceTimersByTime(STROLL_ARRIVAL_GRACE_MS - 1);
     const gotosBeforeArrival = [...h.gotos];
     h.arriveAt(1);
     vi.advanceTimersByTime(STROLL_DWELL_MS.tree - 1);
@@ -267,10 +267,24 @@ describe('initStroll', () => {
 
     // #when
     h.arriveAt(3);
-    vi.advanceTimersByTime(STROLL_DWELL_MS.tree * 2);
+    vi.advanceTimersByTime(STROLL_ARRIVAL_GRACE_MS - 1);
 
     // #then
     expect(h.gotos).toEqual([1]);
+  });
+
+  it('starts the dwell anyway when the arrival never comes', () => {
+    // #given
+    vi.useFakeTimers();
+    const h = createStrollHarness();
+    h.click();
+    vi.advanceTimersByTime(STROLL_DWELL_MS.opening);
+
+    // #when
+    vi.advanceTimersByTime(STROLL_ARRIVAL_GRACE_MS + STROLL_DWELL_MS.tree);
+
+    // #then
+    expect(h.gotos).toEqual([1, 1]);
   });
 
   it('picks up again from the current station when the tab becomes visible', () => {

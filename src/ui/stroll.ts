@@ -3,6 +3,7 @@ import { restartStationFade } from '../orchard/station-fade';
 import type { StationKind } from '../orchard/walk';
 
 export const STROLL_DWELL_MS: Record<StationKind, number> = { opening: 4000, tree: 6000, clearing: 12000 };
+export const STROLL_ARRIVAL_GRACE_MS = 4000;
 const NON_NAVIGATION_KEYS = ['Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'Tab'];
 
 interface WakeLockLike {
@@ -66,6 +67,13 @@ export function initStroll(handle: OrchardHandle, doc: Document = document, win:
     }
     awaiting = next.station;
     handle.gotoStation(next.station, next.loop);
+    timer = win.setTimeout(() => arrive(next.station), STROLL_ARRIVAL_GRACE_MS);
+  };
+  const arrive = (station: number): void => {
+    timer = null;
+    if (!on || awaiting !== station) return;
+    awaiting = null;
+    schedule(station);
   };
   const schedule = (station: number): void => {
     clear();
@@ -97,9 +105,7 @@ export function initStroll(handle: OrchardHandle, doc: Document = document, win:
   for (const name of ['wheel', 'touchstart', 'keydown', 'pointerdown']) doc.addEventListener(name, interrupt, { capture: true, passive: true });
   win.addEventListener('orchard:station', (e) => {
     const { station } = (e as CustomEvent<{ station: number }>).detail;
-    if (!on || awaiting !== station) return;
-    awaiting = null;
-    schedule(station);
+    if (awaiting === station) arrive(station);
   });
   win.addEventListener('orchard:open', () => {
     if (on) stop();
