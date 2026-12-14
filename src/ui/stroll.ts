@@ -1,11 +1,16 @@
 import type { OrchardHandle } from '../orchard/scene';
+import { restartStationFade } from '../orchard/station-fade';
 import type { StationKind } from '../orchard/walk';
 
 export const STROLL_DWELL_MS: Record<StationKind, number> = { opening: 4000, tree: 6000, clearing: 12000 };
-const FADE_CLASS = 'station-fade';
+const NON_NAVIGATION_KEYS = ['Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'Tab'];
 
 interface WakeLockLike {
   release(): Promise<void>;
+}
+
+export function keyStopsStroll(e: { key: string; altKey: boolean; ctrlKey: boolean; metaKey: boolean }): boolean {
+  return !(e.altKey || e.ctrlKey || e.metaKey || NON_NAVIGATION_KEYS.includes(e.key));
 }
 
 export function strollNext(station: number, stationCount: number): { station: number; loop: boolean } {
@@ -19,6 +24,7 @@ export function initStroll(handle: OrchardHandle, doc: Document = document, win:
   let on = false;
   let timer: number | null = null;
   let lock: WakeLockLike | null = null;
+  let awaiting: number | null = null;
 
   const clear = (): void => {
     if (timer !== null) win.clearTimeout(timer);
@@ -40,6 +46,13 @@ export function initStroll(handle: OrchardHandle, doc: Document = document, win:
       })
       .catch((err: unknown) => console.warn('orchurate: Stroll runs without a wake lock', err));
   };
+  const stop = (): void => {
+    on = false;
+    awaiting = null;
+    clear();
+    releaseLock();
+    render();
+  };
   const step = (): void => {
     timer = null;
     if (!on) return;
@@ -49,12 +62,10 @@ export function initStroll(handle: OrchardHandle, doc: Document = document, win:
     }
     const next = strollNext(handle.currentStation().station, handle.walk.stationCount);
     if (next.loop) {
-      canvas.classList.remove(FADE_CLASS);
-      void canvas.offsetWidth;
-      canvas.classList.add(FADE_CLASS);
+      restartStationFade(canvas);
     }
+    awaiting = next.station;
     handle.gotoStation(next.station, next.loop);
-    schedule(next.station);
   };
   const schedule = (station: number): void => {
     clear();
@@ -72,22 +83,24 @@ export function initStroll(handle: OrchardHandle, doc: Document = document, win:
     requestLock();
     schedule(handle.currentStation().station);
   };
-  function stop(): void {
-    on = false;
-    clear();
-    releaseLock();
-    render();
-  }
 
   button.addEventListener('click', () => (on ? stop() : start()));
   const interrupt = (e: Event): void => {
     if (!on) return;
     const onButton = button.contains(e.target as Node | null);
-    const activating = e instanceof KeyboardEvent && (e.key === 'Enter' || e.key === ' ');
-    if (onButton && (e.type !== 'keydown' || activating)) return;
+    const key = e.type === 'keydown' ? (e as KeyboardEvent) : null;
+    if (key && !keyStopsStroll(key)) return;
+    const activating = key !== null && (key.key === 'Enter' || key.key === ' ');
+    if (onButton && (!key || activating)) return;
     stop();
   };
   for (const name of ['wheel', 'touchstart', 'keydown', 'pointerdown']) doc.addEventListener(name, interrupt, { capture: true, passive: true });
+  win.addEventListener('orchard:station', (e) => {
+    const { station } = (e as CustomEvent<{ station: number }>).detail;
+    if (!on || awaiting !== station) return;
+    awaiting = null;
+    schedule(station);
+  });
   win.addEventListener('orchard:open', () => {
     if (on) stop();
   });
@@ -95,6 +108,7 @@ export function initStroll(handle: OrchardHandle, doc: Document = document, win:
     if (!on) return;
     if (doc.hidden) clear();
     else {
+      awaiting = null;
       requestLock();
       schedule(handle.currentStation().station);
     }

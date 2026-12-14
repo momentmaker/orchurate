@@ -11,6 +11,8 @@ import { createDetailLoader } from './loader';
 import { hitTest, type HitCandidate } from './picking';
 import { createQualityController, densityForBudget, glyphBudget, targetFpsFor } from './quality';
 import { layoutSpiral, type SpiralLayout } from './spiral';
+import { restartStationFade } from './station-fade';
+import { isTyping } from '../ui/keys';
 import { clampToSafe, createTags, placeTag, tagInsets } from './tags';
 import { NOT_GROWING } from './growth';
 import { createTreeView, disposeTreeView, setHighlight, type TreeView, type ViewContext } from './tree-view';
@@ -76,7 +78,6 @@ const MAX_TURN_PER_SEC = 1.6;
 const LEAN_RATE = 3;
 const SWAY_YAW = 0.06;
 const DRAW_CALL_SAMPLE_FRAMES = 30;
-const FADE_CLASS = 'station-fade';
 const PHONE_BRANCH_LOD = 90;
 const PENDING_MS = 900;
 
@@ -302,9 +303,7 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
     document.body.dataset.station = String(station);
     document.body.dataset.walk = kind;
     if (reducedMotion && !first) {
-      canvas.classList.remove(FADE_CLASS);
-      void canvas.offsetWidth;
-      canvas.classList.add(FADE_CLASS);
+      restartStationFade(canvas);
     }
     lastDetail = { station, kind, id: projectIndex === null ? null : projects[projectIndex].entry.id };
     window.dispatchEvent(new CustomEvent<StationDetail>('orchard:station', { detail: lastDetail }));
@@ -428,7 +427,7 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
 
   window.addEventListener('keydown', (e) => {
     if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
-    if (document.querySelector('dialog[open]')) return;
+    if (document.querySelector('dialog[open]') || isTyping(e.target)) return;
     const rect = track.getBoundingClientRect();
     if (rect.bottom <= 0 || rect.top >= window.innerHeight) return;
     const current = pending !== null && performance.now() < pendingUntil ? pending : nearestStation(cam.t, walk);

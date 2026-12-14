@@ -3,7 +3,7 @@ export function digitIndex(e: { key: string; altKey: boolean; ctrlKey: boolean; 
   return /^[1-9]$/.test(e.key) ? Number(e.key) - 1 : null;
 }
 
-function isTyping(target: EventTarget | null): boolean {
+export function isTyping(target: EventTarget | null): boolean {
   const el = target as HTMLElement | null;
   return Boolean(el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)));
 }
@@ -16,7 +16,7 @@ export function initKeys(doc: Document = document, win: Window = window): void {
     const button = doc.querySelectorAll<HTMLButtonElement>('button[data-go]')[index];
     if (!button) return;
     e.preventDefault();
-    button.focus();
+    if (button.getClientRects().length > 0) button.focus();
     win.dispatchEvent(new CustomEvent('orchard:jump', { detail: { index } }));
   });
 }

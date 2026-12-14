@@ -1,11 +1,11 @@
 import type * as THREE from 'three';
 import { fileBirths, glyphBirthDays, GROW_SECONDS, growClock, growStills, growWindow, NOT_GROWING, plantedAt, segmentBirthDays, toDays } from './growth';
 import type { OrchardHandle } from './scene';
+import { restartStationFade } from './station-fade';
 import { monthLabel } from './timeline';
 import { setBirths } from './tree-view';
 
 const STILL_MS = 1200;
-const FADE_CLASS = 'station-fade';
 
 export interface GrowController {
   start(): Promise<void>;
@@ -96,9 +96,7 @@ export function createGrowController(handle: OrchardHandle, now: () => Date, sta
           handle.ctx.uGrow.value = toDays(stills[k]);
           say(monthLabel(stills[k]));
           sprouts(stills[k], sprouted, window_);
-          canvas.classList.remove(FADE_CLASS);
-          void canvas.offsetWidth;
-          canvas.classList.add(FADE_CLASS);
+          restartStationFade(canvas);
           handle.requestRender();
           timer = window.setTimeout(() => show(k + 1), STILL_MS);
         };

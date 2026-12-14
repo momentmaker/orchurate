@@ -38,6 +38,18 @@ test('a key press hands control back even while the Stroll button has focus', as
   await expect(page.locator('#stroll-toggle')).toHaveAttribute('aria-pressed', 'false');
 });
 
+test('Shift and Meta+Tab leave it running', async ({ page }) => {
+  // #given
+  await startStroll(page);
+
+  // #when
+  await page.keyboard.press('Shift');
+  await page.keyboard.press('Meta+Tab');
+
+  // #then
+  await expect(page.locator('#stroll-toggle')).toHaveAttribute('aria-pressed', 'true');
+});
+
 test('pressing another dock button stops it', async ({ page }) => {
   // #given
   await startStroll(page);
@@ -81,11 +93,25 @@ test.describe('with reduced motion', () => {
   test.use({ reducedMotion: 'reduce' });
 
   test('Stroll still walks, cutting between stations', async ({ page }) => {
+    // #given
+    await page.addInitScript(() => {
+      const w = window as unknown as { __scrollBehaviors: string[] };
+      w.__scrollBehaviors = [];
+      const original = window.scrollTo.bind(window);
+      window.scrollTo = ((arg?: ScrollToOptions | number) => {
+        if (typeof arg === 'object') w.__scrollBehaviors.push(String(arg.behavior));
+        return original(arg as ScrollToOptions);
+      }) as typeof window.scrollTo;
+    });
+
     // #when
     await startStroll(page);
 
     // #then
     await expect(page.locator('body')).toHaveAttribute('data-station', '1', { timeout: 8_000 });
+    const behaviors = await page.evaluate(() => (window as unknown as { __scrollBehaviors: string[] }).__scrollBehaviors);
+    expect(behaviors.length).toBeGreaterThan(0);
+    expect(behaviors.every((b) => b === 'auto')).toBe(true);
   });
 });
 
