@@ -1,0 +1,56 @@
+import { describe, expect, it } from 'vitest';
+import { hashForStation, nearestStation, stationForLocation, stationKind, walkFrom } from '../../../src/orchard/walk';
+
+const ids = ['kept', 'ehlo', 'pancakemaker'];
+const walk = walkFrom([2, 0, 1], 3);
+
+describe('walkFrom', () => {
+  it('numbers trees from 1 in walk order, between the opening and the clearing', () => {
+    // #then
+    expect(walk.stationCount).toBe(5);
+    expect(walk.stationOf).toEqual([2, 3, 1]);
+    expect(walk.projectAt).toEqual([null, 2, 0, 1, null]);
+  });
+
+  it('names each station kind', () => {
+    // #then
+    expect([0, 1, 3, 4].map((s) => stationKind(s, walk))).toEqual(['opening', 'tree', 'tree', 'clearing']);
+  });
+
+  it('rounds and clamps to the nearest station', () => {
+    // #then
+    expect(nearestStation(1.49, walk)).toBe(1);
+    expect(nearestStation(1.5, walk)).toBe(2);
+    expect(nearestStation(-3, walk)).toBe(0);
+    expect(nearestStation(9, walk)).toBe(4);
+  });
+});
+
+describe('station URLs', () => {
+  it('writes the opening as /, a tree as /#id and the clearing as /#clearing', () => {
+    // #then
+    expect(hashForStation(0, walk, ids)).toBe('/');
+    expect(hashForStation(2, walk, ids)).toBe('/#kept');
+    expect(hashForStation(4, walk, ids)).toBe('/#clearing');
+  });
+
+  it('reads a tree hash, the clearing hash and a project page path', () => {
+    // #then
+    expect(stationForLocation('/', '#kept', walk, ids)).toBe(2);
+    expect(stationForLocation('/', '#clearing', walk, ids)).toBe(4);
+    expect(stationForLocation('/p/pancakemaker/', '', walk, ids)).toBe(1);
+  });
+
+  it('prefers the hash over the project page path', () => {
+    // #then
+    expect(stationForLocation('/p/pancakemaker/', '#ehlo', walk, ids)).toBe(3);
+  });
+
+  it('ignores unknown ids, junk and plain pages', () => {
+    // #then
+    expect(stationForLocation('/', '#nope', walk, ids)).toBeNull();
+    expect(stationForLocation('/', '#%E0%A4%A', walk, ids)).toBeNull();
+    expect(stationForLocation('/', '', walk, ids)).toBeNull();
+    expect(stationForLocation('/p/nope/', '', walk, ids)).toBeNull();
+  });
+});

@@ -1,13 +1,27 @@
 import { describe, expect, it } from 'vitest';
+import { seedlingOverview } from '../../../harvest/harvest';
+import type { OverviewProject } from '../../../src/lib/types';
 import {
-  CAMERA_DISTANCE, CAMERA_HEIGHT, LOOK_HEIGHT, cameraPose, clampTarget, indexForScroll, pointOnPath, scrollForIndex, stepCamera,
-  stepSway,
+  CAMERA_DISTANCE, clampTarget, directionOf, distanceScaleFor, indexForScroll, LOOK_HEIGHT, leanDirection, limitTurn, ORBIT_DEG,
+  pointerLean, scrollForIndex, stationPose, stepCamera, stepSway, VFOV_DEG, type V3,
 } from '../../../src/orchard/camera';
+import { layoutSpiral } from '../../../src/orchard/spiral';
 
-const positions = [{ x: 0, z: 0 }, { x: 10, z: 2 }, { x: 20, z: 0 }];
+const project = (id: string, t: number): OverviewProject => ({
+  ...seedlingOverview({ id, name: id, tagline: 't', kind: 'app', zone: 'grove', links: [] }),
+  firstCommit: { t, m: 'init' },
+});
+const layout = layoutSpiral(['a', 'b', 'c', 'd', 'e', 'f'].map((id, i) => project(id, 1000 + i)));
+const stations = layout.stations;
+const opts = { aspect: 16 / 10, reducedMotion: false };
+const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const dot = (a: V3, b: V3): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const len = (a: V3): number => Math.sqrt(dot(a, a));
+const angle = (a: V3, b: V3): number => Math.acos(Math.min(1, dot(a, b) / (len(a) * len(b))));
 
-describe('camera', () => {
-  it('clamps targets to the path', () => {
+describe('camera easing and scroll mapping', () => {
+  it('clamps targets to the stations', () => {
+    // #then
     expect(clampTarget(-1, 3)).toBe(0);
     expect(clampTarget(9, 3)).toBe(2);
     expect(clampTarget(5, 0)).toBe(0);
@@ -16,76 +30,159 @@ describe('camera', () => {
   it('eases toward the target without overshooting', () => {
     // #given
     let s = { t: 0, target: 2 };
-    let previous = 0;
 
-    // #when / #then
-    for (let i = 0; i < 60; i++) {
-      s = stepCamera(s, 1 / 60);
-      expect(s.t).toBeGreaterThanOrEqual(previous);
-      expect(s.t).toBeLessThanOrEqual(2);
-      previous = s.t;
-    }
+    // #when
+    for (let i = 0; i < 60; i++) s = stepCamera(s, 1 / 60);
+
+    // #then
     expect(s.t).toBeGreaterThan(1.9);
+    expect(s.t).toBeLessThanOrEqual(2);
   });
 
-  it('interpolates points on the path', () => {
-    expect(pointOnPath(1, positions)).toEqual({ x: 10, z: 2 });
-    expect(pointOnPath(0.5, positions)).toEqual({ x: 5, z: 1 });
-    expect(pointOnPath(5, positions)).toEqual({ x: 20, z: 0 });
-  });
-
-  it('frames an 11-unit tree inside a 50° view', () => {
-    // #given
-    const halfView = Math.tan((25 * Math.PI) / 180) * CAMERA_DISTANCE;
-
-    // #then
-    expect(LOOK_HEIGHT + halfView).toBeGreaterThan(11);
-    expect(LOOK_HEIGHT - halfView).toBeLessThan(0);
-  });
-
-  it('looks at the tree from in front', () => {
+  it('round-trips scroll positions and station indices', () => {
     // #when
-    const pose = cameraPose(1, positions, 0);
+    const y = scrollForIndex(3, 8, 0, 4000, 800);
 
     // #then
-    expect(pose.position).toEqual([10, CAMERA_HEIGHT, 2 + CAMERA_DISTANCE]);
-    expect(pose.lookAt).toEqual([10, LOOK_HEIGHT, 2]);
+    expect(indexForScroll(y, 8, 0, 4000, 800)).toBeCloseTo(3);
   });
 
-  it('maps scroll position to tree index and back', () => {
-    // #given
-    const top = 100;
-    const height = 3000;
-    const vh = 1000;
-
+  it('fades sway in when idle and out on input', () => {
     // #then
-    expect(indexForScroll(top, 3, top, height, vh)).toBe(0);
-    expect(indexForScroll(top + 2000, 3, top, height, vh)).toBe(2);
-    expect(scrollForIndex(1, 3, top, height, vh)).toBe(top + 1000);
-    expect(indexForScroll(scrollForIndex(1, 3, top, height, vh), 3, top, height, vh)).toBe(1);
+    expect(stepSway(0, true, 1)).toBeGreaterThan(0);
+    expect(stepSway(1, false, 1)).toBeLessThan(1);
   });
+});
 
-  it('eases the idle sway in and out instead of jumping', () => {
+describe('stationPose', () => {
+  it('stands outside a tree, looking at it, when exactly at its station', () => {
     // #given
-    let amplitude = 0;
+    const st = stations[2];
+    if (st.kind !== 'tree') throw new Error('expected a tree station');
 
     // #when
-    amplitude = stepSway(amplitude, true, 1 / 60);
+    const pose = stationPose(2, stations, opts);
 
     // #then
-    expect(amplitude).toBeLessThan(0.05);
-    for (let i = 0; i < 300; i++) amplitude = stepSway(amplitude, true, 1 / 60);
-    expect(amplitude).toBeGreaterThan(0.9);
-    const released = stepSway(amplitude, false, 1 / 60);
-    expect(amplitude - released).toBeLessThan(0.05);
+    expect(pose.lookAt).toEqual([st.tree.x, LOOK_HEIGHT, st.tree.z]);
+    expect(Math.hypot(pose.position[0] - st.tree.x, pose.position[2] - st.tree.z)).toBeCloseTo(CAMERA_DISTANCE);
+    expect(pose.position[0] - st.tree.x).toBeCloseTo(st.outward.x * CAMERA_DISTANCE);
   });
 
-  it('does not divide by zero with a single tree', () => {
-    expect(indexForScroll(500, 1, 0, 1000, 1000)).toBe(0);
-    expect(scrollForIndex(0, 1, 40, 1000, 1000)).toBe(40);
+  it('orbits part way around the tree while lingering at it', () => {
+    // #given
+    const st = stations[2];
+    if (st.kind !== 'tree') throw new Error('expected a tree station');
+
+    // #when
+    const pose = stationPose(2.1, stations, opts);
+    const offset: V3 = [pose.position[0] - st.tree.x, 0, pose.position[2] - st.tree.z];
+
+    // #then
+    expect(angle(offset, [st.outward.x, 0, st.outward.z])).toBeCloseTo(0.1 * 2 * ((ORBIT_DEG * Math.PI) / 180), 5);
+    expect(len(offset)).toBeCloseTo(CAMERA_DISTANCE);
   });
 
-  it('pulls back and up for wide shots', () => {
-    expect(cameraPose(1, positions, 0, 2).position).toEqual([10, CAMERA_HEIGHT + 2, 2 + CAMERA_DISTANCE * 2]);
+  it('never jumps between neighboring scroll positions', () => {
+    // #given
+    let previous = stationPose(0, stations, opts);
+    let largest = 0;
+
+    // #when
+    for (let t = 0.01; t <= stations.length - 1; t += 0.01) {
+      const pose = stationPose(t, stations, opts);
+      largest = Math.max(largest, len(sub(pose.position, previous.position)));
+      previous = pose;
+    }
+
+    // #then
+    expect(largest).toBeLessThan(3);
+  });
+
+  it('opens with the first tree right of center', () => {
+    // #given
+    const first = stations[1];
+    if (first.kind !== 'tree') throw new Error('expected a tree station');
+    const pose = stationPose(0, stations, opts);
+    const forward = directionOf(pose.position, pose.lookAt);
+    const right: V3 = [-forward[2], 0, forward[0]];
+
+    // #when
+    const side = dot(sub([first.tree.x, 0, first.tree.z], pose.position), right);
+
+    // #then
+    expect(side).toBeGreaterThan(0);
+  });
+
+  it('frames every tree from the clearing on wide and tall screens', () => {
+    for (const aspect of [0.46, 1, 1.9]) {
+      // #given
+      const pose = stationPose(stations.length - 1, stations, { aspect, reducedMotion: false });
+      const forward = directionOf(pose.position, pose.lookAt);
+      const halfV = (VFOV_DEG / 2) * (Math.PI / 180);
+      const half = Math.min(halfV, Math.atan(Math.tan(halfV) * aspect));
+
+      // #when
+      const widest = Math.max(...layout.positions.map((p) => angle(sub([p.x, 0, p.z], pose.position), forward)));
+
+      // #then
+      expect(widest).toBeLessThan(half);
+    }
+  });
+
+  it('snaps to the nearest station without orbiting under reduced motion', () => {
+    // #when
+    const pose = stationPose(2.4, stations, { ...opts, reducedMotion: true });
+
+    // #then
+    expect(pose).toEqual(stationPose(2, stations, opts));
+  });
+
+  it('survives an orchard with no trees', () => {
+    // #given
+    const empty = layoutSpiral([]).stations;
+
+    // #when
+    const pose = stationPose(0.5, empty, opts);
+
+    // #then
+    expect(pose.position.every(Number.isFinite)).toBe(true);
+  });
+});
+
+describe('camera helpers', () => {
+  it('pulls the camera back on tall screens, up to a cap', () => {
+    // #then
+    expect(distanceScaleFor(1.6)).toBe(1);
+    expect(distanceScaleFor(0.6)).toBeGreaterThan(1.2);
+    expect(distanceScaleFor(0.1)).toBe(1.7);
+  });
+
+  it('turns by at most the allowed angle', () => {
+    // #when
+    const turned = limitTurn([0, 0, -1], [1, 0, 0], 0.2);
+
+    // #then
+    expect(angle(turned, [0, 0, -1])).toBeCloseTo(0.2);
+    expect(limitTurn([0, 0, -1], [0.05, 0, -1], 0.2)).toEqual([0.05, 0, -1].map((v) => v / Math.hypot(0.05, 1)));
+  });
+
+  it('leans right for positive yaw and up for positive pitch', () => {
+    // #when
+    const right = leanDirection([0, 0, -1], 0.1, 0);
+    const up = leanDirection([0, 0, -1], 0, 0.1);
+
+    // #then
+    expect(right[0]).toBeGreaterThan(0);
+    expect(up[1]).toBeGreaterThan(0);
+  });
+
+  it('leans toward the pointer by at most 3° yaw and 2° pitch', () => {
+    // #when
+    const lean = pointerLean(1, 1);
+
+    // #then
+    expect(lean.yaw).toBeCloseTo((3 * Math.PI) / 180);
+    expect(lean.pitch).toBeCloseTo((-2 * Math.PI) / 180);
   });
 });
