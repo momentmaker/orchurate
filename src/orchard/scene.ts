@@ -274,12 +274,12 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
       const edge = center.clone().add(new THREE.Vector3(Math.max(v.built.radius, 0.8), 0, 0));
       const depth = center.distanceTo(camera.position);
       center.project(camera);
-      if (center.z > 1) return { id: v.id, x: 0, y: 0, r: 0, depth };
+      if (center.z > 1) return { id: v.id, x: 0, y: 0, r: 0, depth, behind: true };
       edge.project(camera);
       const x = ((center.x + 1) / 2) * w;
       const y = ((1 - center.y) / 2) * h;
       const r = Math.abs(((edge.x + 1) / 2) * w - x) * 1.1;
-      return { id: v.id, x, y, r, depth };
+      return { id: v.id, x, y, r, depth, behind: false };
     });
 
   const setHovered = (index: number | null): void => {
