@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { atmosphereFor, moonIllumination, moonPhase, moonState, REFERENCE_NEW_MOON_MS, SYNODIC_DAYS } from '../../../src/orchard/atmosphere';
+import { atmosphereFor, moonIllumination, moonPhase, moonPhaseName, moonState, REFERENCE_NEW_MOON_MS, SYNODIC_DAYS } from '../../../src/orchard/atmosphere';
 
 const at = (month: number, day: number, hour: number, minute = 0) => new Date(2026, month - 1, day, hour, minute);
 const DAY_MS = 86_400_000;
@@ -66,5 +66,14 @@ describe('atmosphereFor', () => {
     expect(atmosphereFor(at(7, 1, 22)).auroraColors).toEqual([0xffd27a, 0xffe9b0]);
     expect(atmosphereFor(at(10, 1, 22)).auroraColors).toEqual([0xff5ab4, 0xb388ff]);
     expect(atmosphereFor(at(1, 10, 22)).auroraColors).toEqual([0xbfe6ff, 0xe8f6ff]);
+  });
+});
+
+describe('moonPhaseName', () => {
+  it('names the eight phases and wraps at a full cycle', () => {
+    // #then
+    expect([0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 0.99].map(moonPhaseName)).toEqual([
+      'new moon', 'waxing crescent', 'first quarter', 'waxing gibbous', 'full moon', 'waning gibbous', 'last quarter', 'waning crescent', 'new moon',
+    ]);
   });
 });

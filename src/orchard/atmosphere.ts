@@ -79,3 +79,12 @@ export function atmosphereFor(d: Date): Atmosphere {
     moon: moonState(d),
   };
 }
+
+const PHASE_NAMES = [
+  'new moon', 'waxing crescent', 'first quarter', 'waxing gibbous', 'full moon', 'waning gibbous', 'last quarter', 'waning crescent',
+];
+
+export function moonPhaseName(phase: number): string {
+  const wrapped = ((phase % 1) + 1) % 1;
+  return PHASE_NAMES[Math.round(wrapped * 8) % 8];
+}
