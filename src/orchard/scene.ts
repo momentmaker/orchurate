@@ -16,7 +16,10 @@ import { isTyping } from '../lib/dom';
 import { clampToSafe, createTags, placeTag, tagInsets } from './tags';
 import { NOT_GROWING } from './growth';
 import { createTreeView, disposeTreeView, setHighlight, type TreeView, type ViewContext } from './tree-view';
-import { nearestStation, settledStation, stationKind, walkFrom, type StationKind, type Walk } from './walk';
+import {
+  followPending, nearestStation, nextTarget, settledStation, stationKind, walkFrom, walkStep, wheelMovesWalk,
+  type PendingTarget, type StationKind, type Walk,
+} from './walk';
 
 export type OrchardState = 'running' | 'frozen' | 'unavailable';
 
@@ -79,7 +82,6 @@ const LEAN_RATE = 3;
 const SWAY_YAW = 0.06;
 const DRAW_CALL_SAMPLE_FRAMES = 30;
 const PHONE_BRANCH_LOD = 90;
-const PENDING_MS = 900;
 
 export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle> {
   const { canvasHost, track, tagHost, overview, reducedMotion, onState } = opts;
@@ -151,8 +153,7 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
   let listLit: number | null = null;
   let renderQueued = false;
   let lastStation: number | null = null;
-  let pending: number | null = null;
-  let pendingUntil = 0;
+  let pending: PendingTarget | null = null;
   let lastDetail: StationDetail = { station: 0, kind: 'opening', id: null };
   let visibleKey = '';
   let frameCount = 0;
@@ -175,8 +176,7 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
   const gotoStation = (station: number, instant = false): void => {
     const s = Math.min(walk.stationCount - 1, Math.max(0, Math.round(station)));
     if (instant) snapNext = true;
-    pending = s;
-    pendingUntil = performance.now() + PENDING_MS;
+    pending = { station: s, gap: Math.abs(currentTarget() - s), movedAt: performance.now() };
     window.scrollTo({
       top: scrollForIndex(s, walk.stationCount, trackTop(), track.offsetHeight, window.innerHeight),
       behavior: reducedMotion || instant ? 'auto' : 'smooth',
@@ -294,7 +294,7 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
 
   const reportStation = (): void => {
     const station = settledStation(cam.t, lastStation, walk);
-    if (station === pending) pending = null;
+    if (station === pending?.station) pending = null;
     if (station === lastStation) return;
     const first = lastStation === null;
     lastStation = station;
@@ -382,8 +382,14 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
     lastInput = performance.now();
     if (reducedMotion) requestRender();
   };
-  window.addEventListener('scroll', markInput, { passive: true });
-  for (const type of ['wheel', 'touchstart', 'pointerdown']) {
+  window.addEventListener('scroll', () => {
+    markInput();
+    if (pending !== null) pending = followPending(pending, currentTarget(), performance.now());
+  }, { passive: true });
+  window.addEventListener('wheel', (e) => {
+    if (wheelMovesWalk(e, currentTarget(), walk)) pending = null;
+  }, { capture: true, passive: true });
+  for (const type of ['touchstart', 'pointerdown']) {
     window.addEventListener(type, () => { pending = null; }, { capture: true, passive: true });
   }
 
@@ -430,17 +436,11 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
     if (document.querySelector('dialog[open]') || isTyping(e.target)) return;
     const rect = track.getBoundingClientRect();
     if (rect.bottom <= 0 || rect.top >= window.innerHeight) return;
-    const current = pending !== null && performance.now() < pendingUntil ? pending : nearestStation(cam.t, walk);
-    const next =
-      e.key === 'ArrowRight' || e.key === 'ArrowDown' ? current + 1
-        : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? current - 1
-          : e.key === 'Home' ? 0
-            : e.key === 'End' ? walk.stationCount - 1
-              : null;
-    if (next === null) return;
+    const step = walkStep(e.key);
+    if (step === null) return;
     e.preventDefault();
     markInput();
-    gotoStation(next);
+    gotoStation(nextTarget(pending, lastStation ?? nearestStation(cam.t, walk), step, performance.now(), walk));
   });
 
   window.addEventListener('orchard:jump', (e) => {
