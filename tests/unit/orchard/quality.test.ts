@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createQualityController, densityForBudget, glyphBudget, type QualityController } from '../../../src/orchard/quality';
+import { createQualityController, densityForBudget, glyphBudget, targetFpsFor, type QualityController } from '../../../src/orchard/quality';
 
 function run(controller: QualityController, fps: number, ms: number, start = 0): number {
   let changes = 0;
@@ -11,6 +11,11 @@ describe('budgets', () => {
   it('uses 60k on desktop and 20k on phones', () => {
     expect(glyphBudget(false)).toBe(60000);
     expect(glyphBudget(true)).toBe(20000);
+  });
+
+  it('targets 50 fps on desktop and 30 on phones', () => {
+    expect(targetFpsFor(false)).toBe(50);
+    expect(targetFpsFor(true)).toBe(30);
   });
 
   it('scales density to fit the budget', () => {

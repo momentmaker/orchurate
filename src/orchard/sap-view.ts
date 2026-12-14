@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { seeded } from '../lib/prng';
 import type { CommitRecord } from '../lib/types';
 import { createGlyphMaterial } from './materials';
-import { boostEnvelope, intensityFor, leafCount, messageChars, nextDelaySeconds, pickCommit, pulsePhase } from './sap';
+import { boostEnvelope, flareFor, glyphVisible, leafCount, messageChars, nextDelaySeconds, pickCommit, pulsePhase, thicknessFor } from './sap';
 import { PALETTE } from './seasons';
 import type { TreeView, ViewContext } from './tree-view';
 
@@ -16,7 +16,8 @@ export interface SapView {
 interface ActiveSap {
   commit: CommitRecord;
   start: number;
-  intensity: number;
+  flare: number;
+  visible: boolean[];
   message: THREE.Points<THREE.BufferGeometry, THREE.ShaderMaterial>;
   touched: number[];
   leavesDone: boolean;
@@ -135,7 +136,7 @@ export function createSapView(scene: THREE.Scene, ctx: ViewContext): SapView {
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage));
     geometry.setAttribute('aGlyph', new THREE.BufferAttribute(Float32Array.from(chars, (c) => ctx.atlas.indexOf(c)), 1));
-    geometry.setAttribute('aBoost', new THREE.BufferAttribute(new Float32Array(n).fill(1), 1));
+    geometry.setAttribute('aBoost', new THREE.BufferAttribute(new Float32Array(n).fill(thicknessFor(commit)), 1));
     geometry.setAttribute('aAlpha', new THREE.BufferAttribute(new Float32Array(n), 1).setUsage(THREE.DynamicDrawUsage));
     const material = createGlyphMaterial({
       texture: ctx.texture, cols: ctx.atlas.cols, rows: ctx.atlas.rows, far: PALETTE.amber, near: PALETTE.amber, uScale: ctx.uScale, uSky: ctx.uSky,
@@ -148,7 +149,7 @@ export function createSapView(scene: THREE.Scene, ctx: ViewContext): SapView {
     if (touched.length === 0) {
       touched = Array.from({ length: Math.min(FALLBACK_TOUCHED, view.glyphCount) }, () => Math.floor(s.rng() * view.glyphCount));
     }
-    s.active = { commit, start: now, intensity: intensityFor(commit), message, touched, leavesDone: false };
+    s.active = { commit, start: now, flare: flareFor(commit), visible: chars.map(glyphVisible), message, touched, leavesDone: false };
   };
 
   const stepPulse = (view: TreeView, s: TreeSap, now: number): void => {
@@ -157,15 +158,24 @@ export function createSapView(scene: THREE.Scene, ctx: ViewContext): SapView {
     const top = view.built.trunkTop[1];
     const positions = active.message.geometry.attributes.position.array as Float32Array;
     const alpha = active.message.geometry.attributes.aAlpha.array as Float32Array;
+    const glyphs = view.built.glyphPositions;
+    const t = phase.spread;
     for (let i = 0; i < alpha.length; i++) {
-      const y = phase.rise * (top + 1.5) - i * CHAR_GAP;
-      positions.set([0.12, y, 0.12], i * 3);
-      alpha[i] = y >= 0 && y <= top + 0.2 ? 1 - phase.spread : 0;
+      const rising = phase.rise * (top + 1.5) - i * CHAR_GAP;
+      const settled = top + 1.5 - i * CHAR_GAP;
+      const y = t > 0 ? settled : rising;
+      const onTrunk = y >= 0 && y <= top + 0.2;
+      const target = active.touched[i % active.touched.length] * 3;
+      positions.set(
+        [0.12 + (glyphs[target] - 0.12) * t, y + (glyphs[target + 1] - y) * t, 0.12 + (glyphs[target + 2] - 0.12) * t],
+        i * 3,
+      );
+      alpha[i] = active.visible[i] && onTrunk ? 1 - t * t : 0;
     }
     active.message.geometry.attributes.position.needsUpdate = true;
     active.message.geometry.attributes.aAlpha.needsUpdate = true;
 
-    const env = boostEnvelope(phase.spread) * active.intensity;
+    const env = boostEnvelope(phase.spread) * active.flare;
     const boost = view.points.geometry.attributes.aBoost.array as Float32Array;
     for (const i of active.touched) boost[i] = env;
     view.points.geometry.attributes.aBoost.needsUpdate = true;

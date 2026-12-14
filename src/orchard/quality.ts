@@ -11,6 +11,10 @@ export function glyphBudget(isPhone: boolean): number {
   return isPhone ? 20000 : 60000;
 }
 
+export function targetFpsFor(isPhone: boolean): number {
+  return isPhone ? 30 : 50;
+}
+
 export function densityForBudget(total: number, budget: number): number {
   return total <= budget ? 1 : budget / total;
 }

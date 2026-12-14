@@ -1,3 +1,4 @@
+import { seedlingPulse } from './sap';
 import { createSapView } from './sap-view';
 import { createSeasonView } from './season-view';
 import type { OrchardHandle } from './scene';
@@ -17,6 +18,12 @@ export function attachLife(handle: OrchardHandle): void {
   handle.onFrame((nowSec, dt, visible) => {
     sap.update(nowSec, dt, handle.views, visible);
     seasons.update(nowSec, dt, handle.views, visible, sap.spawnLeaf);
+    for (const view of handle.views) {
+      if (!view.seedling) continue;
+      const boost = view.points.geometry.attributes.aBoost;
+      (boost.array as Float32Array).fill(seedlingPulse(nowSec));
+      boost.needsUpdate = true;
+    }
     document.body.dataset.sap = String(sap.activeCount());
   });
 }

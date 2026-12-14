@@ -25,6 +25,7 @@ export interface TreeView {
   filesToGlyphs: Map<number, number[]>;
   commits: CommitRecord[];
   detailLoaded: boolean;
+  seedling: boolean;
   baseFar: number;
   baseNear: number;
 }
@@ -64,7 +65,8 @@ export function createTreeView(project: OverviewProject, glyphs: GlyphSet, commi
   let built: BuiltTree;
   let chars: string[];
   let files: number[];
-  if (project.status === 'grown' && project.tree && glyphs.chars.length > 0) {
+  const seedling = !(project.status === 'grown' && project.tree && glyphs.chars.length > 0);
+  if (!seedling && project.tree) {
     built = buildTree(project.tree, glyphs.file, id);
     chars = glyphs.chars;
     files = glyphs.file;
@@ -108,7 +110,7 @@ export function createTreeView(project: OverviewProject, glyphs: GlyphSet, commi
 
   return {
     id, zone: project.entry.zone, group, points, branches, built, chars, glyphCount: n, filesToGlyphs, commits,
-    detailLoaded: false, baseFar, baseNear,
+    detailLoaded: false, seedling, baseFar, baseNear,
   };
 }
 

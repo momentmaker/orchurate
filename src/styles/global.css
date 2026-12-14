@@ -16,8 +16,12 @@ html, body { margin: 0; background: var(--bg); color: var(--ink); }
 a { color: var(--cyan); }
 a:focus-visible, button:focus-visible { outline: 1px solid var(--amber); outline-offset: 2px; }
 
-.skip { position: absolute; left: 1rem; top: -3rem; z-index: 60; padding: 0.5rem 0.75rem; background: var(--amber); color: #120c00; }
-.skip:focus { top: 1rem; }
+.skip {
+  position: fixed; z-index: 25; top: 7.5rem; left: 1.5rem; padding: 0.2rem 0; color: var(--dim); font-size: 0.72rem;
+  text-decoration: none; border-bottom: 1px dotted var(--dim);
+}
+.skip:hover, .skip:focus { color: var(--amber); border-color: var(--amber); }
+body:not([data-orchard='running']):not([data-orchard='frozen']) .skip { position: absolute; }
 
 .site-header { position: relative; z-index: 10; padding: 1.5rem 1.5rem 0; pointer-events: none; }
 body[data-orchard='running'] .site-header,

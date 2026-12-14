@@ -7,7 +7,7 @@ export function createTags(host: HTMLElement, projects: OverviewProject[]): HTML
       el.href = p.entry.url!;
       el.textContent = `${p.entry.name} ↗`;
     } else {
-      el.textContent = `${p.entry.name} · germinating`;
+      el.textContent = `${p.entry.name} · GERMINATING`;
     }
     el.className = ['tag', p.entry.url ? '' : 'seed', p.entry.zone === 'vault' ? 'vault' : ''].filter(Boolean).join(' ');
     el.dataset.project = p.entry.id;

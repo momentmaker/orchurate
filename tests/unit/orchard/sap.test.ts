@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  boostEnvelope, intensityFor, leafCount, messageChars, nextDelaySeconds, pickCommit, pulsePhase,
+  boostEnvelope, flareFor, glyphVisible, leafCount, messageChars, nextDelaySeconds, pickCommit, pulsePhase, seedlingPulse,
+  thicknessFor,
   RISE_SECONDS, SPREAD_SECONDS, TAIL_SECONDS,
 } from '../../../src/orchard/sap';
 
@@ -27,10 +28,28 @@ describe('sap timing', () => {
 });
 
 describe('sap sizing', () => {
-  it('scales intensity with commit size, within [0.15, 1]', () => {
-    expect(intensityFor(commit(0, 0))).toBe(0.15);
-    expect(intensityFor(commit(5000, 5000))).toBe(1);
-    expect(intensityFor(commit(50, 50))).toBeGreaterThan(intensityFor(commit(5, 5)));
+  it('flares in proportion to lines added, not deleted', () => {
+    expect(flareFor(commit(0, 500))).toBe(0);
+    expect(flareFor(commit(5000, 0))).toBe(1);
+    expect(flareFor(commit(50, 0))).toBeGreaterThan(flareFor(commit(5, 0)));
+    expect(flareFor(commit(1, 0))).toBeGreaterThanOrEqual(0.15);
+  });
+
+  it('thickens the pulse with the commit total size', () => {
+    expect(thicknessFor(commit(0, 0))).toBe(0.3);
+    expect(thicknessFor(commit(100_000, 100_000))).toBe(1);
+    expect(thicknessFor(commit(0, 500))).toBeGreaterThan(thicknessFor(commit(0, 5)));
+  });
+
+  it('hides whitespace in risen messages', () => {
+    expect(messageChars('fix: a b').map(glyphVisible)).toEqual([true, true, true, true, false, true, false, true]);
+  });
+
+  it('pulses seedlings gently between 0 and 0.7', () => {
+    const samples = Array.from({ length: 50 }, (_, i) => seedlingPulse(i * 0.1));
+    expect(Math.min(...samples)).toBeGreaterThanOrEqual(0);
+    expect(Math.max(...samples)).toBeLessThanOrEqual(0.7);
+    expect(Math.max(...samples) - Math.min(...samples)).toBeGreaterThan(0.4);
   });
 
   it('drops leaves only for deletions, capped at 40', () => {

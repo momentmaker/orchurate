@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   CAMERA_DISTANCE, CAMERA_HEIGHT, LOOK_HEIGHT, cameraPose, clampTarget, indexForScroll, pointOnPath, scrollForIndex, stepCamera,
+  stepSway,
 } from '../../../src/orchard/camera';
 
 const positions = [{ x: 0, z: 0 }, { x: 10, z: 2 }, { x: 20, z: 0 }];
@@ -62,6 +63,21 @@ describe('camera', () => {
     expect(indexForScroll(top + 2000, 3, top, height, vh)).toBe(2);
     expect(scrollForIndex(1, 3, top, height, vh)).toBe(top + 1000);
     expect(indexForScroll(scrollForIndex(1, 3, top, height, vh), 3, top, height, vh)).toBe(1);
+  });
+
+  it('eases the idle sway in and out instead of jumping', () => {
+    // #given
+    let amplitude = 0;
+
+    // #when
+    amplitude = stepSway(amplitude, true, 1 / 60);
+
+    // #then
+    expect(amplitude).toBeLessThan(0.05);
+    for (let i = 0; i < 300; i++) amplitude = stepSway(amplitude, true, 1 / 60);
+    expect(amplitude).toBeGreaterThan(0.9);
+    const released = stepSway(amplitude, false, 1 / 60);
+    expect(amplitude - released).toBeLessThan(0.05);
   });
 
   it('does not divide by zero with a single tree', () => {

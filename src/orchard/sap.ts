@@ -7,8 +7,20 @@ const MAX_LEAVES = 40;
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 
-export function intensityFor(c: CommitRecord): number {
-  return Math.min(1, Math.max(0.15, Math.log10(1 + c.a + c.d) / 3));
+export function flareFor(c: CommitRecord): number {
+  return c.a <= 0 ? 0 : Math.min(1, Math.max(0.15, Math.log10(1 + c.a) / 3));
+}
+
+export function thicknessFor(c: CommitRecord): number {
+  return Math.min(1, 0.3 + Math.log10(1 + c.a + c.d) / 5);
+}
+
+export function glyphVisible(c: string): boolean {
+  return !/\s/.test(c);
+}
+
+export function seedlingPulse(seconds: number): number {
+  return 0.35 + 0.35 * Math.sin(seconds * 2);
 }
 
 export function nextDelaySeconds(rng: () => number): number {

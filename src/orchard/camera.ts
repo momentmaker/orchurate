@@ -18,6 +18,11 @@ export function stepCamera(s: CameraState, dt: number, rate = 4): CameraState {
   return { t: s.t + (s.target - s.t) * k, target: s.target };
 }
 
+export function stepSway(amplitude: number, idle: boolean, dt: number, rate = 0.8): number {
+  const k = 1 - Math.exp(-dt * rate);
+  return amplitude + ((idle ? 1 : 0) - amplitude) * k;
+}
+
 export function pointOnPath(t: number, positions: { x: number; z: number }[]): { x: number; z: number } {
   const clamped = clampTarget(t, positions.length);
   const i = Math.floor(clamped);

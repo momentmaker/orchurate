@@ -2,12 +2,12 @@ import * as THREE from 'three';
 import type { Overview } from '../lib/types';
 import { drawAtlas } from './atlas-draw';
 import { layoutAtlas } from './atlas-layout';
-import { cameraPose, indexForScroll, scrollForIndex, stepCamera, type CameraState } from './camera';
+import { cameraPose, indexForScroll, scrollForIndex, stepCamera, stepSway, type CameraState } from './camera';
 import { createGround } from './ground';
 import { layoutPath } from './layout';
 import { createDetailLoader } from './loader';
 import { hitTest, type HitCandidate } from './picking';
-import { createQualityController, densityForBudget, glyphBudget } from './quality';
+import { createQualityController, densityForBudget, glyphBudget, targetFpsFor } from './quality';
 import { createTags, placeTag } from './tags';
 import { createTreeView, disposeTreeView, setHighlight, type TreeView, type ViewContext } from './tree-view';
 
@@ -70,8 +70,9 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
   const frameCallbacks: Array<(nowSec: number, dt: number, visible: Set<number>) => void> = [];
   const replacedCallbacks: Array<(oldView: TreeView, newView: TreeView) => void> = [];
 
-  const quality = createQualityController({ targetFps: 50, minDensity: 0.25 });
-  const budget = glyphBudget(window.matchMedia('(pointer: coarse)').matches);
+  const isPhone = window.matchMedia('(pointer: coarse)').matches;
+  const quality = createQualityController({ targetFps: targetFpsFor(isPhone), minDensity: 0.25 });
+  const budget = glyphBudget(isPhone);
   const applyDensity = () => {
     const total = views.reduce((n, v) => n + v.glyphCount, 0);
     const density = densityForBudget(total, budget) * quality.density();
@@ -90,6 +91,7 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
   let cam: CameraState = { t: currentTarget(), target: currentTarget() };
   let last = performance.now();
   let lastInput = last;
+  let swayAmplitude = 0;
   let hovered: number | null = null;
   let listLit: number | null = null;
   let renderQueued = false;
@@ -169,7 +171,8 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
     last = now;
     const target = currentTarget();
     cam = reducedMotion ? { t: target, target } : stepCamera({ t: cam.t, target }, dt);
-    const sway = !reducedMotion && now - lastInput > IDLE_MS ? Math.sin((now / 1000) * 0.15) * 0.6 : 0;
+    swayAmplitude = reducedMotion ? 0 : stepSway(swayAmplitude, now - lastInput > IDLE_MS, dt);
+    const sway = swayAmplitude * Math.sin((now / 1000) * 0.15) * 0.6;
     const pose = cameraPose(cam.t, layout.positions, sway);
     camera.position.set(...pose.position);
     camera.lookAt(...pose.lookAt);
@@ -242,12 +245,15 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
     setHovered(indexOfId(hitTest(e.clientX - rect.left, e.clientY - rect.top, candidates(rect.width, rect.height))));
   });
   canvas.addEventListener('pointerleave', () => setHovered(null));
-  canvas.addEventListener('click', () => {
-    if (dragged || hovered === null) return;
-    window.dispatchEvent(new CustomEvent('orchard:open', { detail: { id: views[hovered].id } }));
+  canvas.addEventListener('click', (e) => {
+    if (dragged) return;
+    const rect = canvas.getBoundingClientRect();
+    const id = hitTest(e.clientX - rect.left, e.clientY - rect.top, candidates(rect.width, rect.height));
+    if (id) window.dispatchEvent(new CustomEvent('orchard:open', { detail: { id } }));
   });
 
   window.addEventListener('keydown', (e) => {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
     if (document.querySelector('dialog[open]')) return;
     const rect = track.getBoundingClientRect();
     if (rect.bottom <= 0 || rect.top >= window.innerHeight) return;
