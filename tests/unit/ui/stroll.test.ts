@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { OrchardHandle } from '../../../src/orchard/scene';
-import { STROLL_ARRIVAL_GRACE_MS, STROLL_DWELL_MS, initStroll, keyStopsStroll, strollNext } from '../../../src/ui/stroll';
+import { STROLL_ARRIVAL_GRACE_MS, STROLL_DWELL_MS, initStroll, strollNext } from '../../../src/ui/stroll';
 
 describe('strollNext', () => {
   it('walks to the next station', () => {
@@ -19,29 +19,6 @@ describe('STROLL_DWELL_MS', () => {
   it('lingers longest in the clearing', () => {
     // #then
     expect(STROLL_DWELL_MS).toEqual({ opening: 4000, tree: 6000, clearing: 12000 });
-  });
-});
-
-describe('keyStopsStroll', () => {
-  const key = (k: string, mods: Partial<{ altKey: boolean; ctrlKey: boolean; metaKey: boolean }> = {}) => ({
-    key: k, altKey: false, ctrlKey: false, metaKey: false, ...mods,
-  });
-
-  it('lets modifier-only keys and Tab through', () => {
-    // #then
-    for (const k of ['Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'Tab']) expect(keyStopsStroll(key(k))).toBe(false);
-  });
-
-  it('lets shortcuts through', () => {
-    // #then
-    expect(keyStopsStroll(key('r', { metaKey: true }))).toBe(false);
-    expect(keyStopsStroll(key('l', { ctrlKey: true }))).toBe(false);
-    expect(keyStopsStroll(key('ArrowLeft', { altKey: true }))).toBe(false);
-  });
-
-  it('stops on every other key', () => {
-    // #then
-    for (const k of ['ArrowRight', 'Escape', 'a', 'Enter', ' ']) expect(keyStopsStroll(key(k))).toBe(true);
   });
 });
 

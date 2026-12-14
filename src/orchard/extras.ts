@@ -16,6 +16,7 @@ import { initCaptureMenu } from '../ui/capture-menu';
 import { initTrail } from '../ui/trail';
 import { initUrlFollow } from '../ui/url-follow';
 import { initStroll } from '../ui/stroll';
+import { keyInterrupts } from '../ui/interrupt-keys';
 import { createSoundEngine } from '../sound/engine';
 import { voiceMix, type VoiceLevel } from '../sound/voice';
 import { initSoundToggle } from '../ui/sound-toggle';
@@ -148,8 +149,10 @@ function attachGrow(handle: OrchardHandle, now: () => Date): void {
   const cancel = (e: Event): void => {
     if (!grow.running()) return;
     const onButton = button.contains(e.target as Node | null);
-    const activating = e instanceof KeyboardEvent && (e.key === 'Enter' || e.key === ' ');
-    if (onButton && (e.type !== 'keydown' || activating)) return;
+    const key = e instanceof KeyboardEvent ? e : null;
+    if (key && !keyInterrupts(key)) return;
+    const activating = key !== null && (key.key === 'Enter' || key.key === ' ');
+    if (onButton && (!key || activating)) return;
     grow.stop();
   };
   for (const name of ['wheel', 'touchstart', 'keydown', 'pointerdown']) document.addEventListener(name, cancel, { capture: true, passive: true });

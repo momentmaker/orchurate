@@ -1,17 +1,13 @@
 import type { OrchardHandle } from '../orchard/scene';
 import { restartStationFade } from '../orchard/station-fade';
 import type { StationKind } from '../orchard/walk';
+import { keyInterrupts } from './interrupt-keys';
 
 export const STROLL_DWELL_MS: Record<StationKind, number> = { opening: 4000, tree: 6000, clearing: 12000 };
 export const STROLL_ARRIVAL_GRACE_MS = 4000;
-const NON_NAVIGATION_KEYS = ['Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'Tab'];
 
 interface WakeLockLike {
   release(): Promise<void>;
-}
-
-export function keyStopsStroll(e: { key: string; altKey: boolean; ctrlKey: boolean; metaKey: boolean }): boolean {
-  return !(e.altKey || e.ctrlKey || e.metaKey || NON_NAVIGATION_KEYS.includes(e.key));
 }
 
 export function strollNext(station: number, stationCount: number): { station: number; loop: boolean } {
@@ -103,7 +99,7 @@ export function initStroll(handle: OrchardHandle, doc: Document = document, win:
     if (!on) return;
     const onButton = button.contains(e.target as Node | null);
     const key = e.type === 'keydown' ? (e as KeyboardEvent) : null;
-    if (key && !keyStopsStroll(key)) return;
+    if (key && !keyInterrupts(key)) return;
     const activating = key !== null && (key.key === 'Enter' || key.key === ' ');
     if (onButton && (!key || activating)) return;
     stop();

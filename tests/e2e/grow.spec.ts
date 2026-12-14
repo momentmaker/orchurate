@@ -62,6 +62,22 @@ test('any key ends the replay early', async ({ page }) => {
   await expect(page.locator('body')).not.toHaveAttribute('data-growing', '', { timeout: 2_000 });
 });
 
+for (const key of ['Shift', 'Tab', 'Control+c']) {
+  test(`${key} leaves the replay running, as it leaves Stroll`, async ({ page }) => {
+    // #given
+    await toClearing(page);
+    await page.locator('#grow-button').click();
+    await expect(page.locator('body')).toHaveAttribute('data-growing', '', { timeout: 10_000 });
+
+    // #when
+    await page.keyboard.press(key);
+    await page.waitForTimeout(500);
+
+    // #then
+    await expect(page.locator('body')).toHaveAttribute('data-growing', '');
+  });
+}
+
 test.describe('with reduced motion', () => {
   test.use({ reducedMotion: 'reduce' });
 
