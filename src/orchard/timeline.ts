@@ -1,4 +1,5 @@
 import type { OverviewProject } from '../lib/types';
+import type { XZ } from './spiral';
 
 export const FRESH_DAYS = 7;
 export const TODAY_MARKER = '· today ·';
@@ -48,4 +49,10 @@ export function lastTended(p: OverviewProject, now: Date): string {
 export function isFresh(p: OverviewProject, now: Date): boolean {
   const t = newestCommit(p);
   return t !== null && now.getTime() / 1000 - t <= FRESH_DAYS * DAY;
+}
+
+export function markerPositions(label: string, center: XZ, right: XZ, gap: number): XZ[] {
+  const chars = Array.from(label);
+  const start = -((chars.length - 1) * gap) / 2;
+  return chars.map((_, i) => ({ x: center.x + right.x * (start + i * gap), z: center.z + right.z * (start + i * gap) }));
 }

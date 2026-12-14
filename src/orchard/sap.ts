@@ -56,3 +56,7 @@ export function leafCount(deleted: number): number {
 export function messageChars(message: string, max = 48): string[] {
   return Array.from(message).slice(0, max);
 }
+
+export function sapDelay(rng: () => number, fresh: boolean): number {
+  return nextDelaySeconds(rng) * (fresh ? 0.5 : 1);
+}

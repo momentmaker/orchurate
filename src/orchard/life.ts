@@ -2,9 +2,11 @@ import { seedlingPulse } from './sap';
 import { createSapView } from './sap-view';
 import { createSeasonView } from './season-view';
 import type { OrchardHandle } from './scene';
+import { isFresh } from './timeline';
 
 export function attachLife(handle: OrchardHandle, options: { now: () => Date } = { now: () => new Date() }): void {
-  const sap = createSapView(handle.scene, handle.ctx);
+  const fresh = new Set(handle.overview.projects.filter((p) => isFresh(p, options.now())).map((p) => p.entry.id));
+  const sap = createSapView(handle.scene, handle.ctx, { fresh });
   const seasons = createSeasonView(handle.scene, handle.ctx);
   seasons.apply(options.now(), handle.views);
   document.body.dataset.sap = '0';

@@ -4,6 +4,7 @@ import { revealAnomalyUnlocks } from '../ui/anomaly-ui';
 import { anomalyHit } from './anomaly';
 import { atmosphereFor, moonPhaseName } from './atmosphere';
 import { createAtmosphereView, FOREST_MARGIN } from './atmosphere-view';
+import { createMarkers } from './markers-view';
 import { nearestSeed } from './nursery';
 import { createNursery } from './nursery-view';
 import type { OrchardHandle } from './scene';
@@ -104,6 +105,7 @@ function attachNursery(handle: OrchardHandle, now: () => Date): void {
 
 export function attachExtras(handle: OrchardHandle, options: ExtrasOptions): void {
   attachAtmosphere(handle, options.now);
+  createMarkers(handle.scene, handle.ctx, handle.layout, handle.overview.projects);
   attachNursery(handle, options.now);
   if (options.capture) return;
   initCaptureMenu(handle, options.now);

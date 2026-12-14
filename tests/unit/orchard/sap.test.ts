@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  boostEnvelope, flareFor, glyphVisible, leafCount, messageChars, nextDelaySeconds, pickCommit, pulsePhase, seedlingPulse,
+  boostEnvelope, flareFor, glyphVisible, leafCount, messageChars, nextDelaySeconds, pickCommit, pulsePhase, sapDelay, seedlingPulse,
   thicknessFor,
   RISE_SECONDS, SPREAD_SECONDS, TAIL_SECONDS,
 } from '../../../src/orchard/sap';
@@ -70,5 +70,19 @@ describe('sap sizing', () => {
 
   it('cuts messages by code points', () => {
     expect(messageChars('🌱🌱🌱', 2)).toEqual(['🌱', '🌱']);
+  });
+});
+
+describe('sapDelay', () => {
+  it('pulses a freshly tended tree twice as often', () => {
+    // #given
+    const rng = () => 0.5;
+
+    // #when
+    const normal = sapDelay(rng, false);
+    const fresh = sapDelay(rng, true);
+
+    // #then
+    expect(fresh).toBeCloseTo(normal / 2);
   });
 });

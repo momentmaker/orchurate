@@ -12,6 +12,7 @@ import { fetchFacts, type FetchFn } from './github';
 import { findAnomaly } from './anomaly';
 import { fetchComments, toSeeds } from './guestbook';
 import { GIT_LOG_ARGS, parseGitLog } from './history';
+import { MARKER_TEXT } from '../src/orchard/timeline';
 import { topLanguages } from '../src/lib/languages';
 import { detailSampleSize, overviewSubset, sampleGlyphs, type SourceFile } from './sample';
 
@@ -126,6 +127,7 @@ export function collectCharset(projects: OverviewProject[], details: ProjectDeta
     d.commits.forEach((c) => addText(c.m));
   }
   extraText.forEach(addText);
+  addText(MARKER_TEXT);
   return [...set].filter((c) => !/\s/.test(c)).sort();
 }
 

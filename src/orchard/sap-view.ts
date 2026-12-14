@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { seeded } from '../lib/prng';
 import type { CommitRecord } from '../lib/types';
 import { createGlyphMaterial } from './materials';
-import { boostEnvelope, flareFor, glyphVisible, leafCount, messageChars, nextDelaySeconds, pickCommit, pulsePhase, thicknessFor } from './sap';
+import { boostEnvelope, flareFor, glyphVisible, leafCount, messageChars, pickCommit, pulsePhase, sapDelay, thicknessFor } from './sap';
 import { PALETTE } from './seasons';
 import type { TreeView, ViewContext } from './tree-view';
 
@@ -88,7 +88,8 @@ function createLeafPool(scene: THREE.Scene, ctx: ViewContext): LeafPool {
   };
 }
 
-export function createSapView(scene: THREE.Scene, ctx: ViewContext): SapView {
+export function createSapView(scene: THREE.Scene, ctx: ViewContext, opts: { fresh?: Set<string> } = {}): SapView {
+  const fresh = opts.fresh ?? new Set<string>();
   const state = new Map<TreeView, TreeSap>();
   const leaves = createLeafPool(scene, ctx);
 
@@ -96,7 +97,7 @@ export function createSapView(scene: THREE.Scene, ctx: ViewContext): SapView {
     let s = state.get(view);
     if (!s) {
       const rng = seeded(view.id, 'sap');
-      s = { rng, nextAt: now + 1 + rng() * 4, active: null };
+      s = { rng, nextAt: now + 1 + rng() * (fresh.has(view.id) ? 2 : 4), active: null };
       state.set(view, s);
     }
     return s;
@@ -198,7 +199,7 @@ export function createSapView(scene: THREE.Scene, ctx: ViewContext): SapView {
     }
     if (phase.done) {
       endPulse(view, s);
-      s.nextAt = now + nextDelaySeconds(s.rng);
+      s.nextAt = now + sapDelay(s.rng, fresh.has(view.id));
     }
   };
 

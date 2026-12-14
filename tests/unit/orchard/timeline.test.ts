@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { seedlingOverview } from '../../../harvest/harvest';
 import type { CommitRecord, OverviewProject, Zone } from '../../../src/lib/types';
-import { isFresh, lastTended, MARKER_TEXT, markersFor, monthLabel, TODAY_MARKER } from '../../../src/orchard/timeline';
+import { isFresh, lastTended, MARKER_TEXT, markersFor, markerPositions, monthLabel, TODAY_MARKER } from '../../../src/orchard/timeline';
 
 const DAY = 86_400;
 const NOW = new Date('2026-12-14T12:00:00Z');
@@ -82,5 +82,15 @@ describe('isFresh', () => {
     expect(isFresh(project('p', 'grove', 1, [nowSec - 6 * DAY]), NOW)).toBe(true);
     expect(isFresh(project('p', 'grove', 1, [nowSec - 8 * DAY]), NOW)).toBe(false);
     expect(isFresh(project('p', 'grove', null), NOW)).toBe(false);
+  });
+});
+
+describe('markerPositions', () => {
+  it('centers the characters on the point, spaced along the right vector', () => {
+    // #when
+    const points = markerPositions('abc', { x: 10, z: 5 }, { x: 1, z: 0 }, 0.5);
+
+    // #then
+    expect(points).toEqual([{ x: 9.5, z: 5 }, { x: 10, z: 5 }, { x: 10.5, z: 5 }]);
   });
 });

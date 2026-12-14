@@ -3,6 +3,7 @@ import type { ProjectEntry } from '../../../src/lib/types';
 import type { FetchFn } from '../../../harvest/github';
 import { runGit } from '../../../harvest/git';
 import { collectCharset, harvestAll, harvestProject, type HarvestDeps } from '../../../harvest/harvest';
+import { MARKER_TEXT } from '../../../src/orchard/timeline';
 import { makeRepo } from '../../helpers/git-fixture';
 
 const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x00, 0x00]);
@@ -159,5 +160,15 @@ describe('collectCharset', () => {
 
     // #then
     expect(charset).toEqual([...new Set(charset)].sort());
+  });
+});
+
+describe('collectCharset markers', () => {
+  it('always carries the characters the month markers draw', () => {
+    // #when
+    const charset = collectCharset([], []);
+
+    // #then
+    for (const c of Array.from(MARKER_TEXT)) if (!/\s/.test(c)) expect(charset).toContain(c);
   });
 });
