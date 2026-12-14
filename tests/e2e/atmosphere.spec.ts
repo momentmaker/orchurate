@@ -27,19 +27,26 @@ test('the sky is drawn with reduced motion too', async ({ page }) => {
   await expect(page.locator('body')).toHaveAttribute('data-sky', /^(dawn|day|dusk|night)$/);
 });
 
-test('weather is drawn at a station with reduced motion', async ({ page }) => {
+test('weather holds still across renders at a station with reduced motion', async ({ page }) => {
   // #given
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
   await expect(page.locator('body')).toHaveAttribute('data-orchard', 'frozen', { timeout: 30_000 });
+  const goto = () => page.evaluate(() => window.dispatchEvent(new CustomEvent('orchard:goto', { detail: { station: 3, instant: true } })));
+  const canvas = page.locator('#canvas-host canvas');
+  await goto();
+  await page.waitForTimeout(800);
+  const first = await canvas.screenshot();
 
   // #when
-  await page.evaluate(() => window.dispatchEvent(new CustomEvent('orchard:goto', { detail: { station: 3, instant: true } })));
-  await page.waitForTimeout(1_000);
+  await goto();
+  await page.waitForTimeout(800);
+  const second = await canvas.screenshot();
 
   // #then
   expect(errors).toEqual([]);
   await expect(page.locator('body')).toHaveAttribute('data-orchard', 'frozen');
+  expect(second.equals(first)).toBe(true);
 });

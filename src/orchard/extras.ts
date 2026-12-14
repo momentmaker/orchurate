@@ -51,8 +51,10 @@ function attachAtmosphere(handle: OrchardHandle, now: () => Date): void {
       weather.setDensity(weatherDensity(density));
     }
   });
-  handle.onFrame((nowSec) => view.animate(nowSec));
-  handle.onFrame((nowSec, dt) => weather.update(dt, nowSec, handle.camera.position.x, handle.camera.position.z));
+  handle.onFrame((nowSec, dt) => {
+    view.animate(nowSec);
+    weather.update(dt, nowSec, handle.camera.position.x, handle.camera.position.z);
+  });
 }
 
 function attachAnomaly(handle: OrchardHandle): void {

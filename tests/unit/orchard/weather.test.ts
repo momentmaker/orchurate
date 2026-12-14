@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { WEATHER_STYLES, WEATHER_TEXT, weatherCount, weatherDensity, weatherFor, wrapAround } from '../../../src/orchard/weather';
+import { WEATHER_STYLES, WEATHER_TEXT, weatherCount, weatherDensity, weatherFor, wrapScale } from '../../../src/orchard/weather';
 
 describe('weatherFor', () => {
   it('snows in winter, drifts petals in spring and tumbles leaves in autumn', () => {
@@ -46,12 +46,21 @@ describe('weatherDensity', () => {
   });
 });
 
-describe('wrapAround', () => {
-  it('keeps a value within half a span of the center', () => {
+describe('wrapScale', () => {
+  it('leaves a particle inside the cylinder where it is', () => {
     // #then
-    expect(wrapAround(31, 0, 26)).toBeCloseTo(-21);
-    expect(wrapAround(-27, 0, 26)).toBeCloseTo(25);
-    expect(wrapAround(5, 100, 26)).toBeCloseTo(109);
+    expect(wrapScale(10, 26)).toBe(1);
+    expect(wrapScale(26, 26)).toBe(1);
+  });
+
+  it('carries a particle just past the wall to the far side', () => {
+    // #then
+    expect(wrapScale(27, 26) * 27).toBeCloseTo(-25);
+  });
+
+  it('brings a particle that is far away back inside the cylinder', () => {
+    // #then
+    for (const d of [30, 60, 100, 1000]) expect(Math.abs(wrapScale(d, 26) * d)).toBeLessThanOrEqual(26);
   });
 });
 

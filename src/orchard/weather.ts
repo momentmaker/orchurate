@@ -44,8 +44,8 @@ export function weatherDensity(quality: number): number {
   return Math.min(1, Math.max(0, (quality - 0.5) / 0.5));
 }
 
-export function wrapAround(value: number, center: number, half: number): number {
-  const span = half * 2;
-  const low = center - half;
-  return low + ((((value - low) % span) + span) % span);
+export function wrapScale(distance: number, radius: number): number {
+  if (distance <= radius) return 1;
+  const span = radius * 2;
+  return (((distance + radius) % span) - radius) / distance;
 }
