@@ -228,3 +228,6 @@ body[data-orchard='running'] .site-footer, body[data-orchard='frozen'] .site-foo
   .caption:not([hidden]), body[data-walk='clearing'] .clearing-card { max-height: 38vh; overflow: auto; }
 }
 #stroll-toggle[aria-pressed='true'] { border-color: var(--cyan); color: var(--cyan); }
+
+.grow-status { color: var(--amber); font-size: 0.75rem; }
+body[data-growing] .tag { display: none; }

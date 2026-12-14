@@ -12,6 +12,7 @@ import { hitTest, type HitCandidate } from './picking';
 import { createQualityController, densityForBudget, glyphBudget, targetFpsFor } from './quality';
 import { layoutSpiral, type SpiralLayout } from './spiral';
 import { clampToSafe, createTags, placeTag, tagInsets } from './tags';
+import { NOT_GROWING } from './growth';
 import { createTreeView, disposeTreeView, setHighlight, type TreeView, type ViewContext } from './tree-view';
 import { nearestStation, stationKind, walkFrom, type StationKind, type Walk } from './walk';
 
@@ -103,7 +104,7 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
   const finePointer = window.matchMedia('(pointer: fine)').matches;
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 600);
-  const ctx: ViewContext = { atlas, texture, uScale: { value: 400 }, uSky: { value: 1 } };
+  const ctx: ViewContext = { atlas, texture, uScale: { value: 400 }, uSky: { value: 1 }, uGrow: { value: NOT_GROWING } };
   scene.add(createGround(layout, ctx, isPhone));
   const anomalyFor = (p: OverviewProject) =>
     overview.anomaly && overview.anomaly.projectId === p.entry.id
@@ -190,7 +191,7 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
     if (views[i].detailLoaded) return;
     if (!detail) throw new Error(`the detail for ${project.entry.id} is unavailable`);
     const old = views[i];
-    const next = createTreeView(project, detail.glyphs, detail.commits, ctx, { anomaly: anomalyFor(project), files: detail.files });
+    const next = createTreeView(project, detail.glyphs, detail.commits, ctx, { anomaly: anomalyFor(project), files: detail.files, births: detail.births });
     next.detailLoaded = true;
     next.group.position.copy(old.group.position);
     scene.remove(old.group);

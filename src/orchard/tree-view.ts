@@ -3,7 +3,7 @@ import { seeded } from '../lib/prng';
 import type { CommitRecord, GlyphSet, OverviewProject, Zone } from '../lib/types';
 import type { AtlasLayout } from './atlas-layout';
 import type { V3 } from './camera';
-import { createDiscMaterial, createGlyphMaterial, type SharedUniform } from './materials';
+import { createBranchMaterial, createDiscMaterial, createGlyphMaterial, type SharedUniform } from './materials';
 import { PALETTE } from './seasons';
 import { buildSeedling, buildTree, type BuiltTree } from './tree-builder';
 
@@ -12,11 +12,13 @@ export interface ViewContext {
   texture: THREE.Texture;
   uScale: SharedUniform;
   uSky: SharedUniform;
+  uGrow: SharedUniform;
 }
 
 export interface TreeViewOptions {
   anomaly?: { glyphIndex: number; char: string } | null;
   files?: string[];
+  births?: number[];
 }
 
 export interface TreeView {
@@ -24,7 +26,7 @@ export interface TreeView {
   zone: Zone;
   group: THREE.Group;
   points: THREE.Points<THREE.BufferGeometry, THREE.ShaderMaterial>;
-  branches: THREE.LineSegments<THREE.BufferGeometry, THREE.LineBasicMaterial>;
+  branches: THREE.LineSegments<THREE.BufferGeometry, THREE.ShaderMaterial>;
   built: BuiltTree;
   chars: string[];
   glyphCount: number;
@@ -35,6 +37,8 @@ export interface TreeView {
   baseFar: number;
   baseNear: number;
   files: string[];
+  glyphFiles: number[];
+  births: number[] | undefined;
   language: string | null;
   anomalyPosition: V3 | null;
 }
@@ -113,17 +117,16 @@ export function createTreeView(
   geometry.setAttribute('aGlyph', new THREE.BufferAttribute(Float32Array.from(chars, (c) => ctx.atlas.indexOf(c)), 1));
   geometry.setAttribute('aBoost', new THREE.BufferAttribute(new Float32Array(n), 1).setUsage(THREE.DynamicDrawUsage));
   geometry.setAttribute('aAlpha', new THREE.BufferAttribute(new Float32Array(n).fill(1), 1));
+  geometry.setAttribute('aBirth', new THREE.BufferAttribute(new Float32Array(n), 1));
   const material = createGlyphMaterial({
-    texture: ctx.texture, cols: ctx.atlas.cols, rows: ctx.atlas.rows, far: baseFar, near: baseNear, uScale: ctx.uScale, uSky: ctx.uSky,
+    texture: ctx.texture, cols: ctx.atlas.cols, rows: ctx.atlas.rows, far: baseFar, near: baseNear, uScale: ctx.uScale, uSky: ctx.uSky, uGrow: ctx.uGrow,
   });
   const points = new THREE.Points(geometry, material);
 
   const branchGeometry = new THREE.BufferGeometry();
   branchGeometry.setAttribute('position', new THREE.BufferAttribute(built.segments, 3));
-  const branches = new THREE.LineSegments(
-    branchGeometry,
-    new THREE.LineBasicMaterial({ color: baseFar, transparent: true, opacity: 0.22, depthWrite: false, blending: THREE.AdditiveBlending }),
-  );
+  branchGeometry.setAttribute('aBirth', new THREE.BufferAttribute(new Float32Array(built.segments.length / 3), 1));
+  const branches = new THREE.LineSegments(branchGeometry, createBranchMaterial({ color: baseFar, uGrow: ctx.uGrow }));
 
   const group = new THREE.Group();
   group.add(branches, points);
@@ -149,13 +152,14 @@ export function createTreeView(
   return {
     id, zone: project.entry.zone, group, points, branches, built, chars, glyphCount: n, filesToGlyphs, commits,
     detailLoaded: false, seedling, baseFar, baseNear,
-    files: options.files ?? [], language: project.languages[0] ?? null, anomalyPosition,
+    files: options.files ?? [], glyphFiles: Array.from(files), births: options.births,
+    language: project.languages[0] ?? null, anomalyPosition,
   };
 }
 
 export function setHighlight(view: TreeView, on: boolean): void {
   view.points.material.uniforms.uHighlight.value = on ? HIGHLIGHT : 1;
-  view.branches.material.opacity = on ? 0.4 : 0.22;
+  view.branches.material.uniforms.uOpacity.value = on ? 0.4 : 0.22;
 }
 
 export function disposeTreeView(view: TreeView): void {
@@ -166,4 +170,9 @@ export function disposeTreeView(view: TreeView): void {
     if (Array.isArray(material)) material.forEach((m) => m.dispose());
     else material?.dispose();
   });
+}
+
+export function setBirths(view: TreeView, glyphDays: Float32Array, segmentDays: Float32Array): void {
+  (view.points.geometry.attributes.aBirth as THREE.BufferAttribute).copyArray(glyphDays).needsUpdate = true;
+  (view.branches.geometry.attributes.aBirth as THREE.BufferAttribute).copyArray(segmentDays).needsUpdate = true;
 }

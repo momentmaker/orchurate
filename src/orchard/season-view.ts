@@ -93,7 +93,7 @@ export function createSeasonView(scene: THREE.Scene, ctx: ViewContext): SeasonVi
     const style = SEASON_STYLE[season];
     view.points.material.uniforms.uFarColor.value.set(mixColor(view.baseFar, style.tint, style.mix));
     view.points.material.uniforms.uNearColor.value.set(mixColor(view.baseNear, style.tint, style.mix * 0.5));
-    view.branches.material.color.set(mixColor(view.baseFar, style.tint, style.mix));
+    view.branches.material.uniforms.uColor.value.set(mixColor(view.baseFar, style.tint, style.mix));
     removeLayer(view);
     addLayer(view);
   };

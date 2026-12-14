@@ -82,6 +82,8 @@ const seedCount = overview.guestbook.length;
       <p class="clearing-actions" id="clearing-actions">
         {guestbookOn && <button type="button" class="corner-button plant" data-plant>Plant a seed</button>}
         {guestbookOn && seedCount > 0 && <span class="seed-count">{seedCount} {seedCount === 1 ? 'seed' : 'seeds'} in the bed below</span>}
+        <button type="button" class="corner-button" id="grow-button">Watch it grow</button>
+        <span class="grow-status" id="grow-status" aria-live="polite"></span>
       </p>
       <p class="credits">
         Grown by <a href="https://github.com/momentmaker">momentmaker</a> · <a href="https://github.com/momentmaker/orchurate">source</a> · MIT

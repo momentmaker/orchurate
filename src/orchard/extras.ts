@@ -4,6 +4,7 @@ import { revealAnomalyUnlocks } from '../ui/anomaly-ui';
 import { anomalyHit } from './anomaly';
 import { atmosphereFor, moonPhaseName } from './atmosphere';
 import { createAtmosphereView, FOREST_MARGIN } from './atmosphere-view';
+import { createGrowController } from './grow-view';
 import { createMarkers } from './markers-view';
 import { nearestSeed } from './nursery';
 import { createNursery } from './nursery-view';
@@ -123,6 +124,30 @@ function attachVoices(handle: OrchardHandle): void {
   }, VOICE_MIX_MS);
 }
 
+function attachGrow(handle: OrchardHandle, now: () => Date): void {
+  const button = document.getElementById('grow-button');
+  if (!button) return;
+  const grow = createGrowController(handle, now, document.getElementById('grow-status'));
+  button.addEventListener('click', () => {
+    if (grow.running()) {
+      grow.stop();
+      return;
+    }
+    grow.start().catch((err: unknown) => {
+      console.warn('orchurate: Watch it grow could not start', err);
+      grow.stop();
+    });
+  });
+  const cancel = (e: Event): void => {
+    if (!grow.running()) return;
+    const onButton = button.contains(e.target as Node | null);
+    const activating = e instanceof KeyboardEvent && (e.key === 'Enter' || e.key === ' ');
+    if (onButton && (e.type !== 'keydown' || activating)) return;
+    grow.stop();
+  };
+  for (const name of ['wheel', 'touchstart', 'keydown']) document.addEventListener(name, cancel, { capture: true, passive: true });
+}
+
 export function attachExtras(handle: OrchardHandle, options: ExtrasOptions): void {
   attachAtmosphere(handle, options.now);
   createMarkers(handle.scene, handle.ctx, handle.layout, handle.overview.projects);
@@ -136,4 +161,5 @@ export function attachExtras(handle: OrchardHandle, options: ExtrasOptions): voi
   attachAnomaly(handle);
   initSoundToggle(createSoundEngine(window, { projects: handle.overview.projects, now: options.now }));
   attachVoices(handle);
+  attachGrow(handle, options.now);
 }

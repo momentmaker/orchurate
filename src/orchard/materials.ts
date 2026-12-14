@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { NOT_GROWING } from './growth';
 import { PALETTE } from './seasons';
 
 export type SharedUniform = { value: number };
@@ -7,6 +8,8 @@ const GLYPH_VERTEX = /* glsl */ `
   attribute float aGlyph;
   attribute float aBoost;
   attribute float aAlpha;
+  attribute float aBirth;
+  uniform float uGrow;
   uniform float uScale;
   uniform float uSize;
   uniform float uGlyphDistance;
@@ -20,7 +23,7 @@ const GLYPH_VERTEX = /* glsl */ `
     vNear = clamp((uGlyphDistance - dist) / (uGlyphDistance * 0.5), 0.0, 1.0);
     vGlyph = aGlyph;
     vBoost = aBoost;
-    vAlpha = aAlpha;
+    vAlpha = aAlpha * step(aBirth, uGrow);
     gl_PointSize = uSize * (1.0 + aBoost * 0.8) * uScale / dist;
     gl_Position = projectionMatrix * mv;
   }
@@ -91,6 +94,7 @@ export function createGlyphMaterial(o: {
   near: number;
   uScale: SharedUniform;
   uSky: SharedUniform;
+  uGrow?: SharedUniform;
 }): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     uniforms: {
@@ -105,6 +109,7 @@ export function createGlyphMaterial(o: {
       uBoostColor: { value: new THREE.Color(PALETTE.amber) },
       uHighlight: { value: 1 },
       uAlpha: { value: 1 },
+      uGrow: o.uGrow ?? { value: NOT_GROWING },
     },
     vertexShader: GLYPH_VERTEX,
     fragmentShader: GLYPH_FRAGMENT,
@@ -125,6 +130,36 @@ export function createDiscMaterial(o: { color: number; size: number; uScale: Sha
     },
     vertexShader: DISC_VERTEX,
     fragmentShader: DISC_FRAGMENT,
+    ...additive,
+  });
+}
+
+const BRANCH_VERTEX = /* glsl */ `
+  attribute float aBirth;
+  uniform float uGrow;
+  varying float vShow;
+  void main() {
+    vShow = step(aBirth, uGrow);
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+const BRANCH_FRAGMENT = /* glsl */ `
+  uniform vec3 uColor;
+  uniform float uOpacity;
+  varying float vShow;
+  void main() {
+    if (vShow < 0.5) discard;
+    gl_FragColor = vec4(uColor, uOpacity);
+    #include <colorspace_fragment>
+  }
+`;
+
+export function createBranchMaterial(o: { color: number; uGrow: SharedUniform }): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    uniforms: { uColor: { value: new THREE.Color(o.color) }, uOpacity: { value: 0.22 }, uGrow: o.uGrow },
+    vertexShader: BRANCH_VERTEX,
+    fragmentShader: BRANCH_FRAGMENT,
     ...additive,
   });
 }
