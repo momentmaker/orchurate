@@ -16,7 +16,7 @@ describe('initCaptureMenu', () => {
     };
     const button = Object.assign(new EventTarget(), { setAttribute: () => {} });
     const elements: Record<string, unknown> = { 'capture-button': button, 'capture-menu': menu, 'capture-status': status };
-    const doc = { getElementById: (id: string) => elements[id] ?? null } as unknown as Document;
+    const doc = { getElementById: (id: string) => elements[id] ?? null, addEventListener: () => {} } as unknown as Document;
     const unhandled: unknown[] = [];
     const record = (reason: unknown) => unhandled.push(reason);
     process.on('unhandledRejection', record);

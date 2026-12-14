@@ -35,3 +35,23 @@ test('captures the orchard as plain text', async ({ page }) => {
 test('hides the golden option until the Anomaly is found', async ({ page }) => {
   await expect(page.locator('[data-capture="golden"]')).toBeHidden();
 });
+
+test('the capture menu closes after a choice and on Escape', async ({ page }) => {
+  // #given
+  await page.goto('/');
+  await expect(page.locator('body')).toHaveAttribute('data-orchard', 'running', { timeout: 30_000 });
+  await page.locator('#capture-button').click();
+  await expect(page.locator('#capture-menu')).toBeVisible();
+
+  // #when
+  await page.keyboard.press('Escape');
+
+  // #then
+  await expect(page.locator('#capture-menu')).toBeHidden();
+  await page.locator('#capture-button').click();
+  const download = page.waitForEvent('download');
+  await page.locator('[data-capture="text"]').click();
+  await download;
+  await expect(page.locator('#capture-menu')).toBeHidden();
+  await expect(page.locator('#capture-button')).toHaveAttribute('aria-expanded', 'false');
+});

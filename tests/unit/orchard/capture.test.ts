@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { asciiDocument, asciiGrid, captureFilename, captureSize, captureStamp } from '../../../src/orchard/capture';
+import { asciiDocument, asciiGrid, captureFilename, captureSize, captureStamp, renderLimit } from '../../../src/orchard/capture';
 
 describe('captureSize', () => {
   it('uses the window size times pixel density for "screen"', () => {
@@ -50,5 +50,14 @@ describe('names and stamps', () => {
   it('names downloads by date and size', () => {
     expect(captureFilename(date, '5k', 'png')).toBe('orchurate-2026-12-13-5k.png');
     expect(captureFilename(date, null, 'txt')).toBe('orchurate-2026-12-13.txt');
+  });
+});
+
+describe('renderLimit', () => {
+  it('takes the smallest of the texture, renderbuffer and viewport limits', () => {
+    // #then
+    expect(renderLimit(16384, 16384, [8192, 8192])).toBe(8192);
+    expect(renderLimit(4096, 16384, [16384, 16384])).toBe(4096);
+    expect(renderLimit(16384, 16384, [16384, 4000])).toBe(4000);
   });
 });

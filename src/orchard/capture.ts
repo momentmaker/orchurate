@@ -62,9 +62,14 @@ export function captureFilename(date: Date, label: string | null, ext: string): 
   return `orchurate-${isoDay(date)}${label ? `-${label}` : ''}.${ext}`;
 }
 
+export function renderLimit(maxTexture: number, maxRenderbuffer: number, maxViewport: [number, number]): number {
+  return Math.min(maxTexture, maxRenderbuffer, maxViewport[0], maxViewport[1]);
+}
+
 export function maxRenderSize(renderer: THREE.WebGLRenderer): number {
   const gl = renderer.getContext();
-  return Math.min(renderer.capabilities.maxTextureSize, gl.getParameter(gl.MAX_RENDERBUFFER_SIZE) as number);
+  const viewport = gl.getParameter(gl.MAX_VIEWPORT_DIMS) as Int32Array;
+  return renderLimit(renderer.capabilities.maxTextureSize, gl.getParameter(gl.MAX_RENDERBUFFER_SIZE) as number, [viewport[0], viewport[1]]);
 }
 
 function paintGold(scene: THREE.Scene): () => void {
@@ -118,6 +123,10 @@ export async function renderPng(handle: OrchardHandle, size: CaptureSize, opts: 
     camera.updateProjectionMatrix();
     ctx.uScale.value = size.height * 0.5;
     renderer.setRenderTarget(target);
+    const gl = renderer.getContext();
+    if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) {
+      throw new Error(`the graphics card could not make a render target of ${size.width}×${size.height}`);
+    }
     renderer.render(scene, camera);
     renderer.readRenderTargetPixels(target, 0, 0, size.width, size.height, pixels);
   } finally {

@@ -11,6 +11,14 @@ export function initCaptureMenu(handle: OrchardHandle, now: () => Date, doc: Doc
   if (!button || !menu || !status) return;
   let busy = false;
 
+  const close = (): void => {
+    menu.hidden = true;
+    button.setAttribute('aria-expanded', 'false');
+  };
+  doc.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !menu.hidden) close();
+  });
+
   button.addEventListener('click', () => {
     const open = menu.hidden;
     menu.hidden = !open;
@@ -42,6 +50,8 @@ export function initCaptureMenu(handle: OrchardHandle, now: () => Date, doc: Doc
       } finally {
         busy = false;
         menu.removeAttribute('aria-busy');
+        button.title = status.textContent ?? '';
+        close();
       }
     }),
   );

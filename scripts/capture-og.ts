@@ -35,7 +35,9 @@ function serve(): Server {
 
 async function capture(page: Page, id: string, out: string): Promise<void> {
   await page.goto(`http://localhost:${PORT}/capture/?id=${encodeURIComponent(id)}`);
-  await page.waitForSelector('body[data-capture-ready="true"]', { timeout: 60_000 });
+  await page.waitForSelector('body[data-capture-ready="true"], body[data-capture-error]', { timeout: 60_000 });
+  const failed = await page.evaluate(() => document.body.dataset.captureError ?? null);
+  if (failed !== null) throw new Error(`capture page reported: ${failed}`);
   await page.screenshot({ path: out });
   const size = pngSize(readFileSync(out));
   if (size.width !== WIDTH || size.height !== HEIGHT) throw new Error(`${out} is ${size.width}×${size.height}, expected ${WIDTH}×${HEIGHT}`);
