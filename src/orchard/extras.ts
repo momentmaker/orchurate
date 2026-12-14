@@ -1,3 +1,7 @@
+import * as THREE from 'three';
+import { markAnomalyFound } from '../ui/anomaly-store';
+import { revealAnomalyUnlocks } from '../ui/anomaly-ui';
+import { anomalyHit } from './anomaly';
 import { atmosphereFor } from './atmosphere';
 import { createAtmosphereView } from './atmosphere-view';
 import type { OrchardHandle } from './scene';
@@ -31,8 +35,31 @@ function attachAtmosphere(handle: OrchardHandle, now: () => Date): void {
   handle.onFrame((nowSec) => view.animate(nowSec));
 }
 
+function attachAnomaly(handle: OrchardHandle): void {
+  const anomaly = handle.overview.anomaly;
+  if (!anomaly) return;
+  const index = handle.overview.projects.findIndex((p) => p.entry.id === anomaly.projectId);
+  if (index < 0) return;
+  const v = new THREE.Vector3();
+  handle.addClickHandler((x, y) => {
+    const view = handle.views[index];
+    const local = view.anomalyPosition;
+    if (!local) return false;
+    v.set(local[0] + view.group.position.x, local[1], local[2] + view.group.position.z).project(handle.camera);
+    const rect = handle.renderer.domElement.getBoundingClientRect();
+    const projected = { x: ((v.x + 1) / 2) * rect.width, y: ((1 - v.y) / 2) * rect.height, visible: v.z < 1 };
+    if (!anomalyHit({ x, y }, projected, index, handle.cameraT())) return false;
+    markAnomalyFound(new Date());
+    revealAnomalyUnlocks(document);
+    window.dispatchEvent(new CustomEvent('orchard:anomaly'));
+    document.querySelector<HTMLDialogElement>('#anomaly-panel')?.showModal();
+    return true;
+  });
+}
+
 export function attachExtras(handle: OrchardHandle, options: ExtrasOptions): void {
   attachAtmosphere(handle, options.now);
   if (options.capture) return;
   initCaptureMenu(handle, options.now);
+  attachAnomaly(handle);
 }

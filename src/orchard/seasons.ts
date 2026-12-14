@@ -7,6 +7,7 @@ export const PALETTE = {
   vault: 0xb388ff,
   vaultNear: 0xefe4ff,
   amber: 0xffbf47,
+  gold: 0xfff1a8,
   ground: 0x2a8fb8,
   background: 0x03060c,
 } as const;

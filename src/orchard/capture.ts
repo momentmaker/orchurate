@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { OrchardHandle } from './scene';
+import { PALETTE } from './seasons';
 
 export type CaptureChoice = 'screen' | 'desktop5k' | 'phone' | 'golden';
 
@@ -16,7 +17,7 @@ export interface ScreenPoint {
   char: string;
 }
 
-export const GOLD = 0xfff1a8;
+export const GOLD = PALETTE.gold;
 const GOLD_NEAR = 0xfffbe0;
 const ASCII_COLS = 160;
 const ASCII_ROWS = 60;

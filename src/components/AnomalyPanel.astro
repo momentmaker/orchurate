@@ -1,0 +1,34 @@
+---
+import { guestbookEnabled } from '../config/guestbook';
+import { goldenMarker } from '../lib/golden';
+import type { Anomaly } from '../lib/types';
+
+interface Props {
+  anomaly: Anomaly;
+  projectName: string;
+}
+
+const { anomaly, projectName } = Astro.props;
+---
+
+<dialog class="panel anomaly" id="anomaly-panel" aria-labelledby="anomaly-title">
+  <form method="dialog"><button class="close" aria-label="Close">×</button></form>
+  <p class="panel-kind">✦ the anomaly</p>
+  <h2 id="anomaly-title">You found the Anomaly</h2>
+  <p>
+    This golden <code>{anomaly.char}</code> is the first character of {projectName}'s very first commit, made {anomaly.date.slice(0, 10)}:
+    <q>{anomaly.message}</q>
+  </p>
+  <ul class="unlocks">
+    <li>A golden wallpaper is now in <strong>Capture scan</strong>.</li>
+    {
+      guestbookEnabled() && (
+        <li>
+          Plant a golden seed: begin your guestbook message with <code>{goldenMarker(anomaly.char)}</code>.
+          <button type="button" class="share" data-plant>Plant a seed</button>
+        </li>
+      )
+    }
+    <li><a href="/anomaly/">Read the story of the Anomaly →</a></li>
+  </ul>
+</dialog>

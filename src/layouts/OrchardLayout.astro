@@ -3,6 +3,7 @@ import '@fontsource/jetbrains-mono/400.css';
 import '@fontsource/jetbrains-mono/700.css';
 import '../styles/global.css';
 import Head from '../components/Head.astro';
+import AnomalyPanel from '../components/AnomalyPanel.astro';
 import ProjectPanel from '../components/ProjectPanel.astro';
 import type { PageMeta } from '../lib/seo';
 import { WHAT_IS } from '../lib/seo';
@@ -101,6 +102,14 @@ const github = (repo?: string) => (repo ? `https://github.com/${repo}` : undefin
     </main>
 
     {projects.map((p) => <ProjectPanel project={p} />)}
+    {
+      overview.anomaly && (
+        <AnomalyPanel
+          anomaly={overview.anomaly}
+          projectName={projects.find((p) => p.entry.id === overview.anomaly?.projectId)?.entry.name ?? overview.anomaly.projectId}
+        />
+      )
+    }
 
     <footer class="site-footer">
       <p>
@@ -110,15 +119,18 @@ const github = (repo?: string) => (repo ? `https://github.com/${repo}` : undefin
         How this works: each tree is grown from its repository's folders and files, and every glowing character is
         sampled from its real code. The amber pulses rising up the trunks are real commits.
       </p>
+      <p><a href="/anomaly/" data-anomaly-unlock hidden>✦ The Anomaly</a></p>
     </footer>
 
     <script>
       import { initPanels } from '../ui/panels';
+      import { initAnomalyUnlocks } from '../ui/anomaly-ui';
       import { initKeys } from '../ui/keys';
       import { startOrchard } from '../orchard/main';
 
       initPanels();
       initKeys();
+      initAnomalyUnlocks();
       void startOrchard();
     </script>
   </body>

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { seeded } from '../lib/prng';
 import type { CommitRecord, GlyphSet, OverviewProject, Zone } from '../lib/types';
 import type { AtlasLayout } from './atlas-layout';
+import type { V3 } from './camera';
 import { createDiscMaterial, createGlyphMaterial, type SharedUniform } from './materials';
 import { PALETTE } from './seasons';
 import { buildSeedling, buildTree, type BuiltTree } from './tree-builder';
@@ -11,6 +12,11 @@ export interface ViewContext {
   texture: THREE.Texture;
   uScale: SharedUniform;
   uSky: SharedUniform;
+}
+
+export interface TreeViewOptions {
+  anomaly?: { glyphIndex: number; char: string } | null;
+  files?: string[];
 }
 
 export interface TreeView {
@@ -28,6 +34,9 @@ export interface TreeView {
   seedling: boolean;
   baseFar: number;
   baseNear: number;
+  files: string[];
+  language: string | null;
+  anomalyPosition: V3 | null;
 }
 
 const HIGHLIGHT = 1.4;
@@ -56,7 +65,28 @@ function createFruit(releaseCount: number, built: BuiltTree, seedKey: string, ct
   return new THREE.Points(geometry, createDiscMaterial({ color: PALETTE.amber, size: 0.9, uScale: ctx.uScale, uSky: ctx.uSky }));
 }
 
-export function createTreeView(project: OverviewProject, glyphs: GlyphSet, commits: CommitRecord[], ctx: ViewContext): TreeView {
+const ANOMALY_SIZE = 1.3;
+
+function createAnomalyGlyph(position: V3, char: string, ctx: ViewContext): THREE.Points {
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
+  geometry.setAttribute('aGlyph', new THREE.Float32BufferAttribute([ctx.atlas.indexOf(char)], 1));
+  geometry.setAttribute('aBoost', new THREE.Float32BufferAttribute([0], 1));
+  geometry.setAttribute('aAlpha', new THREE.Float32BufferAttribute([1], 1));
+  const material = createGlyphMaterial({
+    texture: ctx.texture, cols: ctx.atlas.cols, rows: ctx.atlas.rows, far: PALETTE.gold, near: PALETTE.gold, uScale: ctx.uScale, uSky: ctx.uSky,
+  });
+  material.uniforms.uSize.value *= ANOMALY_SIZE;
+  return new THREE.Points(geometry, material);
+}
+
+export function createTreeView(
+  project: OverviewProject,
+  glyphs: GlyphSet,
+  commits: CommitRecord[],
+  ctx: ViewContext,
+  options: TreeViewOptions = {},
+): TreeView {
   const id = project.entry.id;
   const vault = project.entry.zone === 'vault';
   const baseFar = vault ? PALETTE.vault : PALETTE.grove;
@@ -100,6 +130,14 @@ export function createTreeView(project: OverviewProject, glyphs: GlyphSet, commi
   const fruit = createFruit(project.releases.length, built, id, ctx);
   if (fruit) group.add(fruit);
 
+  let anomalyPosition: V3 | null = null;
+  if (!seedling && options.anomaly && options.anomaly.glyphIndex < n) {
+    const i = options.anomaly.glyphIndex;
+    (geometry.attributes.aAlpha.array as Float32Array)[i] = 0;
+    anomalyPosition = [built.glyphPositions[i * 3], built.glyphPositions[i * 3 + 1], built.glyphPositions[i * 3 + 2]];
+    group.add(createAnomalyGlyph(anomalyPosition, options.anomaly.char, ctx));
+  }
+
   const filesToGlyphs = new Map<number, number[]>();
   files.forEach((f, i) => {
     if (f < 0) return;
@@ -111,6 +149,7 @@ export function createTreeView(project: OverviewProject, glyphs: GlyphSet, commi
   return {
     id, zone: project.entry.zone, group, points, branches, built, chars, glyphCount: n, filesToGlyphs, commits,
     detailLoaded: false, seedling, baseFar, baseNear,
+    files: options.files ?? [], language: project.languages[0] ?? null, anomalyPosition,
   };
 }
 

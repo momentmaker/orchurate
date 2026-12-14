@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { Overview } from '../lib/types';
+import type { Overview, OverviewProject } from '../lib/types';
 import { drawAtlas } from './atlas-draw';
 import { layoutAtlas } from './atlas-layout';
 import { cameraPose, indexForScroll, scrollForIndex, stepCamera, stepSway, type CameraState } from './camera';
@@ -72,9 +72,13 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
   const ctx: ViewContext = { atlas, texture, uScale: { value: 400 }, uSky: { value: 1 } };
   const layout = layoutPath(projects.map((p) => p.entry.zone));
   scene.add(createGround(layout, ctx));
+  const anomalyFor = (p: OverviewProject) =>
+    overview.anomaly && overview.anomaly.projectId === p.entry.id
+      ? { glyphIndex: overview.anomaly.glyphIndex, char: overview.anomaly.char }
+      : null;
 
   const views: TreeView[] = projects.map((p, i) => {
-    const view = createTreeView(p, p.glyphs, p.commits, ctx);
+    const view = createTreeView(p, p.glyphs, p.commits, ctx, { anomaly: anomalyFor(p) });
     view.group.position.set(layout.positions[i].x, 0, layout.positions[i].z);
     scene.add(view.group);
     return view;
@@ -134,7 +138,7 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
     void loader.load(project.entry.id).then((detail) => {
       if (!detail || views[i].detailLoaded) return;
       const old = views[i];
-      const next = createTreeView(project, detail.glyphs, detail.commits, ctx);
+      const next = createTreeView(project, detail.glyphs, detail.commits, ctx, { anomaly: anomalyFor(project), files: detail.files });
       next.detailLoaded = true;
       next.group.position.copy(old.group.position);
       scene.remove(old.group);

@@ -1,0 +1,50 @@
+---
+import '@fontsource/jetbrains-mono/400.css';
+import '../styles/global.css';
+import Head from '../components/Head.astro';
+import { buildStamp, ogImageUrl, SITE_URL } from '../lib/seo';
+import { loadOverview } from '../lib/site-data';
+
+const overview = loadOverview();
+const anomaly = overview.anomaly;
+const project = overview.projects.find((p) => p.entry.id === anomaly?.projectId);
+const meta = {
+  title: 'The Anomaly · orchurate',
+  description: 'The one golden character hidden in the orchurate orchard.',
+  canonical: `${SITE_URL}/anomaly/`,
+  ogImage: ogImageUrl('home', buildStamp(overview.generatedAt)),
+  ogImageAlt: 'The orchurate orchard',
+  robots: 'noindex' as const,
+};
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <Head meta={meta} jsonLd={{ '@context': 'https://schema.org', '@type': 'WebPage', name: 'The Anomaly' }} />
+  </head>
+  <body data-orchard="loading">
+    <main class="plain-list lore">
+      <p><a href="/">← back to the orchard</a></p>
+      <h1>✦ The Anomaly</h1>
+      {
+        anomaly ? (
+          <>
+            <p>
+              Somewhere among tens of thousands of glowing characters, exactly one is gold: <code>{anomaly.char}</code>. It is the first
+              character of the very first commit across every project in the orchard — {project?.entry.name ?? anomaly.projectId}, on{' '}
+              {anomaly.date.slice(0, 10)}:
+            </p>
+            <blockquote>{anomaly.message}</blockquote>
+          </>
+        ) : (
+          <p>The Anomaly is resting this build.</p>
+        )
+      }
+      <p>
+        orchurate grows every project from its own code. The trees change as the code changes, so the oldest beginning of all of it
+        deserved a mark: one character, one color, hidden in plain sight. If you found it, you looked closely. Thank you.
+      </p>
+    </main>
+  </body>
+</html>
