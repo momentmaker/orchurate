@@ -16,6 +16,10 @@ const { meta, jsonLd } = Astro.props;
 <link rel="canonical" href={meta.canonical} />
 {meta.robots && <meta name="robots" content={meta.robots} />}
 <meta name="theme-color" content="#03060c" />
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<link rel="icon" href="/icon-32.png" sizes="32x32" type="image/png" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+<link rel="manifest" href="/manifest.webmanifest" />
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="orchurate" />
 <meta property="og:title" content={meta.title} />

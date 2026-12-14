@@ -93,3 +93,5 @@ dialog.panel::backdrop { background: rgba(0, 0, 0, 0.45); }
 .share:hover, .share:focus-visible { color: var(--amber); border-color: var(--amber); }
 .what-is { margin: 0 0 1.5rem; color: var(--dim); font-size: 0.85rem; line-height: 1.6; }
 .what-is h3 { margin: 0 0 0.4rem; color: var(--ink); font-size: 0.95rem; }
+.wordmark { display: flex; align-items: center; gap: 0.6rem; }
+.mark { display: block; }

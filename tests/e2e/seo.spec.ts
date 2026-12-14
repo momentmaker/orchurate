@@ -50,3 +50,17 @@ test('the home page explains what orchurate is', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('#what-is')).toContainText('What is orchurate?');
 });
+
+test('favicons and the manifest resolve', async ({ page, request }) => {
+  // #given
+  await page.goto('/');
+  const hrefs = await page.locator('link[rel="icon"], link[rel="apple-touch-icon"], link[rel="manifest"]').evaluateAll((els) =>
+    els.map((el) => (el as HTMLLinkElement).getAttribute('href') ?? ''),
+  );
+
+  // #then
+  expect(hrefs).toEqual(expect.arrayContaining(['/favicon.svg', '/icon-32.png', '/apple-touch-icon.png', '/manifest.webmanifest']));
+  for (const href of hrefs) expect((await request.get(href)).status()).toBe(200);
+  const manifest = await (await request.get('/manifest.webmanifest')).json();
+  for (const icon of manifest.icons) expect((await request.get(icon.src)).status()).toBe(200);
+});

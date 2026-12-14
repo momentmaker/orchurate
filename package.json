@@ -9,7 +9,8 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "check:size": "tsx scripts/check-size.ts",
-    "typecheck": "astro check"
+    "typecheck": "astro check",
+    "icons": "tsx scripts/make-icons.ts"
   },
   "repository": {
     "type": "git",
