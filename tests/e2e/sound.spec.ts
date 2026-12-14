@@ -50,10 +50,26 @@ test('a returning visitor keeps the choice but waits for a gesture', async ({ pa
   await expect.poll(() => contexts(page)).toBe(1);
 });
 
+test('the voice mix is silent while sound is off', async ({ page }) => {
+  // #given
+  await open(page);
+  await page.evaluate(() => {
+    (window as unknown as { __mixes: number }).__mixes = 0;
+    window.addEventListener('orchard:voices', () => { (window as unknown as { __mixes: number }).__mixes += 1; });
+  });
+
+  // #when
+  await page.waitForTimeout(1_000);
+
+  // #then
+  expect(await page.evaluate(() => (window as unknown as { __mixes: number }).__mixes)).toBe(0);
+});
+
 test('the nearest tree gets the loudest voice and the clearing plays them all', async ({ page }) => {
   // #given
   await page.goto('/');
   await expect(page.locator('body')).toHaveAttribute('data-orchard', 'running', { timeout: 30_000 });
+  await page.locator('#sound-toggle').click();
   const nextMix = () =>
     page.evaluate(
       () => new Promise<Array<{ index: number; level: number }>>((resolve) =>
@@ -82,11 +98,17 @@ test('turning sound on at a tree builds its voice without errors', async ({ page
   await expect(page.locator('body')).toHaveAttribute('data-orchard', 'running', { timeout: 30_000 });
   await page.evaluate(() => window.dispatchEvent(new CustomEvent('orchard:goto', { detail: { station: 2, instant: true } })));
 
+  const voicing = page.evaluate(
+    () => new Promise<number>((resolve) =>
+      window.addEventListener('orchard:voices', (e) => resolve((e as CustomEvent<{ levels: unknown[] }>).detail.levels.length), { once: true })),
+  );
+
   // #when
   await page.locator('#sound-toggle').click();
   await page.waitForTimeout(1_500);
 
   // #then
   await expect(page.locator('#sound-toggle')).toHaveAttribute('aria-pressed', 'true');
+  expect(await voicing).toBeGreaterThan(0);
   expect(errors).toEqual([]);
 });
