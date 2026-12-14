@@ -1,0 +1,107 @@
+import { readFileSync } from 'node:fs';
+import { expect, test } from '@playwright/test';
+import type { Overview } from '../../src/lib/types';
+import { walkOrder } from '../../src/orchard/spiral';
+import { walkFrom } from '../../src/orchard/walk';
+
+const overview = JSON.parse(readFileSync('public/data/overview.json', 'utf8')) as Overview;
+const walk = walkFrom(walkOrder(overview.projects), overview.projects.length);
+const stationOf = (id: string): number => walk.stationOf[overview.projects.findIndex((p) => p.entry.id === id)];
+const firstId = overview.projects[walk.projectAt[1]!].entry.id;
+const secondId = overview.projects[walk.projectAt[2]!].entry.id;
+
+async function running(page: import('@playwright/test').Page): Promise<void> {
+  await expect(page.locator('body')).toHaveAttribute('data-orchard', 'running', { timeout: 30_000 });
+}
+
+test('walking writes the current tree into the URL without adding history', async ({ page }) => {
+  // #given
+  await page.goto('/');
+  await running(page);
+  const before = await page.evaluate(() => history.length);
+
+  // #when
+  await page.keyboard.press('ArrowRight');
+  await expect(page).toHaveURL(new RegExp(`/#${firstId}$`), { timeout: 5_000 });
+  await page.keyboard.press('ArrowRight');
+
+  // #then
+  await expect(page).toHaveURL(new RegExp(`/#${secondId}$`), { timeout: 5_000 });
+  expect(await page.evaluate(() => history.length)).toBe(before);
+});
+
+test('the opening and the clearing write / and /#clearing', async ({ page }) => {
+  // #given
+  await page.goto('/');
+  await running(page);
+
+  // #when
+  await page.keyboard.press('End');
+
+  // #then
+  await expect(page).toHaveURL(/\/#clearing$/, { timeout: 10_000 });
+  await page.keyboard.press('Home');
+  await expect(page).toHaveURL(/\/$/, { timeout: 10_000 });
+});
+
+test('a shared /#id lands at that tree with no panel', async ({ page }) => {
+  // #when
+  await page.goto('/#kept');
+  await running(page);
+
+  // #then
+  await expect(page.locator('body')).toHaveAttribute('data-station', String(stationOf('kept')), { timeout: 10_000 });
+  await expect(page.locator('dialog[open]')).toHaveCount(0);
+  await expect(page.locator('#caption-name')).toHaveText('kept');
+});
+
+test('a shared /#clearing lands in the clearing', async ({ page }) => {
+  // #when
+  await page.goto('/#clearing');
+  await running(page);
+
+  // #then
+  await expect(page.locator('body')).toHaveAttribute('data-walk', 'clearing', { timeout: 10_000 });
+});
+
+test('a project page lands at its tree with its panel open', async ({ page }) => {
+  // #when
+  await page.goto('/p/pilgrim-landing/');
+  await running(page);
+
+  // #then
+  await expect(page.locator('#panel-pilgrim-landing')).toBeVisible();
+  await expect(page.locator('body')).toHaveAttribute('data-station', String(stationOf('pilgrim-landing')), { timeout: 10_000 });
+});
+
+test('an unknown or junk hash lands at the opening without errors', async ({ page }) => {
+  // #given
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+
+  // #when
+  await page.goto('/#nope');
+  await running(page);
+  await page.goto('/#%E0%A4%A');
+  await running(page);
+
+  // #then
+  await expect(page.locator('body')).toHaveAttribute('data-station', '0');
+  expect(errors).toEqual([]);
+});
+
+test.describe('without WebGL', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      HTMLCanvasElement.prototype.getContext = () => null;
+    });
+  });
+
+  test('a shared /#id still opens that panel', async ({ page }) => {
+    // #when
+    await page.goto('/#kept');
+
+    // #then
+    await expect(page.locator('#panel-kept')).toBeVisible();
+  });
+});

@@ -10,9 +10,9 @@ const overview = JSON.parse(readFileSync('public/data/overview.json', 'utf8')) a
 const walk = walkFrom(walkOrder(overview.projects), overview.projects.length);
 const stationOf = (id: string): number => walk.stationOf[overview.projects.findIndex((p) => p.entry.id === id)];
 
-test('a shared #id link opens that panel; Esc closes it and clears the hash', async ({ page }) => {
+test('a project page opens that panel; Esc closes it', async ({ page }) => {
   // #when
-  await page.goto('/#kept');
+  await page.goto('/p/kept/');
 
   // #then
   const panel = page.locator('#panel-kept');
@@ -39,7 +39,7 @@ test('an unknown hash opens nothing', async ({ page }) => {
 
 test('a seedling panel says Coming soon instead of linking', async ({ page }) => {
   // #when
-  await page.goto('/#ehlo');
+  await page.goto('/p/ehlo/');
 
   // #then
   await expect(page.locator('#panel-ehlo .soon')).toHaveText('Coming soon');

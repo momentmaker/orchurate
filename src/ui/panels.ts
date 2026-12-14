@@ -12,7 +12,7 @@ function emit(win: Window, name: string, detail: unknown): void {
   win.dispatchEvent(new CustomEvent(name, { detail }));
 }
 
-export function initPanels(doc: Document = document, win: Window = window): { open(id: string): void } {
+export function initPanels(doc: Document = document, win: Window = window): { open(id: string): void; openFromHash(): void } {
   const dialogs = new Map<string, HTMLDialogElement>();
   doc.querySelectorAll<HTMLDialogElement>('dialog.panel').forEach((d) => dialogs.set(d.id.replace(/^panel-/, ''), d));
   const ids = [...dialogs.keys()];
@@ -81,7 +81,12 @@ export function initPanels(doc: Document = document, win: Window = window): { op
   );
 
   const preset = doc.body.dataset.initialPanel;
-  const initial = panelIdFromHash(win.location.hash, ids) ?? (preset && ids.includes(preset) ? preset : null);
-  if (initial) open(initial);
-  return { open };
+  if (preset && ids.includes(preset)) open(preset);
+  return {
+    open,
+    openFromHash(): void {
+      const id = panelIdFromHash(win.location.hash, ids);
+      if (id) open(id);
+    },
+  };
 }

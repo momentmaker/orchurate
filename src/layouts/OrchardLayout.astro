@@ -202,12 +202,16 @@ const seedCount = overview.guestbook.length;
       import { GUESTBOOK } from '../config/guestbook';
       import { startOrchard } from '../orchard/main';
 
-      initPanels();
+      const panels = initPanels();
       initIndexList();
       initKeys();
       initGuestbook(GUESTBOOK);
       initAnomalyUnlocks();
-      startOrchard().catch((err: unknown) => console.error('orchurate: the orchard did not start', err));
+      startOrchard()
+        .then((state) => {
+          if (state === 'unavailable') panels.openFromHash();
+        })
+        .catch((err: unknown) => console.error('orchurate: the orchard did not start', err));
     </script>
   </body>
 </html>

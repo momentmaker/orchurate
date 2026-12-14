@@ -1,5 +1,6 @@
 import type { OrchardState } from './scene';
 import type { Overview } from '../lib/types';
+import { stationForLocation } from './walk';
 
 export function hasWebGL(): boolean {
   try {
@@ -37,9 +38,9 @@ export async function startOrchard(): Promise<OrchardState> {
         body.dataset.orchard = s;
       },
     });
-    const openPanel = document.querySelector('dialog.panel[open]');
-    const initialId = openPanel?.id.replace(/^panel-/, '');
-    if (initialId) window.dispatchEvent(new CustomEvent('orchard:focus', { detail: { id: initialId, instant: true } }));
+    const ids = overview.projects.map((p) => p.entry.id);
+    const initial = stationForLocation(window.location.pathname, window.location.hash, handle.walk, ids);
+    if (initial !== null) window.dispatchEvent(new CustomEvent('orchard:goto', { detail: { station: initial, instant: true } }));
     attachLife(handle);
     const { attachExtras } = await import('./extras');
     attachExtras(handle, { now: () => new Date() });

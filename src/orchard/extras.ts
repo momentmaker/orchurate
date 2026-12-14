@@ -10,6 +10,7 @@ import type { OrchardHandle } from './scene';
 import { initCaption } from '../ui/caption';
 import { initCaptureMenu } from '../ui/capture-menu';
 import { initTrail } from '../ui/trail';
+import { initUrlFollow } from '../ui/url-follow';
 import { createSoundEngine } from '../sound/engine';
 import { initSoundToggle } from '../ui/sound-toggle';
 
@@ -108,6 +109,7 @@ export function attachExtras(handle: OrchardHandle, options: ExtrasOptions): voi
   initCaptureMenu(handle, options.now);
   initCaption(handle, options.now);
   initTrail(handle);
+  initUrlFollow(handle);
   attachAnomaly(handle);
   initSoundToggle(createSoundEngine());
 }
