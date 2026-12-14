@@ -3,19 +3,21 @@
 The home of momentmaker's open source work: an orchard where every tree is grown
 from its project's own code. Live at [orchurate.com](https://orchurate.com).
 
+- The page is one walk through a spiral orchard: trees stand in the order they
+  were planted, oldest on the outside, and the path winds in to a clearing at
+  the center where Watch it grow replays the whole orchard from bare ground.
 - Each tree's shape is its repository's folders and files; every glowing
-  character is sampled from its real source.
-- Amber pulses rising up the trunks are real commits; deleted lines fall as leaves.
-- The sky follows the visitor's clock and season: stars, tonight's real moon
-  phase, an aurora, a distant forest and fog.
-- Every project has its own page (`/p/<id>/`) with a share image captured from
-  the orchard itself, plus a sitemap, structured data and `llms.txt`.
-- Capture scan saves the orchard as a wallpaper (screen, 5K, phone) or as plain
-  text; a hidden golden Anomaly unlocks extras; a guestbook (GitHub Discussions
-  via giscus) grows visitors' messages into seeds; an optional soundscape is
-  synthesized in the browser.
-- Every project's real site is one click away in the side list, and the page
-  works without JavaScript.
+  character is sampled from its real source. Amber pulses rising up the trunks
+  are real commits; recently tended trees pulse twice as often.
+- The nearest tree shows a caption with its real site, its code and when it was
+  last tended; the URL follows the walk, so any moment is shareable.
+- The sky follows the visitor's clock and season: stars, tonight's moon, an
+  aurora, a forest on the horizon, fog and seasonal weather.
+- Stroll walks the orchard by itself. With sound on, every tree hums a voice
+  generated from its repository, all in one key.
+- Capture saves wallpapers, a hidden golden Anomaly unlocks extras, and a
+  GitHub Discussions guestbook grows visitors' messages into seeds.
+- Without JavaScript or WebGL the page is a plain list with every link.
 
 ## Add or change a project
 
