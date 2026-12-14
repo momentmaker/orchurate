@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  boostEnvelope, flareFor, glyphVisible, leafCount, messageChars, nextDelaySeconds, pickCommit, pulsePhase, sapDelay, seedlingPulse,
+  boostEnvelope, firstDelaySeconds, flareFor, glyphVisible, leafCount, messageChars, nextDelaySeconds, pickCommit, pulsePhase, sapDelay, seedlingPulse,
   thicknessFor,
   RISE_SECONDS, SPREAD_SECONDS, TAIL_SECONDS,
 } from '../../../src/orchard/sap';
@@ -12,6 +12,14 @@ describe('sap timing', () => {
     // #then
     expect(nextDelaySeconds(() => 0)).toBe(4);
     expect(nextDelaySeconds(() => 0.999)).toBeCloseTo(7.996);
+  });
+
+  it('halves both the first and the later waits for a freshly tended tree', () => {
+    // #then
+    expect(firstDelaySeconds(() => 1, false)).toBeCloseTo(5);
+    expect(firstDelaySeconds(() => 1, true)).toBeCloseTo(3);
+    expect(sapDelay(() => 0, true)).toBe(2);
+    expect(sapDelay(() => 0, false)).toBe(4);
   });
 
   it('rises, then spreads, then finishes', () => {

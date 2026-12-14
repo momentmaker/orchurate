@@ -4,6 +4,11 @@ export const RISE_SECONDS = 1.6;
 export const SPREAD_SECONDS = 1.6;
 export const TAIL_SECONDS = 0.6;
 const MAX_LEAVES = 40;
+const FRESH_PACE = 0.5;
+const FIRST_DELAY_BASE = 1;
+const FIRST_DELAY_SPREAD = 4;
+
+const pace = (fresh: boolean): number => (fresh ? FRESH_PACE : 1);
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 
@@ -58,5 +63,9 @@ export function messageChars(message: string, max = 48): string[] {
 }
 
 export function sapDelay(rng: () => number, fresh: boolean): number {
-  return nextDelaySeconds(rng) * (fresh ? 0.5 : 1);
+  return nextDelaySeconds(rng) * pace(fresh);
+}
+
+export function firstDelaySeconds(rng: () => number, fresh: boolean): number {
+  return FIRST_DELAY_BASE + rng() * FIRST_DELAY_SPREAD * pace(fresh);
 }

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { MARKERS_LAYER } from './markers-view';
 import type { OrchardHandle } from './scene';
 import { PALETTE } from './seasons';
 
@@ -89,6 +90,15 @@ function paintGold(scene: THREE.Scene): () => void {
   };
 }
 
+export function hideLayer(scene: THREE.Scene, name: string): () => void {
+  const layer = scene.getObjectByName(name);
+  const wasVisible = layer?.visible ?? false;
+  if (layer) layer.visible = false;
+  return () => {
+    if (layer) layer.visible = wasVisible;
+  };
+}
+
 async function pixelsToPng(pixels: Uint8Array, size: CaptureSize, stamp: string): Promise<Blob> {
   const canvas = document.createElement('canvas');
   canvas.width = size.width;
@@ -117,6 +127,7 @@ export async function renderPng(handle: OrchardHandle, size: CaptureSize, opts: 
   const previous = { aspect: camera.aspect, scale: ctx.uScale.value };
   const pixels = new Uint8Array(size.width * size.height * 4);
   let restoreColors: () => void = () => undefined;
+  const restoreMarkers = hideLayer(scene, MARKERS_LAYER);
   try {
     if (opts.golden) restoreColors = paintGold(scene);
     camera.aspect = size.width / size.height;
@@ -133,6 +144,7 @@ export async function renderPng(handle: OrchardHandle, size: CaptureSize, opts: 
     renderer.setRenderTarget(null);
     target.dispose();
     restoreColors();
+    restoreMarkers();
     camera.aspect = previous.aspect;
     camera.updateProjectionMatrix();
     ctx.uScale.value = previous.scale;

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { seeded } from '../lib/prng';
 import type { CommitRecord } from '../lib/types';
 import { createGlyphMaterial } from './materials';
-import { boostEnvelope, flareFor, glyphVisible, leafCount, messageChars, pickCommit, pulsePhase, sapDelay, thicknessFor } from './sap';
+import { boostEnvelope, firstDelaySeconds, flareFor, glyphVisible, leafCount, messageChars, pickCommit, pulsePhase, sapDelay, thicknessFor } from './sap';
 import { PALETTE } from './seasons';
 import type { TreeView, ViewContext } from './tree-view';
 
@@ -97,7 +97,7 @@ export function createSapView(scene: THREE.Scene, ctx: ViewContext, opts: { fres
     let s = state.get(view);
     if (!s) {
       const rng = seeded(view.id, 'sap');
-      s = { rng, nextAt: now + 1 + rng() * (fresh.has(view.id) ? 2 : 4), active: null };
+      s = { rng, nextAt: now + firstDelaySeconds(rng, fresh.has(view.id)), active: null };
       state.set(view, s);
     }
     return s;

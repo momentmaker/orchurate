@@ -9,8 +9,10 @@ import type { ViewContext } from './tree-view';
 export const MARKER_GAP = 0.55;
 const MARKER_HEIGHT = 0.25;
 const MARKER_OFFSET = 3;
+export const MARKER_SIZE = 0.6;
+export const MARKERS_LAYER = 'markers';
 
-export function createMarkers(scene: THREE.Scene, ctx: ViewContext, layout: SpiralLayout, projects: OverviewProject[]): THREE.Points {
+export function createMarkers(scene: THREE.Scene, ctx: ViewContext, layout: SpiralLayout, projects: OverviewProject[], visible: boolean): THREE.Points {
   const positions: number[] = [];
   const glyphs: number[] = [];
   const place = (label: string, center: XZ, right: XZ): void => {
@@ -38,8 +40,10 @@ export function createMarkers(scene: THREE.Scene, ctx: ViewContext, layout: Spir
   const material = createGlyphMaterial({
     texture: ctx.texture, cols: ctx.atlas.cols, rows: ctx.atlas.rows, far: PALETTE.amber, near: PALETTE.amber, uScale: ctx.uScale, uSky: ctx.uSky,
   });
-  material.uniforms.uSize.value = 0.6;
+  material.uniforms.uSize.value = MARKER_SIZE;
   const points = new THREE.Points(geometry, material);
+  points.name = MARKERS_LAYER;
+  points.visible = visible;
   scene.add(points);
   return points;
 }

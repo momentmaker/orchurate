@@ -1,5 +1,6 @@
+import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { asciiDocument, asciiGrid, captureFilename, captureSize, captureStamp, renderLimit } from '../../../src/orchard/capture';
+import { asciiDocument, asciiGrid, captureFilename, captureSize, captureStamp, hideLayer, renderLimit } from '../../../src/orchard/capture';
 
 describe('captureSize', () => {
   it('uses the window size times pixel density for "screen"', () => {
@@ -64,5 +65,46 @@ describe('renderLimit', () => {
     expect(renderLimit(16384, 16384, [8192, 8192])).toBe(8192);
     expect(renderLimit(4096, 16384, [16384, 16384])).toBe(4096);
     expect(renderLimit(16384, 16384, [16384, 4000])).toBe(4000);
+  });
+});
+
+describe('hideLayer', () => {
+  const sceneWith = (name: string, visible = true) => {
+    const scene = new THREE.Scene();
+    const layer = new THREE.Points();
+    layer.name = name;
+    layer.visible = visible;
+    scene.add(layer, Object.assign(new THREE.Points(), { name: 'weather' }));
+    return { scene, layer, weather: scene.getObjectByName('weather')! };
+  };
+
+  it('hides the named layer, leaves weather showing and restores on demand', () => {
+    // #given
+    const { scene, layer, weather } = sceneWith('markers');
+
+    // #when
+    const restore = hideLayer(scene, 'markers');
+
+    // #then
+    expect(layer.visible).toBe(false);
+    expect(weather.visible).toBe(true);
+    restore();
+    expect(layer.visible).toBe(true);
+  });
+
+  it('keeps a layer hidden that was already hidden', () => {
+    // #given
+    const { scene, layer } = sceneWith('markers', false);
+
+    // #when
+    hideLayer(scene, 'markers')();
+
+    // #then
+    expect(layer.visible).toBe(false);
+  });
+
+  it('does nothing when the scene has no such layer', () => {
+    // #then
+    expect(() => hideLayer(new THREE.Scene(), 'markers')()).not.toThrow();
   });
 });

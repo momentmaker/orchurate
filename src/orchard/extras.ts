@@ -160,7 +160,7 @@ function attachGrow(handle: OrchardHandle, now: () => Date): void {
 
 export function attachExtras(handle: OrchardHandle, options: ExtrasOptions): void {
   attachAtmosphere(handle, options.now);
-  createMarkers(handle.scene, handle.ctx, handle.layout, handle.overview.projects);
+  createMarkers(handle.scene, handle.ctx, handle.layout, handle.overview.projects, !options.capture);
   attachNursery(handle, options.now);
   if (options.capture) return;
   initCaptureMenu(handle, options.now);
