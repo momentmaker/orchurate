@@ -18,15 +18,17 @@ interface SapDetail {
 
 const AMBIENCE_MS = 1000;
 const AIR_MS = 250;
+const MIX_MS = 250;
 const MAX_AIR_GAIN = 0.12;
 
-export function createSoundEngine(win: Window = window, opts: { projects?: OverviewProject[]; now?: () => Date } = {}): SoundEngine {
+export function createSoundEngine(win: Window = window, opts: { projects?: OverviewProject[]; now?: () => Date; mix?: () => VoiceLevel[] } = {}): SoundEngine {
   let ctx: AudioContext | null = null;
   let master: GainNode | null = null;
   let air: GainNode | null = null;
   let voices: VoicePlayer | null = null;
   let noise: AudioBuffer | null = null;
   const timers: number[] = [];
+  let mixTimer: number | null = null;
   const listeners: Array<[string, EventListener]> = [];
   const leaves = createLeafLimiter();
   let lastScroll = win.scrollY;
@@ -97,9 +99,18 @@ export function createSoundEngine(win: Window = window, opts: { projects?: Overv
     loop.start();
   };
 
+  const syncMixPolling = (): void => {
+    if (mixTimer !== null) win.clearInterval(mixTimer);
+    mixTimer = null;
+    const mix = opts.mix;
+    if (!ctx || !mix || win.document.hidden) return;
+    mixTimer = win.setInterval(() => win.dispatchEvent(new CustomEvent('orchard:voices', { detail: { levels: mix() } })), MIX_MS);
+  };
+
   const onVisibility = (): void => {
     if (!ctx) return;
-    (document.hidden ? ctx.suspend() : ctx.resume()).catch((err: unknown) => console.warn('orchurate: could not change audio state', err));
+    syncMixPolling();
+    (win.document.hidden ? ctx.suspend() : ctx.resume()).catch((err: unknown) => console.warn('orchurate: could not change audio state', err));
   };
 
   return {
@@ -117,7 +128,7 @@ export function createSoundEngine(win: Window = window, opts: { projects?: Overv
       const data = noise.getChannelData(0);
       for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
       startBed(ctx, master);
-      voices = createVoicePlayer(ctx, master, (opts.projects ?? []).map((p) => voiceFor(p, (opts.now ?? (() => new Date()))())));
+      voices = createVoicePlayer(ctx, master, (opts.projects ?? []).map((p) => voiceFor(p, (opts.now ?? (() => new Date()))())), win);
 
       timers.push(
         win.setInterval(() => {
@@ -154,17 +165,19 @@ export function createSoundEngine(win: Window = window, opts: { projects?: Overv
       listen('orchard:sprout', (e) => {
         voices?.sprout((e as CustomEvent<{ index: number }>).detail.index);
       });
-      document.addEventListener('visibilitychange', onVisibility);
+      win.document.addEventListener('visibilitychange', onVisibility);
+      syncMixPolling();
       await ctx.resume();
     },
     stop(): void {
       timers.splice(0).forEach((id) => win.clearInterval(id));
       listeners.splice(0).forEach(([name, fn]) => win.removeEventListener(name, fn));
-      document.removeEventListener('visibilitychange', onVisibility);
+      win.document.removeEventListener('visibilitychange', onVisibility);
       voices?.stop();
       voices = null;
       ctx?.close().catch((err: unknown) => console.warn('orchurate: could not close the audio context', err));
       ctx = null;
+      syncMixPolling();
       master = null;
       air = null;
       noise = null;
