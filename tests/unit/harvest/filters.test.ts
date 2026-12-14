@@ -34,16 +34,19 @@ describe('isSkippedPath', () => {
 
 describe('isBinary', () => {
   it('detects a NUL byte', () => {
+    // #then
     expect(isBinary(new Uint8Array([0x50, 0x4e, 0x00, 0x47]))).toBe(true);
   });
 
   it('accepts text', () => {
+    // #then
     expect(isBinary(new TextEncoder().encode('const a = 1;\n'))).toBe(false);
   });
 });
 
 describe('countLines', () => {
   it('counts lines with and without a trailing newline', () => {
+    // #then
     expect(countLines('')).toBe(0);
     expect(countLines('a')).toBe(1);
     expect(countLines('a\n')).toBe(1);
@@ -54,10 +57,12 @@ describe('countLines', () => {
 
 describe('looksGenerated', () => {
   it('flags files with very long average lines', () => {
+    // #then
     expect(looksGenerated('x'.repeat(5000), 1)).toBe(true);
   });
 
   it('accepts normal source', () => {
+    // #then
     expect(looksGenerated('const a = 1;\nconst b = 2;\n', 2)).toBe(false);
   });
 });

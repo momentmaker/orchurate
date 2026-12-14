@@ -7,11 +7,13 @@ const key = (k: string, mods: Partial<{ altKey: boolean; ctrlKey: boolean; metaK
 
 describe('digitIndex', () => {
   it('maps 1–9 to 0–8', () => {
+    // #then
     expect(digitIndex(key('1'))).toBe(0);
     expect(digitIndex(key('9'))).toBe(8);
   });
 
   it('ignores 0, letters and modified keys', () => {
+    // #then
     expect(digitIndex(key('0'))).toBeNull();
     expect(digitIndex(key('a'))).toBeNull();
     expect(digitIndex(key('1', { metaKey: true }))).toBeNull();

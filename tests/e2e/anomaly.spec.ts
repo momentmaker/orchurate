@@ -30,7 +30,10 @@ test.describe('after finding the Anomaly', () => {
 });
 
 test('the lore page is hidden from search', async ({ page }) => {
+  // #when
   await page.goto('/anomaly/');
+
+  // #then
   expect(await page.locator('meta[name="robots"]').getAttribute('content')).toBe('noindex');
   await expect(page.locator('h1')).toContainText('Anomaly');
 });

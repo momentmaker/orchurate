@@ -19,6 +19,7 @@ describe('parseGitLog', () => {
     record(100, 'chore: first', ['1\t0\tsrc/a.ts', '-\t-\tlogo.png']);
 
   it('parses commits newest first with counts and touched files', () => {
+    // #then
     expect(parseGitLog(output, pathIndex).commits).toEqual([
       { t: 200, m: 'feat: second', a: 18, d: 7, f: [0, 1] },
       { t: 100, m: 'chore: first', a: 1, d: 0, f: [0] },
@@ -26,6 +27,7 @@ describe('parseGitLog', () => {
   });
 
   it('totals every commit', () => {
+    // #then
     expect(parseGitLog(output, pathIndex).totals).toEqual({ commits: 2, added: 19, deleted: 7 });
   });
 
@@ -54,10 +56,12 @@ describe('parseGitLog', () => {
   });
 
   it('reports the oldest commit as first', () => {
+    // #then
     expect(parseGitLog(output, pathIndex).first).toEqual({ t: 100, m: 'chore: first' });
   });
 
   it('returns nothing for empty output', () => {
+    // #then
     expect(parseGitLog('', pathIndex)).toEqual({ commits: [], totals: { commits: 0, added: 0, deleted: 0 }, first: null, births: [0, 0] });
   });
 

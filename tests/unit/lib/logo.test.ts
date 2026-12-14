@@ -3,6 +3,7 @@ import { LARGE_DOTS, logoDots, logoSvg, SMALL_DOTS } from '../../../src/lib/logo
 
 describe('logo', () => {
   it('draws the same mark every time', () => {
+    // #then
     expect(logoSvg('large')).toBe(logoSvg('large'));
   });
 
@@ -18,6 +19,7 @@ describe('logo', () => {
   });
 
   it('keeps every dot inside the 64×64 box', () => {
+    // #then
     for (const d of [...logoDots('small'), ...logoDots('large')]) {
       expect(d.x - d.r).toBeGreaterThanOrEqual(0);
       expect(d.x + d.r).toBeLessThanOrEqual(64);
@@ -27,6 +29,7 @@ describe('logo', () => {
   });
 
   it('always has the amber fruit and an optional background', () => {
+    // #then
     expect(logoSvg('small')).toContain('#ffbf47');
     expect(logoSvg('small')).not.toContain('<rect width="64"');
     expect(logoSvg('small', { background: true })).toContain('<rect width="64" height="64" rx="14" fill="#03060c"/>');

@@ -7,6 +7,7 @@ const now = new Date('2026-12-29T00:00:00Z');
 
 describe('seed growth', () => {
   it('starts at a quarter and is full grown after four weeks', () => {
+    // #then
     expect(seedScale('2026-12-29T00:00:00Z', now)).toBeCloseTo(0.25);
     expect(seedScale('2026-12-15T00:00:00Z', now)).toBeCloseTo(0.625);
     expect(seedScale('2026-12-01T00:00:00Z', now)).toBe(1);
@@ -14,10 +15,12 @@ describe('seed growth', () => {
   });
 
   it('never shrinks below a quarter for future dates', () => {
+    // #then
     expect(seedScale('2027-01-05T00:00:00Z', now)).toBeCloseTo(0.25);
   });
 
   it('uses two glyphs per visible character, clamped to 30–120', () => {
+    // #then
     expect(seedGlyphCount('hi')).toBe(30);
     expect(seedGlyphCount('a'.repeat(40))).toBe(80);
     expect(seedGlyphCount('a b'.repeat(100))).toBe(120);

@@ -19,6 +19,7 @@ const overview: Overview = { generatedAt: '2026-12-13T05:06:07.000Z', charset: [
 
 describe('page meta', () => {
   it('describes the home page', () => {
+    // #then
     expect(homeMeta(overview)).toEqual({
       title: SITE_TITLE,
       description: SITE_DESCRIPTION,
@@ -29,6 +30,7 @@ describe('page meta', () => {
   });
 
   it('describes a project page', () => {
+    // #then
     expect(projectMeta(kept, overview)).toEqual({
       title: 'kept — A calm new tab. · orchurate',
       description: 'A calm new tab.',
@@ -54,6 +56,7 @@ describe('JSON-LD', () => {
   });
 
   it('types an extension as source code and a browser application', () => {
+    // #then
     expect(projectJsonLd(kept)).toMatchObject({
       '@type': ['SoftwareSourceCode', 'SoftwareApplication'],
       applicationCategory: 'BrowserApplication',
@@ -66,6 +69,7 @@ describe('JSON-LD', () => {
   });
 
   it('credits vault projects to their owner', () => {
+    // #then
     expect(projectJsonLd(vault)).toMatchObject({ '@type': 'SoftwareSourceCode', author: { '@type': 'Organization', name: 'EveryInc' } });
   });
 
@@ -103,6 +107,7 @@ describe('sitemap and robots', () => {
   });
 
   it('allows everything and points to the sitemap', () => {
+    // #then
     expect(robotsTxt()).toBe('User-agent: *\nAllow: /\n\nSitemap: https://orchurate.com/sitemap.xml\n');
   });
 });

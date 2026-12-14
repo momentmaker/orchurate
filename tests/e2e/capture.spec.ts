@@ -33,6 +33,7 @@ test('captures the orchard as plain text', async ({ page }) => {
 });
 
 test('hides the golden option until the Anomaly is found', async ({ page }) => {
+  // #then
   await expect(page.locator('[data-capture="golden"]')).toBeHidden();
 });
 

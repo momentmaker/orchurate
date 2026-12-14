@@ -8,10 +8,12 @@ describe('hitTest', () => {
   ];
 
   it('picks the nearest tree under the pointer', () => {
+    // #then
     expect(hitTest(110, 100, candidates)).toBe('near');
   });
 
   it('returns null outside every tree', () => {
+    // #then
     expect(hitTest(500, 500, candidates)).toBeNull();
   });
 });

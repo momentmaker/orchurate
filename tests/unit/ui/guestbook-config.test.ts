@@ -5,11 +5,13 @@ const configured: GuestbookConfig = { repo: 'a/b', repoId: 'R', category: 'Seeds
 
 describe('guestbook config', () => {
   it('links to the discussion thread when configured', () => {
+    // #then
     expect(guestbookEnabled(configured)).toBe(true);
     expect(discussionUrl(configured)).toBe('https://github.com/a/b/discussions/7');
   });
 
   it('has no link when unconfigured', () => {
+    // #then
     expect(discussionUrl({ ...configured, discussionNumber: null })).toBeNull();
   });
 });

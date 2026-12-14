@@ -77,18 +77,22 @@ describe('parseProjects', () => {
   });
 
   it('rejects an unknown kind', () => {
+    // #then
     expect(problemsOf(entry({ ...base, kind: 'game' }))[0]).toMatch(/unknown kind "game"/);
   });
 
   it('rejects an unknown zone', () => {
+    // #then
     expect(problemsOf(entry({ ...base, zone: 'forest' }))[0]).toMatch(/unknown zone "forest"/);
   });
 
   it('rejects a malformed repo', () => {
+    // #then
     expect(problemsOf(entry({ ...base, repo: 'not a repo' }))).toContain('"p": repo must look like owner/name');
   });
 
   it('rejects a malformed url', () => {
+    // #then
     expect(problemsOf(entry({ ...base, url: 'ftp://p' }))).toContain('"p": url must be an http(s) URL');
   });
 
@@ -101,14 +105,17 @@ describe('parseProjects', () => {
   });
 
   it('reports every problem at once', () => {
+    // #then
     expect(problemsOf(entry({ ...base, kind: 'game', zone: 'forest' }))).toHaveLength(2);
   });
 
   it('rejects a file without a projects list', () => {
+    // #then
     expect(problemsOf('hello: world')).toEqual(['expected a top-level "projects:" list']);
   });
 
   it('accepts the real projects.yaml', () => {
+    // #then
     expect(() => parseProjects(readFileSync('projects.yaml', 'utf8'))).not.toThrow();
   });
 });

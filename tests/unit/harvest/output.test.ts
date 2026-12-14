@@ -45,6 +45,7 @@ describe('renderSummary', () => {
   });
 
   it('says so when there are no warnings', () => {
+    // #then
     expect(renderSummary(overview, [])).toContain('No warnings.');
   });
 });

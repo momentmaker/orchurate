@@ -3,10 +3,12 @@ import { asciiDocument, asciiGrid, captureFilename, captureSize, captureStamp, r
 
 describe('captureSize', () => {
   it('uses the window size times pixel density for "screen"', () => {
+    // #then
     expect(captureSize('screen', { width: 1440, height: 900 }, 2, 16384)).toEqual({ width: 2880, height: 1800, capped: false });
   });
 
   it('uses fixed sizes for 5K and phone', () => {
+    // #then
     expect(captureSize('desktop5k', { width: 1, height: 1 }, 1, 16384)).toEqual({ width: 5120, height: 2880, capped: false });
     expect(captureSize('phone', { width: 1, height: 1 }, 1, 16384)).toEqual({ width: 1290, height: 2796, capped: false });
   });
@@ -38,6 +40,7 @@ describe('ASCII export', () => {
   });
 
   it('writes a stamped document', () => {
+    // #then
     expect(asciiDocument(['ab'], '2026-12-13 · autumn')).toBe('orchurate · 2026-12-13 · autumn\nab\n');
   });
 });
@@ -45,9 +48,11 @@ describe('ASCII export', () => {
 describe('names and stamps', () => {
   const date = new Date(2026, 11, 13, 22, 5);
   it('stamps the date and season', () => {
+    // #then
     expect(captureStamp(date, 'autumn')).toBe('2026-12-13 · autumn');
   });
   it('names downloads by date and size', () => {
+    // #then
     expect(captureFilename(date, '5k', 'png')).toBe('orchurate-2026-12-13-5k.png');
     expect(captureFilename(date, null, 'txt')).toBe('orchurate-2026-12-13.txt');
   });

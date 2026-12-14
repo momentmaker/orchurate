@@ -29,6 +29,7 @@ test('Share copies the project link', async ({ page, context }) => {
 });
 
 test('structured data parses on the home and project pages', async ({ page }) => {
+  // #then
   for (const path of ['/', '/p/kept/']) {
     await page.goto(path);
     const raw = await page.locator('script[type="application/ld+json"]').textContent();
@@ -47,7 +48,10 @@ test('sitemap, robots and llms.txt are served', async ({ request }) => {
 });
 
 test('the home page explains what orchurate is', async ({ page }) => {
+  // #when
   await page.goto('/');
+
+  // #then
   await expect(page.locator('#what-is')).toContainText('What is orchurate?');
 });
 

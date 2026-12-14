@@ -5,13 +5,17 @@ const storage = (value: string | null) => ({ getItem: (k: string) => (k === SOUN
 
 describe('storedSoundOn', () => {
   it('is on only when the visitor turned it on', () => {
+    // #then
     expect(storedSoundOn(storage('on'))).toBe(true);
     expect(storedSoundOn(storage('off'))).toBe(false);
     expect(storedSoundOn(storage(null))).toBe(false);
   });
 
   it('is off when storage is blocked', () => {
+    // #when
     const blocked = { getItem: () => { throw new Error('blocked'); } } as unknown as Storage;
+
+    // #then
     expect(storedSoundOn(blocked)).toBe(false);
   });
 });

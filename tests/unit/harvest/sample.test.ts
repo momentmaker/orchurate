@@ -9,6 +9,7 @@ const files: SourceFile[] = [
 
 describe('detailSampleSize', () => {
   it('clamps to [1500, 12000] around 120·√lines', () => {
+    // #then
     expect(detailSampleSize(0)).toBe(1500);
     expect(detailSampleSize(100)).toBe(1500);
     expect(detailSampleSize(2500)).toBe(6000);
@@ -18,11 +19,13 @@ describe('detailSampleSize', () => {
 
 describe('allocate', () => {
   it('sums to the total and follows the weights', () => {
+    // #then
     expect(allocate([1, 3], 100)).toEqual([25, 75]);
     expect(allocate([1, 1, 1], 10).reduce((a, b) => a + b, 0)).toBe(10);
   });
 
   it('handles all-zero weights', () => {
+    // #then
     expect(allocate([0, 0], 5)).toEqual([0, 0]);
   });
 });
@@ -31,15 +34,18 @@ describe('sampleGlyphs', () => {
   const glyphs = sampleGlyphs(files, 300, 'o/demo');
 
   it('is deterministic for the same seed', () => {
+    // #then
     expect(sampleGlyphs(files, 300, 'o/demo')).toEqual(glyphs);
   });
 
   it('keeps the three arrays parallel', () => {
+    // #then
     expect(glyphs.file).toHaveLength(glyphs.chars.length);
     expect(glyphs.line).toHaveLength(glyphs.chars.length);
   });
 
   it('never samples whitespace', () => {
+    // #then
     expect(glyphs.chars.some((c) => /\s/.test(c))).toBe(false);
   });
 
@@ -63,6 +69,7 @@ describe('sampleGlyphs', () => {
   });
 
   it('spreads files through the order so prefixes are mixed', () => {
+    // #then
     expect(new Set(glyphs.file.slice(0, 60)).size).toBeGreaterThan(1);
   });
 });

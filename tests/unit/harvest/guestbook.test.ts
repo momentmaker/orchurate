@@ -17,7 +17,10 @@ describe('toSeeds', () => {
   });
 
   it('skips minimized comments and names deleted accounts ghost', () => {
+    // #when
     const seeds = toSeeds([comment({ isMinimized: true }), comment({ author: null })], null);
+
+    // #then
     expect(seeds).toEqual([{ author: 'ghost', text: 'hello orchard', createdAt: '2026-12-01T00:00:00Z', golden: false }]);
   });
 
@@ -31,6 +34,7 @@ describe('toSeeds', () => {
   });
 
   it('keeps markup as literal text', () => {
+    // #then
     expect(toSeeds([comment({ bodyText: '<script>alert(1)</script>' })], null)[0].text).toBe('<script>alert(1)</script>');
   });
 
@@ -43,6 +47,7 @@ describe('toSeeds', () => {
   });
 
   it('ignores the marker when there is no Anomaly or it does not match', () => {
+    // #then
     expect(toSeeds([comment({ bodyText: `${goldenMarker('c')} hi` })], null)[0].golden).toBe(false);
     expect(toSeeds([comment({ bodyText: `${goldenMarker('x')} hi` })], 'c')[0].golden).toBe(false);
   });
@@ -96,11 +101,15 @@ describe('fetchComments', () => {
   });
 
   it('needs a token', async () => {
+    // #then
     await expect(fetchComments('o/r', 7, async () => page([], false, null), undefined)).rejects.toThrow('GITHUB_TOKEN');
   });
 
   it('throws on GraphQL errors', async () => {
+    // #when
     const fetchFn: FetchFn = async () => new Response(JSON.stringify({ errors: [{ message: 'Could not resolve' }] }));
+
+    // #then
     await expect(fetchComments('o/r', 7, fetchFn, 't')).rejects.toThrow('Could not resolve');
   });
 });

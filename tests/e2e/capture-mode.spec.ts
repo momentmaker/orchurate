@@ -13,7 +13,10 @@ test('frames a project and signals when it is ready', async ({ page }) => {
 });
 
 test('frames the whole orchard for the home image', async ({ page }) => {
+  // #when
   await page.goto('/capture/?id=home');
+
+  // #then
   await expect(page.locator('body')).toHaveAttribute('data-capture-ready', 'true', { timeout: 60_000 });
   await expect(page.locator('#og-name')).toHaveText('orchurate');
 });

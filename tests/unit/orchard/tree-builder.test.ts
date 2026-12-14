@@ -14,6 +14,7 @@ const glyphFiles = [0, 1, 2, 3, 4, 0, 0, 1];
 
 describe('treeScale', () => {
   it('clamps', () => {
+    // #then
     expect(treeScale(0)).toBe(0.6);
     expect(treeScale(1600)).toBe(1);
     expect(treeScale(1e9)).toBe(3);
@@ -33,15 +34,18 @@ describe('buildTree', () => {
   });
 
   it('changes with the seed', () => {
+    // #then
     expect(Array.from(buildTree(tree, glyphFiles, 'other').glyphPositions)).not.toEqual(Array.from(built.glyphPositions));
   });
 
   it('draws one segment per node, starting at the base', () => {
+    // #then
     expect(built.segments.length).toBe(countNodes(tree) * 6);
     expect(Array.from(built.segments.slice(0, 3))).toEqual([0, 0, 0]);
   });
 
   it('places a twig for every file', () => {
+    // #then
     expect([...built.twigs.keys()].sort()).toEqual([0, 1, 2, 3, 4]);
   });
 
@@ -74,6 +78,7 @@ describe('buildTree', () => {
   });
 
   it('grows upward', () => {
+    // #then
     expect(built.height).toBeGreaterThan(built.trunkTop[1]);
     expect(built.trunkTop).toEqual([0, 3 * built.scale, 0]);
   });

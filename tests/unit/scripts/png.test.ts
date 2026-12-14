@@ -14,6 +14,7 @@ describe('pngSize', () => {
   });
 
   it('rejects files that are not PNGs', () => {
+    // #then
     expect(() => pngSize(new Uint8Array(24))).toThrow('not a PNG');
   });
 });

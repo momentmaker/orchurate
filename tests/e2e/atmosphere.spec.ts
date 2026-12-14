@@ -16,8 +16,13 @@ test('the sky reports its phase and renders without errors', async ({ page }) =>
 });
 
 test('the sky is drawn with reduced motion too', async ({ page }) => {
+  // #given
   await page.emulateMedia({ reducedMotion: 'reduce' });
+
+  // #when
   await page.goto('/');
+
+  // #then
   await expect(page.locator('body')).toHaveAttribute('data-orchard', 'frozen', { timeout: 30_000 });
   await expect(page.locator('body')).toHaveAttribute('data-sky', /^(dawn|day|dusk|night)$/);
 });

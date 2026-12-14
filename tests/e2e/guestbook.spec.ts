@@ -4,8 +4,13 @@ import { GUESTBOOK, guestbookEnabled } from '../../src/config/guestbook';
 const enabled = guestbookEnabled(GUESTBOOK);
 
 test('with the guestbook switched off, nothing asks visitors to plant', async ({ page }) => {
+  // #given
   test.skip(enabled, 'the guestbook is configured');
+
+  // #when
   await page.goto('/');
+
+  // #then
   await expect(page.locator('[data-plant]')).toHaveCount(0);
   await expect(page.locator('#guestbook-panel')).toHaveCount(0);
 });
@@ -32,9 +37,14 @@ test.describe('when the guestbook is configured', () => {
   });
 
   test('the GitHub link remains when giscus is blocked', async ({ page }) => {
+    // #given
     await page.route('**/giscus.app/**', (route) => route.abort());
     await page.goto('/');
+
+    // #when
     await page.locator('#dock [data-plant]').click();
+
+    // #then
     await expect(page.locator('#guestbook-panel a[href*="/discussions/"]')).toBeVisible();
   });
 });

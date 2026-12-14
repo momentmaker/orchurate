@@ -15,6 +15,7 @@ function project(id: string, first: { t: number; m: string } | null, glyphs = 10
 
 describe('firstVisibleChar', () => {
   it('skips whitespace and keeps whole code points', () => {
+    // #then
     expect(firstVisibleChar('  init')).toBe('i');
     expect(firstVisibleChar('🌱 first')).toBe('🌱');
     expect(firstVisibleChar('   ')).toBeNull();
@@ -36,11 +37,15 @@ describe('findAnomaly', () => {
   });
 
   it('is deterministic', () => {
+    // #when
     const projects = [project('early', { t: 100, m: 'x' })];
+
+    // #then
     expect(findAnomaly(projects)).toEqual(findAnomaly(projects));
   });
 
   it('keeps characters the font cannot draw', () => {
+    // #then
     expect(findAnomaly([project('p', { t: 1, m: '你好' })])!.char).toBe('你');
   });
 
@@ -53,6 +58,7 @@ describe('findAnomaly', () => {
   });
 
   it('breaks ties by list order', () => {
+    // #then
     expect(findAnomaly([project('a', { t: 5, m: 'a' }), project('b', { t: 5, m: 'b' })])!.projectId).toBe('a');
   });
 });

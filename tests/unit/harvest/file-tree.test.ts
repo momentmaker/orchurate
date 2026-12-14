@@ -35,6 +35,7 @@ describe('buildFileTree', () => {
   });
 
   it('sorts children by name', () => {
+    // #then
     expect(tree.children!.map((c) => c.name)).toEqual(['a', 'README.md', 'src'].sort((x, y) => x.localeCompare(y)));
   });
 });
@@ -43,6 +44,7 @@ describe('foldTree', () => {
   const folded = foldTree(buildFileTree('demo', files), 4);
 
   it('limits depth to 4', () => {
+    // #then
     expect(maxDepth(folded)).toBe(4);
   });
 
@@ -58,6 +60,7 @@ describe('foldTree', () => {
   });
 
   it('keeps total lines', () => {
+    // #then
     expect(folded.lines).toBe(170);
   });
 
@@ -70,6 +73,7 @@ describe('foldTree', () => {
   });
 
   it('counts nodes', () => {
+    // #then
     expect(countNodes(buildFileTree('s', [{ path: 'x.ts', lines: 1 }, { path: 'y/z.ts', lines: 1 }]))).toBe(4);
   });
 });

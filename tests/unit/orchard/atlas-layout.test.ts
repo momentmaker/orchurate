@@ -25,6 +25,7 @@ describe('atlas layout', () => {
   });
 
   it('rejects multi-character strings', () => {
+    // #then
     expect(isRenderable('ab')).toBe(false);
     expect(isRenderable('é')).toBe(false);
   });

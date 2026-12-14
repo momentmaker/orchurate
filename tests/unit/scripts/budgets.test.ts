@@ -3,6 +3,7 @@ import { checkBudgets, DETAIL_BUDGET, JS_BUDGET, OG_BUDGET, OVERVIEW_BUDGET } fr
 
 describe('checkBudgets', () => {
   it('passes files within budget', () => {
+    // #then
     expect(
       checkBudgets([
         { path: 'dist/_astro/a.js', gzBytes: JS_BUDGET / 2, bytes: 0 },

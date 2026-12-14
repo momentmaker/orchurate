@@ -3,6 +3,7 @@ import { giscusAttributes } from '../../../src/ui/guestbook';
 
 describe('giscusAttributes', () => {
   it('pins giscus to the one guestbook thread with our theme', () => {
+    // #then
     expect(
       giscusAttributes({ repo: 'momentmaker/orchurate', repoId: 'R_1', category: 'Seeds', categoryId: 'C_1', discussionNumber: 42 }, 'https://orchurate.com'),
     ).toEqual({

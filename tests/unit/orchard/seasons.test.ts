@@ -25,6 +25,7 @@ describe('skyFor', () => {
 
 describe('mixColor', () => {
   it('interpolates channels', () => {
+    // #then
     expect(mixColor(0x000000, 0xffffff, 0)).toBe(0x000000);
     expect(mixColor(0x000000, 0xffffff, 1)).toBe(0xffffff);
     expect(mixColor(0x000000, 0x0000ff, 0.5)).toBe(0x000080);

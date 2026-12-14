@@ -9,16 +9,19 @@ function run(controller: QualityController, fps: number, ms: number, start = 0):
 
 describe('budgets', () => {
   it('uses 60k on desktop and 20k on phones', () => {
+    // #then
     expect(glyphBudget(false)).toBe(60000);
     expect(glyphBudget(true)).toBe(20000);
   });
 
   it('targets 50 fps on desktop and 30 on phones', () => {
+    // #then
     expect(targetFpsFor(false)).toBe(50);
     expect(targetFpsFor(true)).toBe(30);
   });
 
   it('scales density to fit the budget', () => {
+    // #then
     expect(densityForBudget(30000, 60000)).toBe(1);
     expect(densityForBudget(120000, 60000)).toBe(0.5);
     expect(densityForBudget(0, 60000)).toBe(1);
