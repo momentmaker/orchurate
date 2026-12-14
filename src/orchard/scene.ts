@@ -148,6 +148,7 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
   let listLit: number | null = null;
   let renderQueued = false;
   let lastStation: number | null = null;
+  let pending: number | null = null;
   let lastDetail: StationDetail = { station: 0, kind: 'opening', id: null };
   let visibleKey = '';
   let frameCount = 0;
@@ -170,6 +171,7 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
   const gotoStation = (station: number, instant = false): void => {
     const s = Math.min(walk.stationCount - 1, Math.max(0, Math.round(station)));
     if (instant) snapNext = true;
+    pending = s;
     window.scrollTo({
       top: scrollForIndex(s, walk.stationCount, trackTop(), track.offsetHeight, window.innerHeight),
       behavior: reducedMotion || instant ? 'auto' : 'smooth',
@@ -267,6 +269,7 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
       const edge = center.clone().add(new THREE.Vector3(Math.max(v.built.radius, 0.8), 0, 0));
       const depth = center.distanceTo(camera.position);
       center.project(camera);
+      if (center.z > 1) return { id: v.id, x: 0, y: 0, r: 0, depth };
       edge.project(camera);
       const x = ((center.x + 1) / 2) * w;
       const y = ((1 - center.y) / 2) * h;
@@ -286,6 +289,7 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
 
   const reportStation = (): void => {
     const station = nearestStation(cam.t, walk);
+    if (station === pending) pending = null;
     if (station === lastStation) return;
     const first = lastStation === null;
     lastStation = station;
@@ -420,7 +424,7 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
     if (document.querySelector('dialog[open]')) return;
     const rect = track.getBoundingClientRect();
     if (rect.bottom <= 0 || rect.top >= window.innerHeight) return;
-    const current = nearestStation(cam.t, walk);
+    const current = pending ?? nearestStation(cam.t, walk);
     const next =
       e.key === 'ArrowRight' || e.key === 'ArrowDown' ? current + 1
         : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? current - 1

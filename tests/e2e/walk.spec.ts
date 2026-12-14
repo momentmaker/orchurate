@@ -30,6 +30,18 @@ test('arrow keys step between stations and Home and End jump to the ends', async
   await expect(page.locator('body')).toHaveAttribute('data-walk', 'opening', { timeout: 10_000 });
 });
 
+test('two quick arrow presses advance two stations', async ({ page }) => {
+  // #given
+  await waitForOrchard(page);
+
+  // #when
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+
+  // #then
+  await expect(page.locator('body')).toHaveAttribute('data-station', '2', { timeout: 10_000 });
+});
+
 test('a station event announces the nearest tree', async ({ page }) => {
   // #given
   await waitForOrchard(page);
@@ -51,8 +63,11 @@ test.describe('on a phone', () => {
     // #given
     await waitForOrchard(page);
     const callsAt = async (station: number): Promise<number> => {
-      await page.evaluate((s) => window.dispatchEvent(new CustomEvent('orchard:goto', { detail: { station: s, instant: true } })), station);
-      await page.waitForTimeout(1500);
+      await page.evaluate((s) => {
+        document.body.removeAttribute('data-draw-calls');
+        window.dispatchEvent(new CustomEvent('orchard:goto', { detail: { station: s, instant: true } }));
+      }, station);
+      await expect(page.locator('body')).toHaveAttribute('data-draw-calls', /^\d+$/, { timeout: 10_000 });
       return Number(await page.locator('body').getAttribute('data-draw-calls'));
     };
 
@@ -61,7 +76,9 @@ test.describe('on a phone', () => {
     const atClearing = await callsAt(99);
 
     // #then
+    expect(atTree).toBeGreaterThan(0);
     expect(atTree).toBeLessThanOrEqual(40);
+    expect(atClearing).toBeGreaterThan(0);
     expect(atClearing).toBeLessThanOrEqual(40);
   });
 });
