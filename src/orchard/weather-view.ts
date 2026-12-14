@@ -37,12 +37,15 @@ export function createWeatherView(scene: THREE.Scene, ctx: ViewContext, isPhone:
   scene.add(points);
 
   let kind: WeatherKind = 'snow';
+  let applied = false;
   let count = 0;
   let fraction = 1;
   const applyRange = (): void => geometry.setDrawRange(0, Math.floor(count * fraction));
 
   return {
     apply(next: WeatherKind): void {
+      if (applied && next === kind) return;
+      applied = true;
       kind = next;
       const style = WEATHER_STYLES[kind];
       count = weatherCount(kind, isPhone, reducedMotion);
@@ -51,7 +54,7 @@ export function createWeatherView(scene: THREE.Scene, ctx: ViewContext, isPhone:
       material.uniforms.uSize.value = style.size;
       for (let i = 0; i < MAX; i++) {
         glyph[i] = ctx.atlas.indexOf(style.glyphs[i % style.glyphs.length]);
-        if (style.low) positions[i * 3 + 1] = 0.3 + rng() * FIREFLY_TOP;
+        positions[i * 3 + 1] = style.low ? 0.3 + rng() * FIREFLY_TOP : rng() * WEATHER_HEIGHT;
         alpha[i] = 1;
       }
       geometry.attributes.aGlyph.needsUpdate = true;

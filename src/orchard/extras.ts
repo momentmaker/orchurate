@@ -42,6 +42,7 @@ function attachAtmosphere(handle: OrchardHandle, now: () => Date): void {
   let density = 1;
   handle.onBeforeRender((camera) => {
     view.follow(camera.position.x, camera.position.z);
+    if (handle.reducedMotion) weather.update(0, 0, camera.position.x, camera.position.z);
     if (handle.density() !== density) {
       density = handle.density();
       view.setDensity(density);
