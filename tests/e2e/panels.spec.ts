@@ -10,7 +10,7 @@ const overview = JSON.parse(readFileSync('public/data/overview.json', 'utf8')) a
 const walk = walkFrom(walkOrder(overview.projects), overview.projects.length);
 const stationOf = (id: string): number => walk.stationOf[overview.projects.findIndex((p) => p.entry.id === id)];
 
-test('a project page opens that panel; Esc closes it', async ({ page }) => {
+test('a project page opens that panel', async ({ page }) => {
   // #when
   await page.goto('/p/kept/');
 
@@ -18,7 +18,18 @@ test('a project page opens that panel; Esc closes it', async ({ page }) => {
   const panel = page.locator('#panel-kept');
   await expect(panel).toBeVisible();
   await expect(panel.locator('a.visit')).toHaveAttribute('href', projects.find((p) => p.id === 'kept')!.url!);
+});
+
+test('Esc closes the panel of a project page', async ({ page }) => {
+  // #given
+  await page.goto('/p/kept/');
+  const panel = page.locator('#panel-kept');
+  await expect(panel).toBeVisible();
+
+  // #when
   await page.keyboard.press('Escape');
+
+  // #then
   await expect(panel).toBeHidden();
 });
 

@@ -14,7 +14,7 @@ test('the walk starts at the opening', async ({ page }) => {
   await expect(page.locator('body')).toHaveAttribute('data-station', '0');
 });
 
-test('arrow keys step between stations and Home and End jump to the ends', async ({ page }) => {
+test('the right arrow steps to the first tree', async ({ page }) => {
   // #given
   await waitForOrchard(page);
 
@@ -24,9 +24,29 @@ test('arrow keys step between stations and Home and End jump to the ends', async
   // #then
   await expect(page.locator('body')).toHaveAttribute('data-station', '1');
   await expect(page.locator('body')).toHaveAttribute('data-walk', 'tree');
+});
+
+test('End jumps to the clearing', async ({ page }) => {
+  // #given
+  await waitForOrchard(page);
+
+  // #when
+  await page.keyboard.press('End');
+
+  // #then
+  await expect(page.locator('body')).toHaveAttribute('data-walk', 'clearing', { timeout: 10_000 });
+});
+
+test('Home jumps back to the opening', async ({ page }) => {
+  // #given
+  await waitForOrchard(page);
   await page.keyboard.press('End');
   await expect(page.locator('body')).toHaveAttribute('data-walk', 'clearing', { timeout: 10_000 });
+
+  // #when
   await page.keyboard.press('Home');
+
+  // #then
   await expect(page.locator('body')).toHaveAttribute('data-walk', 'opening', { timeout: 10_000 });
 });
 

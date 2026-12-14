@@ -30,7 +30,7 @@ test('walking writes the current tree into the URL without adding history', asyn
   expect(await page.evaluate(() => history.length)).toBe(before);
 });
 
-test('the opening and the clearing write / and /#clearing', async ({ page }) => {
+test('the clearing writes /#clearing', async ({ page }) => {
   // #given
   await page.goto('/');
   await running(page);
@@ -40,7 +40,18 @@ test('the opening and the clearing write / and /#clearing', async ({ page }) => 
 
   // #then
   await expect(page).toHaveURL(/\/#clearing$/, { timeout: 10_000 });
+});
+
+test('the opening writes /', async ({ page }) => {
+  // #given
+  await page.goto('/#clearing');
+  await running(page);
+  await expect(page).toHaveURL(/\/#clearing$/, { timeout: 10_000 });
+
+  // #when
   await page.keyboard.press('Home');
+
+  // #then
   await expect(page).toHaveURL(/\/$/, { timeout: 10_000 });
 });
 

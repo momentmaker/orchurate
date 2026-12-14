@@ -37,11 +37,8 @@ test('hides the golden option until the Anomaly is found', async ({ page }) => {
   await expect(page.locator('[data-capture="golden"]')).toBeHidden();
 });
 
-test('the capture menu closes after a choice and on Escape', async ({ page }) => {
+test('the capture menu closes on Escape', async ({ page }) => {
   // #given
-  await page.goto('/');
-  await expect(page.locator('body')).toHaveAttribute('data-orchard', 'running', { timeout: 30_000 });
-  await page.locator('#capture-button').click();
   await expect(page.locator('#capture-menu')).toBeVisible();
 
   // #when
@@ -49,10 +46,17 @@ test('the capture menu closes after a choice and on Escape', async ({ page }) =>
 
   // #then
   await expect(page.locator('#capture-menu')).toBeHidden();
-  await page.locator('#capture-button').click();
+});
+
+test('the capture menu closes after a choice', async ({ page }) => {
+  // #given
   const download = page.waitForEvent('download');
+
+  // #when
   await page.locator('[data-capture="text"]').click();
   await download;
+
+  // #then
   await expect(page.locator('#capture-menu')).toBeHidden();
   await expect(page.locator('#capture-button')).toHaveAttribute('aria-expanded', 'false');
 });
@@ -94,7 +98,7 @@ test('the capture menu stays open and names the limit when the size is capped', 
   await expect(page.locator('#capture-menu')).toBeVisible();
 });
 
-test('a clean save and Escape both return focus to the capture button', async ({ page }) => {
+test('a clean save returns focus to the capture button', async ({ page }) => {
   // #given
   const download = page.waitForEvent('download');
   await page.locator('[data-capture="text"]').focus();
@@ -105,8 +109,15 @@ test('a clean save and Escape both return focus to the capture button', async ({
 
   // #then
   await expect(page.locator('#capture-button')).toBeFocused();
-  await page.keyboard.press('Enter');
+});
+
+test('Escape returns focus to the capture button', async ({ page }) => {
+  // #given
   await page.locator('[data-capture="screen"]').focus();
+
+  // #when
   await page.keyboard.press('Escape');
+
+  // #then
   await expect(page.locator('#capture-button')).toBeFocused();
 });

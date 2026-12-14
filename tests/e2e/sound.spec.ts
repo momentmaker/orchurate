@@ -46,7 +46,20 @@ test('a returning visitor keeps the choice but waits for a gesture', async ({ pa
   // #then
   await expect(page.locator('#sound-toggle')).toHaveAttribute('aria-pressed', 'true');
   expect(await contexts(page)).toBe(0);
+});
+
+test('a returning visitor gets audio on the first gesture', async ({ page }) => {
+  // #given
+  await open(page);
+  await page.locator('#sound-toggle').click();
+  await page.reload();
+  await expect(page.locator('body')).toHaveAttribute('data-orchard', 'running', { timeout: 30_000 });
+  await expect(page.locator('#sound-toggle')).toHaveAttribute('aria-pressed', 'true');
+
+  // #when
   await page.keyboard.press('Shift');
+
+  // #then
   await expect.poll(() => contexts(page)).toBe(1);
 });
 
