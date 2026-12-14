@@ -62,20 +62,52 @@ test('scrolling back before a key press lands does not skip a station', async ({
   await expect(page.locator('body')).toHaveAttribute('data-station', '1', { timeout: 10_000 });
 });
 
-test('a key press after the pending target expires steps from the real station', async ({ page }) => {
+test('a key press after scrolling away from the pending target ignores that target', async ({ page }) => {
   // #given
   await waitForOrchard(page);
-  await page.keyboard.press('ArrowRight');
-  await page.waitForTimeout(100);
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('orchard:goto', { detail: { station: 1, instant: true } })));
+  await expect(page.locator('body')).toHaveAttribute('data-station', '1');
 
   // #when
-  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
-  await page.waitForTimeout(1200);
+  await page.evaluate(async () => {
+    window.dispatchEvent(new CustomEvent('orchard:goto', { detail: { station: 2 } }));
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  });
+  await page.keyboard.press('ArrowRight');
+
+  // #then
+  await expect(page.locator('body')).toHaveAttribute('data-station', '2', { timeout: 10_000 });
+  await page.waitForTimeout(1500);
+  await expect(page.locator('body')).toHaveAttribute('data-station', '2');
+});
+
+test('a key press after the scroll stalls short of the pending target steps from the held station', async ({ page }) => {
+  // #given
+  await waitForOrchard(page);
+  const goto = (station: number): Promise<void> =>
+    page.evaluate((s) => {
+      window.dispatchEvent(new CustomEvent('orchard:goto', { detail: { station: s, instant: true } }));
+    }, station);
+  await goto(1);
+  await expect(page.locator('body')).toHaveAttribute('data-station', '1');
+  const stationOneY = await page.evaluate(() => window.scrollY);
+  await goto(0);
+  await expect(page.locator('body')).toHaveAttribute('data-station', '0');
+
+  // #when
+  await page.evaluate((y) => {
+    window.dispatchEvent(new CustomEvent('orchard:goto', { detail: { station: 1 } }));
+    window.scrollTo({ top: Math.round(y * 0.45), behavior: 'instant' });
+  }, stationOneY);
+  await page.waitForTimeout(1500);
   await expect(page.locator('body')).toHaveAttribute('data-station', '0');
   await page.keyboard.press('ArrowRight');
 
   // #then
   await expect(page.locator('body')).toHaveAttribute('data-station', '1', { timeout: 10_000 });
+  await page.waitForTimeout(1500);
+  await expect(page.locator('body')).toHaveAttribute('data-station', '1');
 });
 
 test('a station event announces the nearest tree', async ({ page }) => {
