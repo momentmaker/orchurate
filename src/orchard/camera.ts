@@ -117,15 +117,16 @@ function blendPolar(a: V3, b: V3, f: number): V3 {
 const lerp3 = (a: V3, b: V3, f: number): V3 => [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f];
 
 export function stationPose(t: number, stations: Station[], opts: { aspect: number; reducedMotion: boolean }): Pose {
+  const aspect = Number.isFinite(opts.aspect) && opts.aspect > 0 ? opts.aspect : 1;
   const last = stations.length - 1;
   const clamped = clamp(t, 0, last);
   if (opts.reducedMotion || last === 0) {
     const k = Math.round(clamped);
-    return poseAt(stations[k], k, k, opts.aspect, true);
+    return poseAt(stations[k], k, k, aspect, true);
   }
   const k = Math.min(Math.floor(clamped), last - 1);
-  const a = poseAt(stations[k], clamped, k, opts.aspect, false);
-  const b = poseAt(stations[k + 1], clamped, k + 1, opts.aspect, false);
+  const a = poseAt(stations[k], clamped, k, aspect, false);
+  const b = poseAt(stations[k + 1], clamped, k + 1, aspect, false);
   const f = smooth(0.2, 0.8, clamped - k);
   if (f === 0) return a;
   if (f === 1) return b;
@@ -142,11 +143,13 @@ export function directionOf(from: V3, to: V3): V3 {
 }
 
 export function limitTurn(current: V3, target: V3, maxAngle: number): V3 {
-  const a = normalize(current);
   const b = normalize(target);
+  if (!current.every(Number.isFinite)) return b;
+  const a = normalize(current);
   const cos = clamp(a[0] * b[0] + a[1] * b[1] + a[2] * b[2], -1, 1);
   const angle = Math.acos(cos);
   if (angle <= maxAngle || angle < 1e-6) return b;
+  if (angle > Math.PI - 1e-6) return leanDirection(a, maxAngle, 0);
   const sin = Math.sin(angle);
   const wa = Math.sin(angle - maxAngle) / sin;
   const wb = Math.sin(maxAngle) / sin;

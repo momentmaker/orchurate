@@ -138,6 +138,17 @@ describe('stationPose', () => {
     expect(pose).toEqual(stationPose(2, stations, opts));
   });
 
+  it('stays finite at the clearing before the canvas has a size', () => {
+    // #given
+    const pose = stationPose(stations.length - 1, stations, { aspect: 0, reducedMotion: false });
+
+    // #when
+    const finite = [...pose.position, ...pose.lookAt].every(Number.isFinite);
+
+    // #then
+    expect(finite).toBe(true);
+  });
+
   it('survives an orchard with no trees', () => {
     // #given
     const empty = layoutSpiral([]).stations;
@@ -165,6 +176,22 @@ describe('camera helpers', () => {
     // #then
     expect(angle(turned, [0, 0, -1])).toBeCloseTo(0.2);
     expect(limitTurn([0, 0, -1], [0.05, 0, -1], 0.2)).toEqual([0.05, 0, -1].map((v) => v / Math.hypot(0.05, 1)));
+  });
+
+  it('falls back to the target when the current heading is not a number', () => {
+    // #when
+    const turned = limitTurn([Number.NaN, Number.NaN, Number.NaN], [0, 0, -1], 0.2);
+
+    // #then
+    expect(turned).toEqual([0, 0, -1]);
+  });
+
+  it('turns by the allowed angle when the target is directly behind', () => {
+    // #when
+    const turned = limitTurn([0, 0, -1], [0, 0, 1], 0.2);
+
+    // #then
+    expect(angle(turned, [0, 0, -1])).toBeCloseTo(0.2);
   });
 
   it('leans right for positive yaw and up for positive pitch', () => {
