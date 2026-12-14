@@ -17,10 +17,8 @@ import { clampToSafe, createTags, placeTag, tagInsets } from './tags';
 import { NOT_GROWING } from './growth';
 import { bindWindow } from './window-bindings';
 import { createTreeView, disposeTreeView, setHighlight, type TreeView, type ViewContext } from './tree-view';
-import {
-  followPending, nearestStation, nextTarget, settledStation, stationKind, walkFrom, walkStep, wheelMovesWalk,
-  type PendingTarget, type StationKind, type Walk,
-} from './walk';
+import { nearestStation, settledStation, stationKind, walkFrom, type StationKind, type Walk } from './walk';
+import { followPending, nextTarget, walkStep, wheelMovesWalk, type PendingTarget } from './walk-input';
 
 export type OrchardState = 'running' | 'frozen' | 'unavailable';
 
