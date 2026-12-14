@@ -93,6 +93,33 @@ describe('buildTree', () => {
   });
 });
 
+describe('buildTree with a very large repository', () => {
+  const PER_BRANCH = 150_000;
+  const branch = (name: string, from: number) => ({
+    name,
+    lines: 10,
+    files: Array.from({ length: PER_BRANCH }, (_, i) => from + i),
+  });
+  const huge = { name: 'huge', lines: 20, children: [branch('left', 0), branch('right', PER_BRANCH)] };
+
+  it('collects every file under the trunk without overflowing the stack', () => {
+    // #when
+    const built = buildTree(huge, [0, PER_BRANCH], 'huge');
+
+    // #then
+    expect(built.segmentFiles[0]).toHaveLength(PER_BRANCH * 2);
+    expect(built.twigs.size).toBe(PER_BRANCH * 2);
+  });
+
+  it('keeps each branch to its own files', () => {
+    // #when
+    const built = buildTree(huge, [0], 'huge');
+
+    // #then
+    expect(built.segmentFiles.slice(1).map((files) => files.length)).toEqual([PER_BRANCH, PER_BRANCH]);
+  });
+});
+
 describe('buildSeedling', () => {
   it('builds a small sprout from the name', () => {
     // #when

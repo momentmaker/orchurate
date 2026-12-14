@@ -52,6 +52,25 @@ describe('birth days', () => {
     expect(Array.from(days)).toEqual([2, 2, 3, 3, 1, 1]);
   });
 
+  it.each([['NaN', Number.NaN], ['Infinity', Number.POSITIVE_INFINITY], ['-Infinity', Number.NEGATIVE_INFINITY]])(
+    'treats a %s birth as unknown and dates the branch by its planting',
+    (_name, birth) => {
+      // #when
+      const days = segmentBirthDays([[0]], [birth], DAY);
+
+      // #then
+      expect(Array.from(days)).toEqual([1, 1]);
+    },
+  );
+
+  it('ignores an unknown birth next to a known one', () => {
+    // #when
+    const days = segmentBirthDays([[0, 1]], [Number.NaN, DAY * 4], DAY);
+
+    // #then
+    expect(Array.from(days)).toEqual([4, 4]);
+  });
+
   it('dates a branch holding a very large number of files without overflowing the stack', () => {
     // #given
     const count = 200_000;
