@@ -147,6 +147,33 @@ describe('initUrlFollow', () => {
     expect(h.location.hash).toBe('');
   });
 
+  it.each(['#kept', '#clearing'])('schedules no write when the hash changes to %s, which names a station', (hash) => {
+    // #given
+    const h = createUrlHarness({ url: '/', station: 0, reported: true });
+    h.wait();
+
+    // #when
+    h.editHash(hash);
+    h.wait();
+
+    // #then
+    expect(h.writes).toEqual([]);
+  });
+
+  it('writes nothing when a panel closes on its project page', () => {
+    // #given
+    const h = createUrlHarness({ url: '/p/pancakemaker/#pancakemaker', station: 1, reported: true });
+    h.wait();
+    h.setDialogOpen(true);
+
+    // #when
+    h.setDialogOpen(false);
+    h.wait();
+
+    // #then
+    expect(h.writes).toEqual([]);
+  });
+
   it('waits for an open panel to close before writing', () => {
     // #given
     const h = createUrlHarness({ url: '/', station: 0, reported: true });
