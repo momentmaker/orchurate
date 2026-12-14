@@ -24,12 +24,18 @@ export function initStroll(handle: OrchardHandle, doc: Document = document, win:
   const canvas = handle.renderer.domElement;
   let on = false;
   let timer: number | null = null;
+  let watchdog: number | null = null;
   let lock: WakeLockLike | null = null;
   let awaiting: number | null = null;
 
+  const clearWatchdog = (): void => {
+    if (watchdog !== null) win.clearTimeout(watchdog);
+    watchdog = null;
+  };
   const clear = (): void => {
     if (timer !== null) win.clearTimeout(timer);
     timer = null;
+    clearWatchdog();
   };
   const releaseLock = (): void => {
     lock?.release().catch((err: unknown) => console.warn('orchurate: could not release the wake lock', err));
@@ -67,10 +73,10 @@ export function initStroll(handle: OrchardHandle, doc: Document = document, win:
     }
     awaiting = next.station;
     handle.gotoStation(next.station, next.loop);
-    timer = win.setTimeout(() => arrive(next.station), STROLL_ARRIVAL_GRACE_MS);
+    watchdog = win.setTimeout(() => arrive(next.station), STROLL_ARRIVAL_GRACE_MS);
   };
   const arrive = (station: number): void => {
-    timer = null;
+    clearWatchdog();
     if (!on || awaiting !== station) return;
     awaiting = null;
     schedule(station);

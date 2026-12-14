@@ -273,6 +273,29 @@ describe('initStroll', () => {
     expect(h.gotos).toEqual([1]);
   });
 
+  it('runs one dwell chain after an early arrival, a stop and a quick restart', () => {
+    // #given
+    vi.useFakeTimers();
+    const h = createStrollHarness();
+    h.click();
+    vi.advanceTimersByTime(STROLL_DWELL_MS.opening);
+    vi.advanceTimersByTime(100);
+    h.arriveAt(1);
+    vi.advanceTimersByTime(100);
+    h.click();
+    h.click();
+    vi.advanceTimersByTime(STROLL_ARRIVAL_GRACE_MS);
+    h.click();
+    h.click();
+    const before = h.gotos.length;
+
+    // #when
+    vi.advanceTimersByTime(STROLL_DWELL_MS.tree);
+
+    // #then
+    expect(h.gotos.length - before).toBe(1);
+  });
+
   it('starts the dwell anyway when the arrival never comes', () => {
     // #given
     vi.useFakeTimers();
