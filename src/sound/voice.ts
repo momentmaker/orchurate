@@ -105,7 +105,10 @@ export function voiceMix(t: number, stationOf: number[], stationCount: number, s
   const pan = (i: number): number => Math.round(clamp((screenX[i] ?? 0) * 0.8, -0.8, 0.8) * 1000) / 1000;
   const opening = smooth(t / OPENING_EDGE);
   const clearing = smooth(t - (stationCount - 1.5 - CLEARING_BLEND));
-  const ranked = stationOf.map((station, index) => ({ index, d: Math.abs(station - t) })).sort((a, b) => a.d - b.d);
+  const ranked = stationOf
+    .map((station, index) => ({ index, station, d: Math.abs(station - t) }))
+    .filter(({ station }) => station >= 0)
+    .sort((a, b) => a.d - b.d);
   const cutoff = ranked[MAX_VOICES]?.d ?? Infinity;
   return ranked
     .map(({ index, d }) => {

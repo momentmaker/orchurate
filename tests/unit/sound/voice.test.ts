@@ -199,3 +199,41 @@ describe('voiceMix continuity', () => {
     expect(worst).toBeLessThanOrEqual(0.05);
   });
 });
+
+describe('voiceMix edge cases', () => {
+  const levelOf = (mix: ReturnType<typeof voiceMix>, index: number): number => mix.find((m) => m.index === index)?.level ?? 0;
+
+  it('ignores a project missing from the walk (station -1) near the opening', () => {
+    // #given
+    const stationOf = [-1, 1, 2];
+
+    // #when
+    const mix = voiceMix(0.3, stationOf, 5, [0, 0, 0]);
+
+    // #then
+    expect(levelOf(mix, 0)).toBe(0);
+  });
+
+  it('does not let a missing project shift the neighbor cutoff', () => {
+    // #given
+    const withMissing = voiceMix(2.5, [-1, 1, 2, 3], 6, [0, 0, 0, 0]);
+    const without = voiceMix(2.5, [1, 2, 3], 6, [0, 0, 0]);
+
+    // #then
+    expect(levelOf(withMissing, 2)).toBeCloseTo(levelOf(without, 1), 10);
+    expect(levelOf(withMissing, 3)).toBeCloseTo(levelOf(without, 2), 10);
+  });
+
+  it('sounds only the tree at its own station and lets a neighbor in about 0.25 stations away', () => {
+    // #given
+    const stationOf = [1, 2, 3, 4];
+
+    // #when
+    const atStation = voiceMix(2, stationOf, 6, [0, 0, 0, 0]);
+    const nearby = voiceMix(2.25, stationOf, 6, [0, 0, 0, 0]);
+
+    // #then
+    expect(atStation.map((m) => m.index)).toEqual([1]);
+    expect(levelOf(nearby, 2)).toBeGreaterThan(0);
+  });
+});
