@@ -51,6 +51,19 @@ describe('birth days', () => {
     // #then
     expect(Array.from(days)).toEqual([2, 2, 3, 3, 1, 1]);
   });
+
+  it('dates a branch holding a very large number of files without overflowing the stack', () => {
+    // #given
+    const count = 200_000;
+    const files = Array.from({ length: count }, (_, i) => i);
+    const births = Array.from({ length: count }, () => DAY * 5);
+
+    // #when
+    const days = segmentBirthDays([files], births, DAY);
+
+    // #then
+    expect(Array.from(days)).toEqual([5, 5]);
+  });
 });
 
 describe('growWindow', () => {

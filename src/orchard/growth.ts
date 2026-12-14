@@ -34,8 +34,9 @@ export function glyphBirthDays(glyphFiles: ArrayLike<number>, fileBirth: number[
 export function segmentBirthDays(segmentFiles: number[][], fileBirth: number[], planted: number): Float32Array {
   const days = new Float32Array(segmentFiles.length * 2);
   segmentFiles.forEach((files, s) => {
-    const known = files.filter((f) => f >= 0 && f < fileBirth.length).map((f) => fileBirth[f]);
-    const d = toDays(known.length ? Math.min(...known) : planted);
+    let oldest = Number.POSITIVE_INFINITY;
+    for (const f of files) if (f >= 0 && f < fileBirth.length && fileBirth[f] < oldest) oldest = fileBirth[f];
+    const d = toDays(Number.isFinite(oldest) ? oldest : planted);
     days[s * 2] = d;
     days[s * 2 + 1] = d;
   });

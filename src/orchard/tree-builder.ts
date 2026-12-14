@@ -86,7 +86,8 @@ export function buildTree(tree: TreeNode, glyphFiles: ArrayLike<number>, seedKey
       const azimuth = phase + k * GOLDEN_ANGLE + (rng() - 0.5) * 0.4;
       const sideways = add(mul(u, Math.cos(azimuth)), mul(v, Math.sin(azimuth)));
       const next = norm(add(add(mul(dir, Math.cos(tilt)), mul(sideways, Math.sin(tilt))), [0, 0.35, 0]));
-      below.push(...grow(kid, end, next, Math.max(length * (0.5 + 0.4 * Math.sqrt(share)), 0.25 * scale)));
+      const kidFiles = grow(kid, end, next, Math.max(length * (0.5 + 0.4 * Math.sqrt(share)), 0.25 * scale));
+      for (const f of kidFiles) below.push(f);
     });
     segmentFiles[slot] = below;
     return below;
