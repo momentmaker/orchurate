@@ -1,0 +1,64 @@
+# Hand-curated. Order = order of trees on the path and in the list.
+# repo omitted = seedling. url omitted (seedlings only) = "Coming soon".
+projects:
+  - id: kept
+    name: kept
+    repo: momentmaker/kept
+    url: https://ypuf.com/          # switch to https://kept.orchurate.com when it is live
+    tagline: A calm new tab that tidies itself.
+    kind: extension
+    zone: grove
+
+  - id: ehlo
+    name: ehlo
+    tagline: A new Chrome extension, germinating.   # add repo + https://ehlo.orchurate.com when live
+    kind: extension
+    zone: grove
+
+  - id: pancakemaker
+    name: pancakemaker
+    repo: momentmaker/pancakemaker
+    url: https://pancakemaker.com
+    tagline: An offline-first expense tracker; your data stays on your device.
+    kind: app
+    zone: grove
+
+  - id: open-points
+    name: open-points
+    repo: momentmaker/open-points
+    url: https://op.iexj.com/
+    tagline: An open, sourced dataset of US travel cards, points programs and award charts.
+    kind: dataset
+    zone: grove
+
+  - id: meditate-cli
+    name: meditate-cli
+    repo: walktalkmeditate/meditate-cli
+    url: https://cli.pilgrimapp.org/
+    tagline: "A terminal breathing companion: paced breathing, soundscapes and voice guides."
+    kind: cli
+    zone: grove
+
+  - id: talk-cli
+    name: talk-cli
+    repo: walktalkmeditate/talk-cli
+    url: https://talk.pilgrimapp.org/
+    tagline: Speak a reflection; on-device transcription settles into a quiet local file.
+    kind: cli
+    zone: grove
+
+  - id: pilgrim-landing
+    name: pilgrim-landing
+    repo: walktalkmeditate/pilgrim-landing
+    url: https://pilgrimapp.org/
+    tagline: "A walk through Pilgrim: seasonal colours, moon phases and ambient soundscapes."
+    kind: site
+    zone: grove
+
+  - id: compound-engineering-plugin
+    name: compound-engineering-plugin
+    repo: EveryInc/compound-engineering-plugin
+    url: https://github.com/EveryInc/compound-engineering-plugin
+    tagline: The Compound Engineering plugin for Claude Code, Codex, Cursor and more.
+    kind: plugin
+    zone: vault
