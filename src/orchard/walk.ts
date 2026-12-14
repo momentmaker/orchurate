@@ -25,6 +25,14 @@ export function nearestStation(t: number, walk: Walk): number {
   return Math.min(walk.stationCount - 1, Math.max(0, Math.round(t)));
 }
 
+export const STATION_HYSTERESIS = 0.08;
+
+export function settledStation(t: number, previous: number | null, walk: Walk): number {
+  const nearest = nearestStation(t, walk);
+  if (previous === null) return nearest;
+  return Math.abs(t - previous) > 0.5 + STATION_HYSTERESIS ? nearest : previous;
+}
+
 export function stationKind(station: number, walk: Walk): StationKind {
   if (station <= 0) return 'opening';
   return station >= walk.stationCount - 1 ? 'clearing' : 'tree';

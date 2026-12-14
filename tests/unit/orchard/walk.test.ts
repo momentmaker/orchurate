@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { hashForStation, nearestStation, projectIndexAt, stationForLocation, stationKind, walkFrom } from '../../../src/orchard/walk';
+import {
+  hashForStation, nearestStation, projectIndexAt, settledStation, STATION_HYSTERESIS, stationForLocation, stationKind, walkFrom,
+} from '../../../src/orchard/walk';
 
 const ids = ['kept', 'ehlo', 'pancakemaker'];
 const walk = walkFrom([2, 0, 1], 3);
@@ -39,6 +41,35 @@ describe('walkFrom', () => {
     expect([0, 1].map((s) => stationKind(s, empty))).toEqual(['opening', 'clearing']);
     expect(nearestStation(0.7, empty)).toBe(1);
     expect(hashForStation(1, empty, [])).toBe('/#clearing');
+  });
+});
+
+describe('settledStation', () => {
+  it('holds the reported station while the camera oscillates around the midpoint', () => {
+    // #given
+    const wobble = [1.45, 1.55, 1.5, 1.42, 1.57, 1.5];
+
+    // #when
+    let station: number | null = 1;
+    const reported = wobble.map((t) => (station = settledStation(t, station, walk)));
+
+    // #then
+    expect(reported).toEqual([1, 1, 1, 1, 1, 1]);
+  });
+
+  it('moves on only once the camera crosses the midpoint by more than the band', () => {
+    // #then
+    expect(STATION_HYSTERESIS).toBe(0.08);
+    expect(settledStation(1.57, 1, walk)).toBe(1);
+    expect(settledStation(1.59, 1, walk)).toBe(2);
+    expect(settledStation(1.43, 2, walk)).toBe(2);
+    expect(settledStation(1.41, 2, walk)).toBe(1);
+  });
+
+  it('reports the nearest station on the first report and after a jump', () => {
+    // #then
+    expect(settledStation(1.5, null, walk)).toBe(2);
+    expect(settledStation(3.9, 1, walk)).toBe(4);
   });
 });
 

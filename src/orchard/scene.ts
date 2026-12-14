@@ -16,7 +16,7 @@ import { isTyping } from '../lib/dom';
 import { clampToSafe, createTags, placeTag, tagInsets } from './tags';
 import { NOT_GROWING } from './growth';
 import { createTreeView, disposeTreeView, setHighlight, type TreeView, type ViewContext } from './tree-view';
-import { nearestStation, stationKind, walkFrom, type StationKind, type Walk } from './walk';
+import { nearestStation, settledStation, stationKind, walkFrom, type StationKind, type Walk } from './walk';
 
 export type OrchardState = 'running' | 'frozen' | 'unavailable';
 
@@ -293,7 +293,7 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
   };
 
   const reportStation = (): void => {
-    const station = nearestStation(cam.t, walk);
+    const station = settledStation(cam.t, lastStation, walk);
     if (station === pending) pending = null;
     if (station === lastStation) return;
     const first = lastStation === null;
