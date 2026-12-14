@@ -15,7 +15,8 @@ import { restartStationFade } from './station-fade';
 import { isTyping } from '../lib/dom';
 import { clampToSafe, createTags, placeTag, tagInsets } from './tags';
 import { NOT_GROWING } from './growth';
-import { bindWindow } from './window-bindings';
+import { createRenderQueue } from './render-queue';
+import { bindWindow, watchViewport } from './window-bindings';
 import { createTreeView, disposeTreeView, setHighlight, type TreeView, type ViewContext } from './tree-view';
 import { nearestStation, settledStation, stationKind, walkFrom, type StationKind, type Walk } from './walk';
 import { followPending, nextTarget, walkStep, wheelMovesWalk, type PendingTarget } from './walk-input';
@@ -151,7 +152,6 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
   let swayAmplitude = 0;
   let hovered: number | null = null;
   let listLit: number | null = null;
-  let renderQueued = false;
   let lastStation: number | null = null;
   let pending: PendingTarget | null = null;
   let lastDetail: StationDetail = { station: 0, kind: 'opening', id: null };
@@ -164,14 +164,8 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
     return res.json();
   });
 
-  const requestRender = (): void => {
-    if (renderQueued) return;
-    renderQueued = true;
-    requestAnimationFrame((now) => {
-      renderQueued = false;
-      frame(now);
-    });
-  };
+  const teardown = new AbortController();
+  const requestRender = createRenderQueue(requestAnimationFrame, cancelAnimationFrame, teardown.signal, frame);
 
   const gotoStation = (station: number, instant = false): void => {
     const s = Math.min(walk.stationCount - 1, Math.max(0, Math.round(station)));
@@ -372,23 +366,22 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
     ctx.uScale.value = renderer.getDrawingBufferSize(new THREE.Vector2()).y * 0.5;
     requestRender();
   };
-  const teardown = new AbortController();
-  const resizeObserver = new ResizeObserver(resize);
-  resizeObserver.observe(canvasHost);
   resize();
 
   let pageVisible = !document.hidden;
   let trackVisible = true;
   const updateLoop = (): void => renderer.setAnimationLoop(pageVisible && trackVisible && !reducedMotion ? frame : null);
-  document.addEventListener('visibilitychange', () => {
-    pageVisible = !document.hidden;
-    updateLoop();
-  }, { signal: teardown.signal });
-  const trackObserver = new IntersectionObserver(([entry]) => {
-    trackVisible = entry.isIntersecting;
-    updateLoop();
+  watchViewport({ doc: document, ResizeObserver, IntersectionObserver }, canvasHost, track, teardown.signal, {
+    resize,
+    pageVisible: (visible) => {
+      pageVisible = visible;
+      updateLoop();
+    },
+    trackVisible: (visible) => {
+      trackVisible = visible;
+      updateLoop();
+    },
   });
-  trackObserver.observe(track);
 
   const markInput = (): void => {
     lastInput = performance.now();
@@ -516,8 +509,6 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
     addClickHandler: (fn) => clickHandlers.push(fn),
     dispose: () => {
       teardown.abort();
-      resizeObserver.disconnect();
-      trackObserver.disconnect();
       renderer.setAnimationLoop(null);
     },
   };

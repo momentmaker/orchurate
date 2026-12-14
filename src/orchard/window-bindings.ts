@@ -24,3 +24,27 @@ export function bindWindow(win: EventTarget, signal: AbortSignal, h: WindowHandl
   win.addEventListener('orchard:focus', detailOf(h.focus), { signal });
   win.addEventListener('orchard:highlight', detailOf(h.highlight), { signal });
 }
+
+export interface ViewportHandlers {
+  resize(): void;
+  pageVisible(visible: boolean): void;
+  trackVisible(visible: boolean): void;
+}
+
+export interface ViewportEnv {
+  doc: EventTarget & { hidden: boolean };
+  ResizeObserver: typeof ResizeObserver;
+  IntersectionObserver: typeof IntersectionObserver;
+}
+
+export function watchViewport(env: ViewportEnv, canvasHost: Element, track: Element, signal: AbortSignal, h: ViewportHandlers): void {
+  const resizer = new env.ResizeObserver(() => h.resize());
+  resizer.observe(canvasHost);
+  const tracker = new env.IntersectionObserver(([entry]) => h.trackVisible(entry.isIntersecting));
+  tracker.observe(track);
+  env.doc.addEventListener('visibilitychange', () => h.pageVisible(!env.doc.hidden), { signal });
+  signal.addEventListener('abort', () => {
+    resizer.disconnect();
+    tracker.disconnect();
+  });
+}

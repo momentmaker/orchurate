@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import { bindWindow, type WindowHandlers } from '../../../src/orchard/window-bindings';
+import {
+  bindWindow, watchViewport, type ViewportEnv, type ViewportHandlers, type WindowHandlers,
+} from '../../../src/orchard/window-bindings';
 
 const EVENTS = ['scroll', 'wheel', 'touchstart', 'pointerdown', 'pointerup', 'keydown', 'orchard:jump', 'orchard:goto', 'orchard:focus', 'orchard:highlight'];
 
@@ -65,5 +67,81 @@ describe('bindWindow', () => {
     // #then
     expect(add.mock.calls.map(([type]) => type).sort()).toEqual([...EVENTS].sort());
     expect(add.mock.calls.every(([, , options]) => options.signal === signal)).toBe(true);
+  });
+});
+
+class FakeObserver {
+  static made: FakeObserver[] = [];
+  observed: unknown[] = [];
+  disconnected = false;
+  constructor(readonly callback: (entries: Array<{ isIntersecting: boolean }>) => void) {
+    FakeObserver.made.push(this);
+  }
+  observe(target: unknown): void {
+    this.observed.push(target);
+  }
+  disconnect(): void {
+    this.disconnected = true;
+  }
+}
+
+function createViewportHarness() {
+  FakeObserver.made = [];
+  const doc = Object.assign(new EventTarget(), { hidden: false });
+  const handlers: ViewportHandlers = { resize: vi.fn(), pageVisible: vi.fn(), trackVisible: vi.fn() };
+  const controller = new AbortController();
+  const canvasHost = {};
+  const track = {};
+  watchViewport(
+    { doc, ResizeObserver: FakeObserver, IntersectionObserver: FakeObserver } as unknown as ViewportEnv,
+    canvasHost as Element,
+    track as Element,
+    controller.signal,
+    handlers,
+  );
+  const [resizer, tracker] = FakeObserver.made;
+  return { doc, handlers, controller, canvasHost, track, resizer, tracker };
+}
+
+describe('watchViewport', () => {
+  it('watches the canvas size, the track and the page visibility', () => {
+    // #given
+    const h = createViewportHarness();
+
+    // #when
+    h.resizer.callback([]);
+    h.tracker.callback([{ isIntersecting: false }]);
+    h.doc.hidden = true;
+    h.doc.dispatchEvent(new Event('visibilitychange'));
+
+    // #then
+    expect(h.resizer.observed).toEqual([h.canvasHost]);
+    expect(h.tracker.observed).toEqual([h.track]);
+    expect(vi.mocked(h.handlers.resize).mock.calls).toHaveLength(1);
+    expect(h.handlers.trackVisible).toHaveBeenCalledWith(false);
+    expect(h.handlers.pageVisible).toHaveBeenCalledWith(false);
+  });
+
+  it('stops listening for visibility once the scene is disposed', () => {
+    // #given
+    const h = createViewportHarness();
+
+    // #when
+    h.controller.abort();
+    h.doc.dispatchEvent(new Event('visibilitychange'));
+
+    // #then
+    expect(h.handlers.pageVisible).not.toHaveBeenCalled();
+  });
+
+  it('disconnects both observers once the scene is disposed', () => {
+    // #given
+    const h = createViewportHarness();
+
+    // #when
+    h.controller.abort();
+
+    // #then
+    expect([h.resizer.disconnected, h.tracker.disconnected]).toEqual([true, true]);
   });
 });
