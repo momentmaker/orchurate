@@ -69,6 +69,8 @@ export function createSeasonView(scene: THREE.Scene, ctx: ViewContext): SeasonVi
     });
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    const glyphBirths = view.points.geometry.attributes.aBirth.array;
+    geometry.setAttribute('aBirth', new THREE.BufferAttribute(Float32Array.from(indices, (gi) => glyphBirths[gi]), 1));
     let layer: THREE.Points;
     if (style.particle === 'blossom') {
       const star = ctx.atlas.indexOf('*');
@@ -78,12 +80,12 @@ export function createSeasonView(scene: THREE.Scene, ctx: ViewContext): SeasonVi
       layer = new THREE.Points(
         geometry,
         createGlyphMaterial({
-          texture: ctx.texture, cols: ctx.atlas.cols, rows: ctx.atlas.rows, far: style.particleColor, near: style.particleColor, uScale: ctx.uScale, uSky: ctx.uSky,
+          texture: ctx.texture, cols: ctx.atlas.cols, rows: ctx.atlas.rows, far: style.particleColor, near: style.particleColor, uScale: ctx.uScale, uSky: ctx.uSky, uGrow: ctx.uGrow,
         }),
       );
     } else {
       geometry.setAttribute('aSize', new THREE.BufferAttribute(new Float32Array(indices.length).fill(0.7), 1));
-      layer = new THREE.Points(geometry, createDiscMaterial({ color: style.particleColor, size: 0.1, uScale: ctx.uScale, uSky: ctx.uSky }));
+      layer = new THREE.Points(geometry, createDiscMaterial({ color: style.particleColor, size: 0.1, uScale: ctx.uScale, uSky: ctx.uSky, uGrow: ctx.uGrow }));
     }
     view.group.add(layer);
     layers.set(view, layer);

@@ -57,12 +57,16 @@ const GLYPH_FRAGMENT = /* glsl */ `
 const DISC_VERTEX = /* glsl */ `
   attribute float aSize;
   attribute float aPhase;
+  attribute float aBirth;
+  uniform float uGrow;
   uniform float uScale;
   uniform float uSize;
   varying float vPhase;
+  varying float vShow;
   void main() {
     vec4 mv = modelViewMatrix * vec4(position, 1.0);
     vPhase = aPhase;
+    vShow = step(aBirth, uGrow);
     gl_PointSize = uSize * aSize * uScale / max(-mv.z, 0.1);
     gl_Position = projectionMatrix * mv;
   }
@@ -75,9 +79,10 @@ const DISC_FRAGMENT = /* glsl */ `
   uniform float uTime;
   uniform float uTwinkle;
   varying float vPhase;
+  varying float vShow;
   void main() {
     float twinkle = 1.0 - uTwinkle * 0.5 * (1.0 + sin(uTime * 1.7 + vPhase));
-    float a = smoothstep(0.5, 0.0, length(gl_PointCoord - 0.5)) * uAlpha * twinkle;
+    float a = smoothstep(0.5, 0.0, length(gl_PointCoord - 0.5)) * uAlpha * twinkle * vShow;
     if (a < 0.02) discard;
     gl_FragColor = vec4(uColor * uSky, a);
     #include <colorspace_fragment>
@@ -117,7 +122,7 @@ export function createGlyphMaterial(o: {
   });
 }
 
-export function createDiscMaterial(o: { color: number; size: number; uScale: SharedUniform; uSky: SharedUniform }): THREE.ShaderMaterial {
+export function createDiscMaterial(o: { color: number; size: number; uScale: SharedUniform; uSky: SharedUniform; uGrow?: SharedUniform }): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     uniforms: {
       uColor: { value: new THREE.Color(o.color) },
@@ -127,6 +132,7 @@ export function createDiscMaterial(o: { color: number; size: number; uScale: Sha
       uAlpha: { value: 1 },
       uTime: { value: 0 },
       uTwinkle: { value: 0 },
+      uGrow: o.uGrow ?? { value: NOT_GROWING },
     },
     vertexShader: DISC_VERTEX,
     fragmentShader: DISC_FRAGMENT,

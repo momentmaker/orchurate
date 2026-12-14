@@ -21,6 +21,7 @@ function fileCount(filesLength: number, glyphFiles: number[]): number {
 
 export function createGrowController(handle: OrchardHandle, now: () => Date, status: HTMLElement | null): GrowController {
   let active = false;
+  let run = 0;
   let frame: number | null = null;
   let timer: number | null = null;
   let hidden: THREE.Object3D[] = [];
@@ -46,8 +47,9 @@ export function createGrowController(handle: OrchardHandle, now: () => Date, sta
 
   const prepare = (): ReturnType<typeof growWindow> => {
     const window_ = growWindow(handle.overview.projects, now());
-    handle.views.forEach((view) => {
-      const project = handle.overview.projects.find((p) => p.entry.id === view.id)!;
+    handle.views.forEach((view, index) => {
+      const project = handle.overview.projects[index];
+      if (!project) return;
       const planted = plantedAt(project, window_);
       const births = fileBirths(fileCount(view.files.length, view.glyphFiles), planted, view.births, view.commits);
       setBirths(view, glyphBirthDays(view.glyphFiles, births, planted), segmentBirthDays(view.built.segmentFiles, births, planted));
@@ -78,17 +80,21 @@ export function createGrowController(handle: OrchardHandle, now: () => Date, sta
     async start(): Promise<void> {
       if (active) return;
       active = true;
+      const mine = ++run;
+      const current = (): boolean => active && mine === run;
       body.setAttribute('data-growing', '');
       handle.gotoStation(handle.walk.stationCount - 1, true);
       say('Gathering the trees…');
-      await handle.loadAllDetails((loaded, total) => say(`Gathering the trees ${loaded} / ${total}…`));
-      if (!active) return;
+      await handle.loadAllDetails((loaded, total) => {
+        if (current()) say(`Gathering the trees ${loaded} / ${total}…`);
+      });
+      if (!current()) return;
       const window_ = prepare();
       const sprouted = new Set<number>();
       if (handle.reducedMotion) {
         const stills = growStills(window_);
         const show = (k: number): void => {
-          if (!active) return;
+          if (!current()) return;
           if (k >= stills.length) {
             finish();
             return;
@@ -105,7 +111,7 @@ export function createGrowController(handle: OrchardHandle, now: () => Date, sta
       }
       const began = performance.now();
       const tick = (t: number): void => {
-        if (!active) return;
+        if (!current()) return;
         const elapsed = (t - began) / 1000;
         const clock = growClock(elapsed, window_);
         handle.ctx.uGrow.value = toDays(clock);
