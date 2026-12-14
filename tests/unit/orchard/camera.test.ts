@@ -234,6 +234,16 @@ describe('camera helpers', () => {
     expect(angle(turned, [0, 0, -1])).toBeCloseTo(0.2);
   });
 
+  it('turns right and stays level when a level heading reverses', () => {
+    // #when
+    const turned = limitTurn([0, 0, -1], [0, 0, 1], 0.2);
+
+    // #then
+    expect(turned[0]).toBeCloseTo(Math.sin(0.2), 10);
+    expect(turned[1]).toBeCloseTo(0, 10);
+    expect(turned[2]).toBeCloseTo(-Math.cos(0.2), 10);
+  });
+
   it.each([89.9, 89.43, 60, -60, -89.9])('turns by the full cap when the target is directly behind a heading at %s° elevation', (deg) => {
     // #given
     const e = (deg * Math.PI) / 180;
