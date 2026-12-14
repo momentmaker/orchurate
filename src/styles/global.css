@@ -121,3 +121,5 @@ body:not([data-orchard='running']):not([data-orchard='frozen']) .orchard-corner 
 .guestbook-list .golden, .guestbook-list .golden .author { color: #fff1a8; }
 .giscus-host { min-height: 12rem; }
 .seed-tag { max-width: 22rem; white-space: normal; overflow-wrap: anywhere; pointer-events: none; }
+.canvas-host canvas.station-fade { animation: station-dip 0.45s ease-out; }
+@keyframes station-dip { from { opacity: 0.15; } to { opacity: 1; } }

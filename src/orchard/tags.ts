@@ -21,3 +21,23 @@ export function placeTag(el: HTMLElement, x: number, y: number, visible: boolean
   el.hidden = !visible;
   if (visible) el.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px) translate(-50%, -100%)`;
 }
+
+export interface SafeInsets {
+  top: number;
+  right: number;
+  bottom: number;
+  left: number;
+}
+
+const PHONE_WIDTH = 720;
+
+export function tagInsets(width: number): SafeInsets {
+  return width <= PHONE_WIDTH ? { top: 56, right: 70, bottom: 200, left: 70 } : { top: 64, right: 90, bottom: 80, left: 90 };
+}
+
+export function clampToSafe(x: number, y: number, w: number, h: number, insets: SafeInsets): { x: number; y: number } {
+  return {
+    x: Math.min(w - insets.right, Math.max(insets.left, x)),
+    y: Math.min(h - insets.bottom, Math.max(insets.top, y)),
+  };
+}

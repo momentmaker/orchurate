@@ -1,10 +1,9 @@
 import type { Overview } from '../lib/types';
-
-export const HOME_DISTANCE_SCALE = 2.2;
+import { walkOrder } from './spiral';
+import { walkFrom } from './walk';
 
 export interface CaptureFraming {
-  index: number;
-  distanceScale: number;
+  station: number;
   needsDetail: boolean;
   projectIndex: number | null;
 }
@@ -16,11 +15,10 @@ export function captureTime(now: Date): Date {
 }
 
 export function captureFraming(id: string, overview: Overview): CaptureFraming {
+  const walk = walkFrom(walkOrder(overview.projects), overview.projects.length);
   const i = overview.projects.findIndex((p) => p.entry.id === id);
-  if (i < 0) {
-    return { index: Math.max(0, (overview.projects.length - 1) / 2), distanceScale: HOME_DISTANCE_SCALE, needsDetail: false, projectIndex: null };
-  }
-  return { index: i, distanceScale: 1, needsDetail: overview.projects[i].hasDetail, projectIndex: i };
+  if (i < 0) return { station: walk.stationCount - 1, needsDetail: false, projectIndex: null };
+  return { station: walk.stationOf[i], needsDetail: overview.projects[i].hasDetail, projectIndex: i };
 }
 
 function required(doc: Document, id: string): HTMLElement {
@@ -55,16 +53,15 @@ export async function startCapture(doc: Document = document, win: Window = windo
     tagHost: required(doc, 'tags'),
     overview,
     reducedMotion: true,
-    fixedTarget: framing.index,
-    distanceScale: framing.distanceScale,
+    fixedTarget: framing.station,
     onState: (state) => {
       body.dataset.orchard = state;
     },
     onDetailLoaded: (index) => {
-      if (index === framing.index) markReady();
+      if (index === framing.projectIndex) markReady();
     },
     onDetailFailed: (index, err) => {
-      if (index === framing.index) body.dataset.captureError = String(err);
+      if (index === framing.projectIndex) body.dataset.captureError = String(err);
     },
   });
   attachLife(handle, { now: () => at });

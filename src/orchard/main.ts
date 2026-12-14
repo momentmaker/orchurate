@@ -1,3 +1,4 @@
+import type { OrchardState } from './scene';
 import type { Overview } from '../lib/types';
 
 export function hasWebGL(): boolean {
@@ -9,14 +10,14 @@ export function hasWebGL(): boolean {
   }
 }
 
-export async function startOrchard(): Promise<void> {
+export async function startOrchard(): Promise<OrchardState> {
   const body = document.body;
   const canvasHost = document.getElementById('canvas-host');
   const track = document.getElementById('orchard-track');
   const tagHost = document.getElementById('tags');
   if (!canvasHost || !track || !tagHost || !hasWebGL()) {
     body.dataset.orchard = 'unavailable';
-    return;
+    return 'unavailable';
   }
   try {
     const res = await fetch('/data/overview.json');
@@ -24,14 +25,16 @@ export async function startOrchard(): Promise<void> {
     const overview = (await res.json()) as Overview;
     const { createOrchard } = await import('./scene');
     const { attachLife } = await import('./life');
+    let state: OrchardState = 'running';
     const handle = await createOrchard({
       canvasHost,
       track,
       tagHost,
       overview,
       reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
-      onState: (state) => {
-        body.dataset.orchard = state;
+      onState: (s) => {
+        state = s;
+        body.dataset.orchard = s;
       },
     });
     const openPanel = document.querySelector('dialog.panel[open]');
@@ -40,8 +43,10 @@ export async function startOrchard(): Promise<void> {
     attachLife(handle);
     const { attachExtras } = await import('./extras');
     attachExtras(handle, { now: () => new Date() });
+    return state;
   } catch (err) {
     console.error('orchard failed to start; showing the plain list', err);
     body.dataset.orchard = 'unavailable';
+    return 'unavailable';
   }
 }

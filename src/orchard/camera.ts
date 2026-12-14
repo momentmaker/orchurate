@@ -166,27 +166,3 @@ export function leanDirection(dir: V3, yaw: number, pitch: number): V3 {
 export function pointerLean(nx: number, ny: number): { yaw: number; pitch: number } {
   return { yaw: clamp(nx, -1, 1) * LEAN_YAW_DEG * RAD, pitch: -clamp(ny, -1, 1) * LEAN_PITCH_DEG * RAD };
 }
-
-export function pointOnPath(t: number, positions: { x: number; z: number }[]): { x: number; z: number } {
-  const clamped = clampTarget(t, positions.length);
-  const i = Math.floor(clamped);
-  const j = Math.min(i + 1, positions.length - 1);
-  const f = clamped - i;
-  return {
-    x: positions[i].x + (positions[j].x - positions[i].x) * f,
-    z: positions[i].z + (positions[j].z - positions[i].z) * f,
-  };
-}
-
-export function cameraPose(
-  t: number,
-  positions: { x: number; z: number }[],
-  sway: number,
-  distanceScale = 1,
-): { position: V3; lookAt: V3 } {
-  const p = pointOnPath(t, positions);
-  return {
-    position: [p.x + Math.sin(sway) * 1.5, CAMERA_HEIGHT + (distanceScale - 1) * 2, p.z + CAMERA_DISTANCE * distanceScale],
-    lookAt: [p.x, LOOK_HEIGHT, p.z],
-  };
-}

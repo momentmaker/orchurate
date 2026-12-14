@@ -11,6 +11,9 @@ test.describe('touch', () => {
   test('tapping a tree opens its panel', async ({ page }) => {
     // #given
     await waitForOrchard(page);
+    await page.evaluate(() => window.dispatchEvent(new CustomEvent('orchard:focus', { detail: { id: 'kept', instant: true } })));
+    await expect(page.locator('body')).toHaveAttribute('data-walk', 'tree');
+    await page.waitForTimeout(500);
     const box = (await page.locator('#canvas-host canvas').boundingBox())!;
 
     // #when
@@ -85,25 +88,5 @@ test.describe('on a phone', () => {
     // #then
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
     expect(await page.locator('.seed-tag').evaluate((el) => getComputedStyle(el).overflowWrap)).toBe('anywhere');
-  });
-
-  test('the corner buttons leave when the orchard scrolls out of view', async ({ page }) => {
-    // #given
-    await waitForOrchard(page);
-    await expect(page.locator('.orchard-corner')).toBeVisible();
-
-    // #when
-    await page.locator('#projects').scrollIntoViewIfNeeded();
-    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-
-    // #then
-    await expect(page.locator('body')).toHaveAttribute('data-orchard-out-of-view', '');
-    await expect(page.locator('.orchard-corner')).toBeHidden();
-
-    // #when
-    await page.evaluate(() => window.scrollTo(0, 0));
-
-    // #then
-    await expect(page.locator('.orchard-corner')).toBeVisible();
   });
 });

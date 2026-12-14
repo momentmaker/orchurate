@@ -2,16 +2,33 @@ import * as THREE from 'three';
 import type { Overview, OverviewProject } from '../lib/types';
 import { drawAtlas } from './atlas-draw';
 import { layoutAtlas } from './atlas-layout';
-import { cameraPose, indexForScroll, scrollForIndex, stepCamera, stepSway, type CameraState } from './camera';
+import {
+  directionOf, indexForScroll, leanDirection, limitTurn, pointerLean, scrollForIndex, stationPose, stepCamera, stepSway,
+  type CameraState, type V3,
+} from './camera';
 import { createGround } from './ground';
-import { layoutPath } from './layout';
 import { createDetailLoader } from './loader';
 import { hitTest, type HitCandidate } from './picking';
 import { createQualityController, densityForBudget, glyphBudget, targetFpsFor } from './quality';
-import { createTags, placeTag } from './tags';
+import { layoutSpiral, type SpiralLayout } from './spiral';
+import { clampToSafe, createTags, placeTag, tagInsets } from './tags';
 import { createTreeView, disposeTreeView, setHighlight, type TreeView, type ViewContext } from './tree-view';
+import { nearestStation, stationKind, walkFrom, type StationKind, type Walk } from './walk';
 
 export type OrchardState = 'running' | 'frozen' | 'unavailable';
+
+export interface ScreenPoint {
+  x: number;
+  y: number;
+  r: number;
+  visible: boolean;
+}
+
+export interface StationDetail {
+  station: number;
+  kind: StationKind;
+  id: string | null;
+}
 
 export interface OrchardHandle {
   overview: Overview;
@@ -21,20 +38,25 @@ export interface OrchardHandle {
   renderer: THREE.WebGLRenderer;
   camera: THREE.PerspectiveCamera;
   canvasHost: HTMLElement;
+  layout: SpiralLayout;
+  walk: Walk;
   isPhone: boolean;
   reducedMotion: boolean;
   requestRender(): void;
   cameraT(): number;
   density(): number;
+  screenOf(projectIndex: number): ScreenPoint;
+  gotoStation(station: number, instant?: boolean): void;
+  currentStation(): StationDetail;
+  loadAllDetails(onProgress?: (loaded: number, total: number) => void): Promise<void>;
   onFrame(cb: (nowSec: number, dt: number, visible: Set<number>) => void): void;
-  onBeforeRender(cb: (cameraX: number) => void): void;
+  onBeforeRender(cb: (camera: THREE.PerspectiveCamera) => void): void;
   onViewReplaced(cb: (oldView: TreeView, newView: TreeView) => void): void;
   addClickHandler(fn: (x: number, y: number) => boolean): void;
 }
 
 export interface OrchardOptions {
   fixedTarget?: number;
-  distanceScale?: number;
   onDetailLoaded?: (index: number) => void;
   onDetailFailed?: (index: number, err: unknown) => void;
   canvasHost: HTMLElement;
@@ -46,15 +68,22 @@ export interface OrchardOptions {
 }
 
 const IDLE_MS = 6000;
-const TRACK_STEP_VH = 45;
+const STATION_VH = 45;
 const VISIBLE_RANGE = 2.5;
-const TAG_RANGE = 3;
+const TAG_RANGE = 2.5;
+const MAX_TURN_PER_SEC = 1.6;
+const LEAN_RATE = 3;
+const SWAY_YAW = 0.06;
+const DRAW_CALL_SAMPLE_FRAMES = 30;
+const FADE_CLASS = 'station-fade';
+const PHONE_BRANCH_LOD = 90;
 
 export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle> {
   const { canvasHost, track, tagHost, overview, reducedMotion, onState } = opts;
   const projects = overview.projects;
-  const count = projects.length;
-  track.style.height = `${100 + Math.max(0, count - 1) * TRACK_STEP_VH}vh`;
+  const layout = layoutSpiral(projects);
+  const walk = walkFrom(layout.order, projects.length);
+  track.style.height = `${100 + Math.max(0, walk.stationCount - 1) * STATION_VH}vh`;
 
   const atlas = layoutAtlas(overview.charset);
   const texture = new THREE.CanvasTexture(await drawAtlas(atlas));
@@ -66,13 +95,15 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
   const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.setClearColor(0x03060c);
-  canvasHost.appendChild(renderer.domElement);
+  const canvas = renderer.domElement;
+  canvasHost.appendChild(canvas);
 
+  const isPhone = window.matchMedia('(pointer: coarse)').matches;
+  const finePointer = window.matchMedia('(pointer: fine)').matches;
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 400);
+  const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 600);
   const ctx: ViewContext = { atlas, texture, uScale: { value: 400 }, uSky: { value: 1 } };
-  const layout = layoutPath(projects.map((p) => p.entry.zone));
-  scene.add(createGround(layout, ctx));
+  scene.add(createGround(layout, ctx, isPhone));
   const anomalyFor = (p: OverviewProject) =>
     overview.anomaly && overview.anomaly.projectId === p.entry.id
       ? { glyphIndex: overview.anomaly.glyphIndex, char: overview.anomaly.char }
@@ -88,35 +119,38 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
 
   const frameCallbacks: Array<(nowSec: number, dt: number, visible: Set<number>) => void> = [];
   const replacedCallbacks: Array<(oldView: TreeView, newView: TreeView) => void> = [];
-  const beforeRenderCallbacks: Array<(cameraX: number) => void> = [];
+  const beforeRenderCallbacks: Array<(camera: THREE.PerspectiveCamera) => void> = [];
   const clickHandlers: Array<(x: number, y: number) => boolean> = [];
 
-  const isPhone = window.matchMedia('(pointer: coarse)').matches;
   const quality = createQualityController({ targetFps: targetFpsFor(isPhone), minDensity: 0.25 });
   const budget = glyphBudget(isPhone);
-  const applyDensity = () => {
-    const total = views.reduce((n, v) => n + v.glyphCount, 0);
+  let counted: number[] = views.map((_, i) => i);
+  const applyDensity = (): void => {
+    const total = counted.reduce((n, i) => n + views[i].glyphCount, 0);
     const density = densityForBudget(total, budget) * quality.density();
     for (const v of views) v.points.geometry.setDrawRange(0, Math.max(1, Math.floor(v.glyphCount * density)));
   };
   applyDensity();
 
-  const trackTop = () => track.getBoundingClientRect().top + window.scrollY;
-  const currentTarget = () =>
-    opts.fixedTarget ?? indexForScroll(window.scrollY, count, trackTop(), track.offsetHeight, window.innerHeight);
-  const scrollToIndex = (i: number, instant = false) =>
-    window.scrollTo({
-      top: scrollForIndex(i, count, trackTop(), track.offsetHeight, window.innerHeight),
-      behavior: reducedMotion || instant ? 'auto' : 'smooth',
-    });
+  const trackTop = (): number => track.getBoundingClientRect().top + window.scrollY;
+  const currentTarget = (): number =>
+    opts.fixedTarget ?? indexForScroll(window.scrollY, walk.stationCount, trackTop(), track.offsetHeight, window.innerHeight);
 
   let cam: CameraState = { t: currentTarget(), target: currentTarget() };
+  let heading: V3 | null = null;
+  let snapNext = true;
+  let lean = { yaw: 0, pitch: 0 };
+  let leanTarget = { yaw: 0, pitch: 0 };
   let last = performance.now();
   let lastInput = last;
   let swayAmplitude = 0;
   let hovered: number | null = null;
   let listLit: number | null = null;
   let renderQueued = false;
+  let lastStation: number | null = null;
+  let lastDetail: StationDetail = { station: 0, kind: 'opening', id: null };
+  let visibleKey = '';
+  let frameCount = 0;
 
   const loader = createDetailLoader(async (url) => {
     const res = await fetch(url);
@@ -124,7 +158,7 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
     return res.json();
   });
 
-  const requestRender = () => {
+  const requestRender = (): void => {
     if (renderQueued) return;
     renderQueued = true;
     requestAnimationFrame((now) => {
@@ -133,39 +167,97 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
     });
   };
 
-  const upgrade = (i: number) => {
+  const gotoStation = (station: number, instant = false): void => {
+    const s = Math.min(walk.stationCount - 1, Math.max(0, Math.round(station)));
+    if (instant) snapNext = true;
+    window.scrollTo({
+      top: scrollForIndex(s, walk.stationCount, trackTop(), track.offsetHeight, window.innerHeight),
+      behavior: reducedMotion || instant ? 'auto' : 'smooth',
+    });
+    requestRender();
+  };
+
+  const settled = new Set<number>();
+  const upgrade = async (i: number): Promise<void> => {
     const project = projects[i];
     if (!project || !project.hasDetail || views[i].detailLoaded) return;
-    loader.load(project.entry.id).then((detail) => {
-      if (!detail || views[i].detailLoaded) return;
-      const old = views[i];
-      const next = createTreeView(project, detail.glyphs, detail.commits, ctx, { anomaly: anomalyFor(project), files: detail.files });
-      next.detailLoaded = true;
-      next.group.position.copy(old.group.position);
-      scene.remove(old.group);
-      disposeTreeView(old);
-      scene.add(next.group);
-      views[i] = next;
-      opts.onDetailLoaded?.(i);
-      if (hovered === i || listLit === i) setHighlight(next, true);
-      replacedCallbacks.forEach((cb) => cb(old, next));
-      applyDensity();
-      requestRender();
-    }).catch((err: unknown) => {
-      console.warn(`orchurate: could not load the detail for ${project.entry.id}`, err);
+    const detail = await loader.load(project.entry.id);
+    if (views[i].detailLoaded) return;
+    if (!detail) throw new Error(`the detail for ${project.entry.id} is unavailable`);
+    const old = views[i];
+    const next = createTreeView(project, detail.glyphs, detail.commits, ctx, { anomaly: anomalyFor(project), files: detail.files });
+    next.detailLoaded = true;
+    next.group.position.copy(old.group.position);
+    scene.remove(old.group);
+    disposeTreeView(old);
+    scene.add(next.group);
+    views[i] = next;
+    opts.onDetailLoaded?.(i);
+    if (hovered === i || listLit === i) setHighlight(next, true);
+    replacedCallbacks.forEach((cb) => cb(old, next));
+    applyDensity();
+    requestRender();
+  };
+  const tryUpgrade = (i: number | null | undefined): void => {
+    if (i === null || i === undefined || settled.has(i)) return;
+    settled.add(i);
+    upgrade(i).catch((err: unknown) => {
+      console.warn(`orchurate: could not load the detail for ${projects[i]?.entry.id}`, err);
       opts.onDetailFailed?.(i, err);
     });
   };
 
-  const indexOfId = (id: string | null) => (id === null ? null : projects.findIndex((p) => p.entry.id === id));
+  const loadAllDetails = async (onProgress?: (loaded: number, total: number) => void): Promise<void> => {
+    const wanted = projects.map((p, i) => (p.hasDetail ? i : -1)).filter((i) => i >= 0);
+    let loaded = 0;
+    onProgress?.(0, wanted.length);
+    await Promise.all(
+      wanted.map(async (i) => {
+        settled.add(i);
+        try {
+          await upgrade(i);
+        } catch (err) {
+          console.warn(`orchurate: could not load the detail for ${projects[i].entry.id}`, err);
+          opts.onDetailFailed?.(i, err);
+        }
+        loaded += 1;
+        onProgress?.(loaded, wanted.length);
+      }),
+    );
+  };
+
+  const indexOfId = (id: string | null): number | null => (id === null ? null : projects.findIndex((p) => p.entry.id === id));
 
   const projected = new THREE.Vector3();
-  const updateTags = (w: number, h: number) => {
+  const edge = new THREE.Vector3();
+  const right = new THREE.Vector3();
+  const screenOf = (i: number): ScreenPoint => {
+    const v = views[i];
+    const w = canvasHost.clientWidth;
+    const h = canvasHost.clientHeight;
+    right.setFromMatrixColumn(camera.matrixWorld, 0).multiplyScalar(Math.max(v.built.radius * 0.8, 0.8));
+    projected.set(v.group.position.x, v.built.height * 0.6, v.group.position.z);
+    edge.copy(projected).add(right).project(camera);
+    projected.project(camera);
+    const x = ((projected.x + 1) / 2) * w;
+    return {
+      x,
+      y: ((1 - projected.y) / 2) * h,
+      r: Math.abs(((edge.x + 1) / 2) * w - x),
+      visible: projected.z < 1 && Math.abs(projected.x) < 1 && Math.abs(projected.y) < 1,
+    };
+  };
+
+  const updateTags = (w: number, h: number): void => {
+    const insets = tagInsets(w);
+    const atOpening = cam.t < 0.5;
+    const atClearing = cam.t > walk.stationCount - 1.5;
     views.forEach((v, i) => {
       projected.set(v.group.position.x, v.built.height + 0.8, v.group.position.z).project(camera);
-      const visible =
-        Math.abs(i - cam.t) < TAG_RANGE && projected.z < 1 && Math.abs(projected.x) < 1.1 && Math.abs(projected.y) < 1.1;
-      placeTag(tags[i], ((projected.x + 1) / 2) * w, ((1 - projected.y) / 2) * h, visible);
+      const near = atClearing || Math.abs(walk.stationOf[i] - cam.t) < TAG_RANGE;
+      const onScreen = projected.z < 1 && Math.abs(projected.x) < 1.1 && Math.abs(projected.y) < 1.1;
+      const p = clampToSafe(((projected.x + 1) / 2) * w, ((1 - projected.y) / 2) * h, w, h, insets);
+      placeTag(tags[i], p.x, p.y, !atOpening && near && onScreen);
     });
   };
 
@@ -182,44 +274,80 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
       return { id: v.id, x, y, r, depth };
     });
 
-  const setHovered = (index: number | null) => {
+  const setHovered = (index: number | null): void => {
     if (index === hovered) return;
     if (hovered !== null && hovered !== listLit) setHighlight(views[hovered], false);
     hovered = index;
     if (hovered !== null) setHighlight(views[hovered], true);
-    renderer.domElement.style.cursor = hovered === null ? '' : 'pointer';
+    canvas.style.cursor = hovered === null ? '' : 'pointer';
     window.dispatchEvent(new CustomEvent('orchard:hover', { detail: { id: hovered === null ? null : views[hovered].id } }));
     requestRender();
+  };
+
+  const reportStation = (): void => {
+    const station = nearestStation(cam.t, walk);
+    if (station === lastStation) return;
+    const first = lastStation === null;
+    lastStation = station;
+    const kind = stationKind(station, walk);
+    const projectIndex = walk.projectAt[station];
+    document.body.dataset.station = String(station);
+    document.body.dataset.walk = kind;
+    if (reducedMotion && !first) {
+      canvas.classList.remove(FADE_CLASS);
+      void canvas.offsetWidth;
+      canvas.classList.add(FADE_CLASS);
+    }
+    lastDetail = { station, kind, id: projectIndex === null ? null : projects[projectIndex].entry.id };
+    window.dispatchEvent(new CustomEvent<StationDetail>('orchard:station', { detail: lastDetail }));
   };
 
   function frame(now: number): void {
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
     const target = currentTarget();
-    cam = reducedMotion ? { t: target, target } : stepCamera({ t: cam.t, target }, dt);
+    cam = reducedMotion || snapNext ? { t: target, target } : stepCamera({ t: cam.t, target }, dt);
     swayAmplitude = reducedMotion ? 0 : stepSway(swayAmplitude, now - lastInput > IDLE_MS, dt);
-    const sway = swayAmplitude * Math.sin((now / 1000) * 0.15) * 0.6;
-    const pose = cameraPose(cam.t, layout.positions, sway, opts.distanceScale ?? 1);
-    camera.position.set(...pose.position);
-    camera.lookAt(...pose.lookAt);
+    const sway = swayAmplitude * Math.sin((now / 1000) * 0.15);
+    const k = 1 - Math.exp(-dt * LEAN_RATE);
+    lean = { yaw: lean.yaw + (leanTarget.yaw - lean.yaw) * k, pitch: lean.pitch + (leanTarget.pitch - lean.pitch) * k };
 
-    const near = Math.round(cam.t);
-    upgrade(near);
-    upgrade(near + 1);
+    const pose = stationPose(cam.t, layout.stations, { aspect: camera.aspect, reducedMotion });
+    const wanted = directionOf(pose.position, pose.lookAt);
+    heading = reducedMotion || snapNext || heading === null ? wanted : limitTurn(heading, wanted, MAX_TURN_PER_SEC * dt);
+    snapNext = false;
+    const look = leanDirection(heading, lean.yaw + sway * SWAY_YAW, lean.pitch);
+    camera.position.set(...pose.position);
+    camera.lookAt(pose.position[0] + look[0], pose.position[1] + look[1], pose.position[2] + look[2]);
+    reportStation();
+
+    const near = nearestStation(cam.t, walk);
+    tryUpgrade(walk.projectAt[near]);
+    tryUpgrade(walk.projectAt[Math.min(walk.stationCount - 1, near + 1)]);
 
     const visible = new Set<number>();
+    const atClearing = cam.t > walk.stationCount - 1.5;
     views.forEach((_, i) => {
-      if (Math.abs(i - cam.t) < VISIBLE_RANGE) visible.add(i);
+      if (atClearing || Math.abs(walk.stationOf[i] - cam.t) < VISIBLE_RANGE) visible.add(i);
     });
+    const key = [...visible].join(',');
+    if (key !== visibleKey) {
+      visibleKey = key;
+      counted = visible.size ? [...visible] : views.map((_, i) => i);
+      applyDensity();
+    }
     if (!reducedMotion) frameCallbacks.forEach((cb) => cb(now / 1000, dt, visible));
 
-    beforeRenderCallbacks.forEach((cb) => cb(camera.position.x));
+    if (isPhone) for (const v of views) v.branches.visible = v.group.position.distanceTo(camera.position) < PHONE_BRANCH_LOD;
+    beforeRenderCallbacks.forEach((cb) => cb(camera));
     updateTags(canvasHost.clientWidth, canvasHost.clientHeight);
     renderer.render(scene, camera);
+    frameCount += 1;
+    if (frameCount % DRAW_CALL_SAMPLE_FRAMES === 1) document.body.dataset.drawCalls = String(renderer.info.render.calls);
     if (!reducedMotion && quality.tick(now)) applyDensity();
   }
 
-  const resize = () => {
+  const resize = (): void => {
     const w = canvasHost.clientWidth;
     const h = canvasHost.clientHeight;
     renderer.setSize(w, h, false);
@@ -233,19 +361,17 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
 
   let pageVisible = !document.hidden;
   let trackVisible = true;
-  const updateLoop = () => renderer.setAnimationLoop(pageVisible && trackVisible && !reducedMotion ? frame : null);
+  const updateLoop = (): void => renderer.setAnimationLoop(pageVisible && trackVisible && !reducedMotion ? frame : null);
   document.addEventListener('visibilitychange', () => {
     pageVisible = !document.hidden;
     updateLoop();
   });
   new IntersectionObserver(([entry]) => {
     trackVisible = entry.isIntersecting;
-    if (trackVisible) delete document.body.dataset.orchardOutOfView;
-    else document.body.dataset.orchardOutOfView = '';
     updateLoop();
   }).observe(track);
 
-  const markInput = () => {
+  const markInput = (): void => {
     lastInput = performance.now();
     if (reducedMotion) requestRender();
   };
@@ -253,7 +379,6 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
 
   let dragX: number | null = null;
   let dragged = false;
-  const canvas = renderer.domElement;
   canvas.addEventListener('pointerdown', (e) => {
     dragX = e.clientX;
     dragged = false;
@@ -263,6 +388,10 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
   });
   canvas.addEventListener('pointermove', (e) => {
     markInput();
+    const rect = canvas.getBoundingClientRect();
+    if (finePointer && !reducedMotion) {
+      leanTarget = pointerLean(((e.clientX - rect.left) / rect.width) * 2 - 1, ((e.clientY - rect.top) / rect.height) * 2 - 1);
+    }
     if (dragX !== null && e.buttons) {
       const dx = e.clientX - dragX;
       if (Math.abs(dx) > 3) dragged = true;
@@ -270,10 +399,12 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
       dragX = e.clientX;
       return;
     }
-    const rect = canvas.getBoundingClientRect();
     setHovered(indexOfId(hitTest(e.clientX - rect.left, e.clientY - rect.top, candidates(rect.width, rect.height))));
   });
-  canvas.addEventListener('pointerleave', () => setHovered(null));
+  canvas.addEventListener('pointerleave', () => {
+    leanTarget = { yaw: 0, pitch: 0 };
+    setHovered(null);
+  });
   canvas.addEventListener('click', (e) => {
     if (dragged) return;
     const rect = canvas.getBoundingClientRect();
@@ -289,23 +420,35 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
     if (document.querySelector('dialog[open]')) return;
     const rect = track.getBoundingClientRect();
     if (rect.bottom <= 0 || rect.top >= window.innerHeight) return;
-    const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
-    if (step === 0) return;
+    const current = nearestStation(cam.t, walk);
+    const next =
+      e.key === 'ArrowRight' || e.key === 'ArrowDown' ? current + 1
+        : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? current - 1
+          : e.key === 'Home' ? 0
+            : e.key === 'End' ? walk.stationCount - 1
+              : null;
+    if (next === null) return;
     e.preventDefault();
     markInput();
-    scrollToIndex(Math.round(cam.t) + step);
+    gotoStation(next);
   });
 
   window.addEventListener('orchard:jump', (e) => {
     markInput();
-    scrollToIndex((e as CustomEvent<{ index: number }>).detail.index);
+    const station = walk.stationOf[(e as CustomEvent<{ index: number }>).detail.index];
+    if (station > 0) gotoStation(station);
+  });
+  window.addEventListener('orchard:goto', (e) => {
+    const { station, instant } = (e as CustomEvent<{ station: number; instant?: boolean }>).detail;
+    markInput();
+    gotoStation(station, instant === true);
   });
   window.addEventListener('orchard:focus', (e) => {
     const { id, instant } = (e as CustomEvent<{ id: string; instant?: boolean }>).detail;
     const index = indexOfId(id);
     if (index === null || index < 0) return;
-    upgrade(index);
-    scrollToIndex(index, instant === true);
+    tryUpgrade(index);
+    gotoStation(walk.stationOf[index], instant === true);
   });
   window.addEventListener('orchard:highlight', (e) => {
     const index = indexOfId((e as CustomEvent<{ id: string | null }>).detail.id);
@@ -334,11 +477,17 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
     renderer,
     camera,
     canvasHost,
+    layout,
+    walk,
     isPhone,
     reducedMotion,
     requestRender,
     cameraT: () => cam.t,
     density: () => quality.density(),
+    screenOf,
+    gotoStation,
+    currentStation: () => lastDetail,
+    loadAllDetails,
     onFrame: (cb) => frameCallbacks.push(cb),
     onBeforeRender: (cb) => beforeRenderCallbacks.push(cb),
     onViewReplaced: (cb) => replacedCallbacks.push(cb),

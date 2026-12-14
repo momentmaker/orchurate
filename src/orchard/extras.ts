@@ -29,8 +29,8 @@ function attachAtmosphere(handle: OrchardHandle, now: () => Date): void {
   update();
   window.setInterval(update, RECHECK_MS);
   let density = 1;
-  handle.onBeforeRender((cameraX) => {
-    view.follow(cameraX);
+  handle.onBeforeRender((camera) => {
+    view.follow(camera.position.x);
     if (handle.density() !== density) {
       density = handle.density();
       view.setDensity(density);
@@ -52,7 +52,7 @@ function attachAnomaly(handle: OrchardHandle): void {
     v.set(local[0] + view.group.position.x, local[1], local[2] + view.group.position.z).project(handle.camera);
     const rect = handle.renderer.domElement.getBoundingClientRect();
     const projected = { x: ((v.x + 1) / 2) * rect.width, y: ((1 - v.y) / 2) * rect.height, visible: v.z < 1 };
-    if (!anomalyHit({ x, y }, projected, index, handle.cameraT())) return false;
+    if (!anomalyHit({ x, y }, projected, handle.walk.stationOf[index], handle.cameraT())) return false;
     markAnomalyFound(new Date());
     revealAnomalyUnlocks(document);
     window.dispatchEvent(new CustomEvent('orchard:anomaly'));

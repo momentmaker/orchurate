@@ -162,7 +162,7 @@ const github = (repo?: string) => (repo ? `https://github.com/${repo}` : undefin
       initKeys();
       initGuestbook(GUESTBOOK);
       initAnomalyUnlocks();
-      void startOrchard();
+      startOrchard().catch((err: unknown) => console.error('orchurate: the orchard did not start', err));
     </script>
   </body>
 </html>
