@@ -111,6 +111,7 @@ export function createSapView(scene: THREE.Scene, ctx: ViewContext): SapView {
       view.group.position.z + p[glyphIndex * 3 + 2],
       g[glyphIndex],
     );
+    window.dispatchEvent(new CustomEvent('orchard:leaf'));
   };
 
   const endPulse = (view: TreeView, s: TreeSap): void => {
@@ -150,6 +151,16 @@ export function createSapView(scene: THREE.Scene, ctx: ViewContext): SapView {
       touched = Array.from({ length: Math.min(FALLBACK_TOUCHED, view.glyphCount) }, () => Math.floor(s.rng() * view.glyphCount));
     }
     s.active = { commit, start: now, flare: flareFor(commit), visible: chars.map(glyphVisible), message, touched, leavesDone: false };
+    window.dispatchEvent(
+      new CustomEvent('orchard:sap', {
+        detail: {
+          projectId: view.id,
+          paths: commit.f.map((f) => view.files[f]).filter((p): p is string => Boolean(p)),
+          size: thicknessFor(commit),
+          language: view.language,
+        },
+      }),
+    );
   };
 
   const stepPulse = (view: TreeView, s: TreeSap, now: number): void => {

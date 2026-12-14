@@ -8,6 +8,8 @@ import { nearestSeed } from './nursery';
 import { createNursery } from './nursery-view';
 import type { OrchardHandle } from './scene';
 import { initCaptureMenu } from '../ui/capture-menu';
+import { createSoundEngine } from '../sound/engine';
+import { initSoundToggle } from '../ui/sound-toggle';
 
 export interface ExtrasOptions {
   now: () => Date;
@@ -101,4 +103,5 @@ export function attachExtras(handle: OrchardHandle, options: ExtrasOptions): voi
   if (options.capture) return;
   initCaptureMenu(handle, options.now);
   attachAnomaly(handle);
+  initSoundToggle(createSoundEngine());
 }
