@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { seeded } from '../lib/prng';
 import type { Seed } from '../lib/types';
 import type { V3 } from './camera';
+import { toDays } from './growth';
 import { createGlyphMaterial } from './materials';
 import { nurseryPositions, SEED_FULL_HEIGHT, seedGlyphCount, seedScale, visibleSeeds } from './nursery';
 import { PALETTE } from './seasons';
@@ -17,12 +18,12 @@ function gauss(rng: () => number): number {
   return Math.sqrt(-2 * Math.log(1 - rng())) * Math.cos(2 * Math.PI * rng());
 }
 
-interface Bucket {
+export interface Bucket {
   positions: number[];
   glyphs: number[];
 }
 
-function bucketPoints(bucket: Bucket, material: THREE.ShaderMaterial, shuffleKey: string): THREE.Points {
+export function bucketPoints(bucket: Bucket, material: THREE.ShaderMaterial, shuffleKey: string, birthDay: number): THREE.Points {
   const n = bucket.glyphs.length;
   const order = Array.from({ length: n }, (_, i) => i);
   const rng = seeded(shuffleKey);
@@ -41,6 +42,7 @@ function bucketPoints(bucket: Bucket, material: THREE.ShaderMaterial, shuffleKey
   geometry.setAttribute('aGlyph', new THREE.BufferAttribute(glyphs, 1));
   geometry.setAttribute('aBoost', new THREE.BufferAttribute(new Float32Array(n), 1));
   geometry.setAttribute('aAlpha', new THREE.BufferAttribute(new Float32Array(n).fill(1), 1));
+  geometry.setAttribute('aBirth', new THREE.BufferAttribute(new Float32Array(n).fill(birthDay), 1));
   return new THREE.Points(geometry, material);
 }
 
@@ -69,9 +71,10 @@ export function createNursery(scene: THREE.Scene, ctx: ViewContext, allSeeds: Se
   });
   const material = (far: number, near: number): THREE.ShaderMaterial =>
     createGlyphMaterial({ texture: ctx.texture, cols: ctx.atlas.cols, rows: ctx.atlas.rows, far, near, uScale: ctx.uScale, uSky: ctx.uSky, uGrow: ctx.uGrow });
+  const sproutDay = toDays(now.getTime() / 1000);
   const layers = [
-    { points: bucketPoints(grove, material(PALETTE.grove, PALETTE.groveNear), 'nursery-grove'), count: grove.glyphs.length },
-    { points: bucketPoints(gold, material(PALETTE.gold, PALETTE.gold), 'nursery-gold'), count: gold.glyphs.length },
+    { points: bucketPoints(grove, material(PALETTE.grove, PALETTE.groveNear), 'nursery-grove', sproutDay), count: grove.glyphs.length },
+    { points: bucketPoints(gold, material(PALETTE.gold, PALETTE.gold), 'nursery-gold', sproutDay), count: gold.glyphs.length },
   ].filter((layer) => layer.count > 0);
   for (const layer of layers) scene.add(layer.points);
   return {
