@@ -119,7 +119,7 @@ export function createSoundEngine(win: Window = window, opts: { projects?: Overv
         await ctx.resume();
         return;
       }
-      ctx = new AudioContext();
+      ctx = new (win as Window & typeof globalThis).AudioContext();
       lastScroll = win.scrollY;
       master = ctx.createGain();
       master.gain.value = MASTER_GAIN;
@@ -149,7 +149,7 @@ export function createSoundEngine(win: Window = window, opts: { projects?: Overv
         tone(noteFrequency(sapDegree(d.paths, d.language)), 1.2, sapGain(d.size) * 0.25, 'triangle');
       });
       listen('orchard:leaf', () => {
-        if (leaves.allow(performance.now())) noiseBurst(6000, 0.03, 0.01);
+        if (leaves.allow(win.performance.now())) noiseBurst(6000, 0.03, 0.01);
       });
       listen('orchard:hover', (e) => {
         const id = (e as CustomEvent<{ id: string | null }>).detail.id;

@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { createSoundEngine } from '../../../src/sound/engine';
 import { createFakeAudio, createFakeTimers, type FakeAudio } from './fake-audio';
 
@@ -14,16 +14,6 @@ interface Harness {
 
 function harness(): Harness {
   const audio: FakeAudio[] = [];
-  vi.stubGlobal(
-    'AudioContext',
-    class {
-      constructor() {
-        const fake = createFakeAudio();
-        audio.push(fake);
-        return fake as unknown as AudioContext;
-      }
-    },
-  );
   const timers = createFakeTimers();
   const listeners = new Map<string, EventListener[]>();
   const docListeners = new Map<string, EventListener[]>();
@@ -35,6 +25,14 @@ function harness(): Harness {
   let published = 0;
   const win = {
     scrollY: 0,
+    performance: { now: () => 0 },
+    AudioContext: class {
+      constructor() {
+        const fake = createFakeAudio();
+        audio.push(fake);
+        return fake as unknown as AudioContext;
+      }
+    },
     document: doc,
     setInterval: timers.setInterval,
     clearInterval: timers.clearInterval,
@@ -64,9 +62,6 @@ function harness(): Harness {
 }
 
 describe('sound engine voice-mix polling', () => {
-  beforeEach(() => vi.stubGlobal('performance', { now: () => 0 }));
-  afterEach(() => vi.unstubAllGlobals());
-
   it('creates no audio context and no poll until sound is turned on', () => {
     // #given
     const h = harness();
