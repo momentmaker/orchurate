@@ -32,6 +32,8 @@ export function initPanels(doc: Document = document, win: Window = window): { op
 
   dialogs.forEach((dialog) =>
     dialog.addEventListener('close', () => {
+      const state = doc.body.dataset.orchard;
+      if (state === 'running' || state === 'frozen') return;
       if (panelIdFromHash(win.location.hash, ids)) clearHash();
     }),
   );

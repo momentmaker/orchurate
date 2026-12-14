@@ -65,6 +65,19 @@ describe('lastTended', () => {
     ]);
   });
 
+  it.each([
+    [35, '5 weeks ago'],
+    [400, '1 year ago'],
+    [725, '1 year ago'],
+    [800, '2 years ago'],
+  ])('reads %i days with the right singular or plural', (daysAgo, expected) => {
+    // #given
+    const project_ = project('p', 'grove', 1, [nowSec - daysAgo * DAY]);
+
+    // #then
+    expect(lastTended(project_, NOW)).toBe(expected);
+  });
+
   it('says germinating when there are no commits', () => {
     // #then
     expect(lastTended(project('p', 'grove', null), NOW)).toBe('germinating');

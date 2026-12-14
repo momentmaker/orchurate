@@ -155,7 +155,7 @@ function attachGrow(handle: OrchardHandle, now: () => Date): void {
     if (onButton && (e.type !== 'keydown' || activating)) return;
     grow.stop();
   };
-  for (const name of ['wheel', 'touchstart', 'keydown']) document.addEventListener(name, cancel, { capture: true, passive: true });
+  for (const name of ['wheel', 'touchstart', 'keydown', 'pointerdown']) document.addEventListener(name, cancel, { capture: true, passive: true });
 }
 
 export function attachExtras(handle: OrchardHandle, options: ExtrasOptions): void {

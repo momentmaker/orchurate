@@ -3,6 +3,7 @@ import { tagInsets } from '../orchard/tags';
 import { captionFor, leaderLine, placeCaption } from './caption-layout';
 
 const PHONE_QUERY = '(max-width: 720px)';
+const FADE_CLASS = 'caption-fade';
 
 function required<T extends HTMLElement>(doc: Document, id: string): T {
   const el = doc.getElementById(id);
@@ -36,6 +37,11 @@ export function initCaption(handle: OrchardHandle, now: () => Date, doc: Documen
     if (c.repo) gh.href = c.repo;
     more.dataset.open = c.id;
     tended.textContent = c.tended === 'germinating' ? 'germinating' : `last tended ${c.tended}`;
+    if (!card.hidden) {
+      card.classList.remove(FADE_CLASS);
+      void card.offsetWidth;
+      card.classList.add(FADE_CLASS);
+    }
     card.hidden = false;
   };
 

@@ -42,8 +42,12 @@ export function lastTended(p: OverviewProject, now: Date): string {
   if (days === 1) return 'yesterday';
   if (days < 14) return `${days} days ago`;
   if (days < 60) return `${Math.floor(days / 7)} weeks ago`;
-  const months = Math.floor(days / 30);
-  return months < 24 ? `${months} months ago` : `${Math.floor(days / 365)} years ago`;
+  if (days < 365) return `${Math.floor(days / 30)} months ago`;
+  return ago(Math.floor(days / 365), 'year');
+}
+
+function ago(count: number, unit: string): string {
+  return `${count} ${unit}${count === 1 ? '' : 's'} ago`;
 }
 
 export function isFresh(p: OverviewProject, now: Date): boolean {

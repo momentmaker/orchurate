@@ -105,3 +105,34 @@ test.describe('without WebGL', () => {
     await expect(page.locator('#panel-kept')).toBeVisible();
   });
 });
+
+test('closing a panel keeps the URL on the tree the walk is at', async ({ page }) => {
+  // #given
+  await page.goto('/');
+  await running(page);
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('orchard:goto', { detail: { station: 2, instant: true } })));
+  await expect(page.locator('body')).toHaveAttribute('data-station', '2', { timeout: 10_000 });
+  const id = overview.projects[walk.projectAt[2]!].entry.id;
+  await expect(page).toHaveURL(new RegExp(`/#${id}$`), { timeout: 5_000 });
+  await page.locator('#caption-more').click();
+  await expect(page.locator('dialog[open]')).toHaveCount(1);
+
+  // #when
+  await page.keyboard.press('Escape');
+
+  // #then
+  await expect(page.locator('dialog[open]')).toHaveCount(0);
+  await page.waitForTimeout(600);
+  await expect(page).toHaveURL(new RegExp(`/#${id}$`), { timeout: 2_000 });
+});
+
+test('an old in-page anchor lands at the opening and the URL is cleaned', async ({ page }) => {
+  // #when
+  await page.goto('/#guestbook');
+  await running(page);
+
+  // #then
+  await expect(page.locator('body')).toHaveAttribute('data-station', '0', { timeout: 10_000 });
+  await expect(page).toHaveURL(/\/$/, { timeout: 2_000 });
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+});

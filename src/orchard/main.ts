@@ -40,7 +40,7 @@ export async function startOrchard(): Promise<OrchardState> {
     });
     const ids = overview.projects.map((p) => p.entry.id);
     const initial = stationForLocation(window.location.pathname, window.location.hash, handle.walk, ids);
-    if (initial !== null) window.dispatchEvent(new CustomEvent('orchard:goto', { detail: { station: initial, instant: true } }));
+    window.dispatchEvent(new CustomEvent('orchard:goto', { detail: { station: initial ?? 0, instant: true } }));
     attachLife(handle);
     const { attachExtras } = await import('./extras');
     attachExtras(handle, { now: () => new Date() });

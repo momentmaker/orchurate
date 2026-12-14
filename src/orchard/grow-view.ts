@@ -113,7 +113,6 @@ export function createGrowController(handle: OrchardHandle, now: () => Date, sta
         handle.ctx.uGrow.value = toDays(clock);
         say(monthLabel(clock));
         sprouts(clock, sprouted, window_);
-        handle.requestRender();
         if (elapsed >= GROW_SECONDS + 1) finish();
         else frame = requestAnimationFrame(tick);
       };

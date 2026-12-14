@@ -152,6 +152,7 @@ body[data-orchard='frozen'] .trail {
   position: fixed; z-index: 21; left: 50%; bottom: 1.6rem; display: flex; gap: 0.45rem; align-items: center; transform: translateX(-50%);
 }
 .trail button { all: unset; display: grid; place-items: center; width: 18px; height: 18px; cursor: pointer; color: var(--dim); font-size: 0.7rem; }
+@media (pointer: coarse) { .trail button { width: 24px; height: 24px; } }
 .trail button span { width: 7px; height: 7px; border-radius: 50%; background: #2a4656; }
 .trail button.passed span { background: var(--dim); }
 .trail button.on span { background: var(--cyan); box-shadow: 0 0 8px var(--cyan); }
@@ -163,6 +164,9 @@ body[data-orchard='frozen'] .trail {
   border: 1px solid var(--line); border-radius: 7px; background: var(--panel); backdrop-filter: blur(6px); font-size: 0.78rem;
   transition: opacity 0.25s ease; will-change: transform;
 }
+.caption.caption-fade { animation: caption-dip 0.2s ease-out; }
+@keyframes caption-dip { from { opacity: 0.2; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .caption.caption-fade { animation: none; } }
 .caption p { margin: 0; }
 .caption-head { display: flex; justify-content: space-between; gap: 0.6rem; }
 .caption-name { color: var(--cyan); font-weight: 700; }
@@ -215,7 +219,7 @@ body[data-orchard='running'] .site-footer, body[data-orchard='frozen'] .site-foo
   .dock-projects { display: inline-block; }
   .dock-plant { display: none; }
   body[data-orchard='running'] .trail, body[data-orchard='frozen'] .trail { top: 1rem; right: 0.8rem; bottom: auto; left: auto; transform: none; }
-  .trail button { width: 12px; }
+  .trail button { width: 24px; height: 24px; }
   .caption:not([hidden]) { top: auto; right: 0.5rem; bottom: 4.2rem; left: 0.5rem; width: auto; transform: none !important; }
   .caption-leader:not([hidden]) { display: none; }
   body[data-walk='clearing'] .clearing-card { right: 0.5rem; bottom: 4.2rem; left: 0.5rem; max-width: none; max-height: 50vh; overflow: auto; }
@@ -226,6 +230,11 @@ body[data-orchard='running'] .site-footer, body[data-orchard='frozen'] .site-foo
   body[data-walk='opening'] .wordmark { font-size: 1.4rem; }
   body[data-walk='opening'] .lede { font-size: 0.72rem; }
   .caption:not([hidden]), body[data-walk='clearing'] .clearing-card { max-height: 38vh; overflow: auto; }
+}
+@media (max-height: 480px) {
+  .caption:not([hidden]), body[data-walk='clearing'] .clearing-card { max-height: 40vh; overflow: auto; }
+  body[data-orchard='running'] .trail, body[data-orchard='frozen'] .trail { top: 0.5rem; right: auto; bottom: auto; left: 50%; transform: translateX(-50%); }
+  body[data-orchard='running'] .project-list, body[data-orchard='frozen'] .project-list { top: 3.2rem; bottom: auto; max-height: calc(100vh - 3.7rem); }
 }
 #stroll-toggle[aria-pressed='true'] { border-color: var(--cyan); color: var(--cyan); }
 

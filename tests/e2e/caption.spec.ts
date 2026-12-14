@@ -97,3 +97,21 @@ test.describe('on a phone', () => {
     expect(caption.x).toBeGreaterThanOrEqual(0);
   });
 });
+
+test('the caption cross-fades when it changes from one tree to another', async ({ page }) => {
+  // #given
+  await walkTo(page, 2);
+  await page.evaluate(() => {
+    const w = window as unknown as { __fadeSeen: boolean };
+    w.__fadeSeen = false;
+    new MutationObserver(() => {
+      if (document.getElementById('caption')!.classList.contains('caption-fade')) w.__fadeSeen = true;
+    }).observe(document.getElementById('caption')!, { attributes: true, attributeFilter: ['class'] });
+  });
+
+  // #when
+  await walkTo(page, 3);
+
+  // #then
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __fadeSeen: boolean }).__fadeSeen)).toBe(true);
+});
