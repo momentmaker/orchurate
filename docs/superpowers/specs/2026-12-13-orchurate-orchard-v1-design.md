@@ -229,9 +229,11 @@ closes it.
   target.
 - **Battery:** rendering pauses when the tab is hidden or the orchard is
   scrolled out of view.
-- **Font:** JetBrains Mono (SIL OFL) for both glyphs and page text. The glyph
-  atlas is generated at build time from the characters present in the harvest;
-  characters outside the font render as `·`.
+- **Font:** JetBrains Mono (SIL OFL) for both glyphs and page text. The
+  character set is computed at build time from the harvest (code, commit
+  messages and names) and shipped in `overview.json`; the browser draws the
+  glyph atlas from it once at startup, which avoids native image tooling in the
+  build. Characters outside the font render as `·`.
 
 ## 8. Build, hosting and launch
 
