@@ -57,3 +57,37 @@ test.describe('on a phone', () => {
     }
   });
 });
+
+test.describe('short landscape phone 568x320', () => {
+  test.use({ viewport: { width: 568, height: 320 }, hasTouch: true, isMobile: true });
+
+  test('the open project sheet ends above the dock and its last entry can be tapped', async ({ page }) => {
+    // #given
+    await ready(page, '');
+    await page.locator('#dock-projects').click();
+    const last = page.locator('#project-list-items li:last-child button[data-go]');
+
+    // #when
+    await last.scrollIntoViewIfNeeded();
+
+    // #then
+    const dock = (await page.locator('#dock').boundingBox())!;
+    const entry = (await last.boundingBox())!;
+    expect(entry.y + entry.height).toBeLessThanOrEqual(dock.y);
+    await last.click();
+    await expect(page.locator('#project-list')).not.toHaveAttribute('data-sheet', 'open');
+  });
+
+  test('the dock and the trail do not overlap', async ({ page }) => {
+    // #given
+    await ready(page, '');
+
+    // #when
+    const trail = (await page.locator('#trail').boundingBox())!;
+    const dock = (await page.locator('#dock').boundingBox())!;
+
+    // #then
+    const apart = trail.y + trail.height <= dock.y || dock.y + dock.height <= trail.y || trail.x + trail.width <= dock.x || dock.x + dock.width <= trail.x;
+    expect(apart).toBe(true);
+  });
+});
