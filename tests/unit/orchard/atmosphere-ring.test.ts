@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import {
-  createAtmosphereView, FOREST_LAYER, FOREST_SPACING, forestTreeCount, MAX_FOREST_POINTS, MAX_FOREST_TREES, MIN_FOREST_TREES, ringPoint,
+  createAtmosphereView, FOREST_LAYER, MOON_LAYER, FOREST_SPACING, forestTreeCount, MAX_FOREST_POINTS, MAX_FOREST_TREES, MIN_FOREST_TREES, ringPoint,
 } from '../../../src/orchard/atmosphere-view';
 import { atmosphereFor } from '../../../src/orchard/atmosphere';
 import { fakeViewContext } from './fake-view-context';
@@ -105,7 +105,7 @@ describe('the sky layers following the camera', () => {
     scene.updateMatrixWorld(true);
 
     // #then
-    const holder = scene.children.flatMap((g) => g.children).find((c) => c instanceof THREE.Group && c.children.length === 2) as THREE.Group;
+    const holder = scene.getObjectByName(MOON_LAYER) as THREE.Group;
     const facing = holder.getWorldDirection(new THREE.Vector3());
     const toCenter = new THREE.Vector3(-holder.position.x, 0, -holder.position.z).normalize();
     expect(facing.x).toBeCloseTo(toCenter.x, 3);

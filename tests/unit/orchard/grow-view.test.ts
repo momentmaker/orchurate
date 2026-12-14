@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { seedlingOverview } from '../../../harvest/harvest';
 import type { OverviewProject } from '../../../src/lib/types';
 import { NOT_GROWING } from '../../../src/orchard/growth';
+import { createSeasonView } from '../../../src/orchard/season-view';
 import { createGrowController } from '../../../src/orchard/grow-view';
 import type { OrchardHandle } from '../../../src/orchard/scene';
 import { createTreeView } from '../../../src/orchard/tree-view';
@@ -44,7 +45,8 @@ function setup(options: { loading?: Promise<void> } = {}) {
     requestRender: () => undefined,
   } as unknown as OrchardHandle;
   const body = { setAttribute: vi.fn(), removeAttribute: vi.fn() };
-  vi.stubGlobal('document', { body });
+  const canvasContext = { createLinearGradient: () => ({ addColorStop: () => undefined }), fillRect: () => undefined, fillStyle: '' };
+  vi.stubGlobal('document', { body, createElement: () => ({ width: 0, height: 0, getContext: () => canvasContext }) });
   vi.stubGlobal('window', {
     setTimeout: (fn: () => void, ms: number) => setTimeout(fn, ms),
     clearTimeout: (id: number) => clearTimeout(id),
@@ -121,5 +123,22 @@ describe('the grow controller', () => {
     expect(ctx.uGrow.value).toBe(NOT_GROWING);
     expect(status.textContent).toBe('');
     expect(grow.running()).toBe(false);
+  });
+
+  it('keeps a season layer built before the replay out of sight until the replay ends', async () => {
+    // #given
+    const { grow, ctx, views } = setup();
+    const seasons = createSeasonView(new THREE.Scene(), ctx);
+    seasons.apply(new Date(2026, 3, 15, 12), views);
+    const layer = views[0].group.children.find((c) => c !== views[0].points && c !== views[0].branches) as THREE.Points;
+
+    // #when
+    await grow.start();
+    const duringReplay = layer.visible;
+    await vi.advanceTimersByTimeAsync(STILL_MS * 8);
+
+    // #then
+    expect(duringReplay).toBe(false);
+    expect(layer.visible).toBe(true);
   });
 });

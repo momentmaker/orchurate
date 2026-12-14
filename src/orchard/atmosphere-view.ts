@@ -23,6 +23,7 @@ export const AURORA_SPAN_DEG = 200;
 export const MIN_FOREST_TREES = 24;
 export const MAX_FOREST_POINTS = 12_000;
 export const FOREST_LAYER = 'forest';
+export const MOON_LAYER = 'moon';
 const LAPTOP_TREE_POINTS = 150;
 const PHONE_TREE_POINTS = 60;
 export const MAX_FOREST_TREES = Math.floor(MAX_FOREST_POINTS / LAPTOP_TREE_POINTS);
@@ -102,6 +103,7 @@ export function createAtmosphereView(scene: THREE.Scene, ctx: ViewContext, isPho
   addLayer(SKY_FOLLOW).add(starPoints, makePoints(glyphs.pos, { aGlyph: glyphs.glyph, aAlpha: glyphs.alpha, aBoost: glyphs.boost }, starGlyphs));
 
   const moonHolder = new THREE.Group();
+  moonHolder.name = MOON_LAYER;
   addLayer(SKY_FOLLOW).add(moonHolder);
   const moonLit = createDiscMaterial({ color: 0xf2f7ff, size: 1.2, uScale: ctx.uScale, uSky: ctx.uSky });
   const moonDark = createDiscMaterial({ color: 0x7f9cc4, size: 0.9, uScale: ctx.uScale, uSky: ctx.uSky });
