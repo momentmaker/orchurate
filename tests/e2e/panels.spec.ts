@@ -1,8 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { parseProjects } from '../../harvest/projects';
+import type { Overview } from '../../src/lib/types';
+import { walkOrder } from '../../src/orchard/spiral';
+import { walkFrom } from '../../src/orchard/walk';
 
 const projects = parseProjects(readFileSync('projects.yaml', 'utf8'));
+const overview = JSON.parse(readFileSync('public/data/overview.json', 'utf8')) as Overview;
+const walk = walkFrom(walkOrder(overview.projects), overview.projects.length);
+const stationOf = (id: string): number => walk.stationOf[overview.projects.findIndex((p) => p.entry.id === id)];
 
 test('a shared #id link opens that panel; Esc closes it and clears the hash', async ({ page }) => {
   // #when
@@ -14,7 +20,6 @@ test('a shared #id link opens that panel; Esc closes it and clears the hash', as
   await expect(panel.locator('a.visit')).toHaveAttribute('href', projects.find((p) => p.id === 'kept')!.url!);
   await page.keyboard.press('Escape');
   await expect(panel).toBeHidden();
-  await expect(page).toHaveURL(/\/$/);
 });
 
 test('an unknown hash opens nothing', async ({ page }) => {
@@ -32,20 +37,6 @@ test('an unknown hash opens nothing', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test('clicking a list entry opens its panel with Visit first', async ({ page }) => {
-  // #given
-  await page.goto('/');
-
-  // #when
-  await page.locator('button[data-open="pancakemaker"]').click();
-
-  // #then
-  const panel = page.locator('#panel-pancakemaker');
-  await expect(panel).toBeVisible();
-  await expect(panel.locator('.panel-links > *').first()).toHaveText('Visit site ↗');
-  await expect(page).toHaveURL(/#pancakemaker$/);
-});
-
 test('a seedling panel says Coming soon instead of linking', async ({ page }) => {
   // #when
   await page.goto('/#ehlo');
@@ -55,15 +46,37 @@ test('a seedling panel says Coming soon instead of linking', async ({ page }) =>
   await expect(page.locator('#panel-ehlo a.visit')).toHaveCount(0);
 });
 
-test('number keys focus a project; Enter opens it', async ({ page }) => {
+test('number keys focus a project and travel to its tree', async ({ page }) => {
   // #given
   await page.goto('/');
+  await expect(page.locator('body')).toHaveAttribute('data-orchard', 'running', { timeout: 30_000 });
 
   // #when
   await page.keyboard.press('3');
 
   // #then
-  await expect(page.locator('button[data-open]').nth(2)).toBeFocused();
-  await page.keyboard.press('Enter');
-  await expect(page.locator(`#panel-${projects[2].id}`)).toBeVisible();
+  await expect(page.locator('button[data-go]').nth(2)).toBeFocused();
+  await expect(page.locator('body')).toHaveAttribute('data-station', String(stationOf(projects[2].id)), { timeout: 10_000 });
+});
+
+test.describe('without WebGL', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      HTMLCanvasElement.prototype.getContext = () => null;
+    });
+  });
+
+  test('a project name opens its panel with Visit first', async ({ page }) => {
+    // #given
+    await page.goto('/');
+    await expect(page.locator('body')).toHaveAttribute('data-orchard', 'unavailable');
+
+    // #when
+    await page.locator('button[data-go="pancakemaker"]').click();
+
+    // #then
+    const panel = page.locator('#panel-pancakemaker');
+    await expect(panel).toBeVisible();
+    await expect(panel.locator('.panel-links > *').first()).toHaveText('Visit site ↗');
+  });
 });

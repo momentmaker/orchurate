@@ -13,7 +13,7 @@ export function initKeys(doc: Document = document, win: Window = window): void {
     if (doc.querySelector('dialog[open]') || isTyping(e.target)) return;
     const index = digitIndex(e);
     if (index === null) return;
-    const button = doc.querySelectorAll<HTMLButtonElement>('button[data-open]')[index];
+    const button = doc.querySelectorAll<HTMLButtonElement>('button[data-go]')[index];
     if (!button) return;
     e.preventDefault();
     button.focus();

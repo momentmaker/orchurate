@@ -40,6 +40,15 @@ export function initPanels(doc: Document = document, win: Window = window): { op
     button.addEventListener('click', () => open(button.dataset.open ?? '')),
   );
 
+  doc.querySelectorAll<HTMLButtonElement>('button[data-go]').forEach((button) =>
+    button.addEventListener('click', () => {
+      const id = button.dataset.go ?? '';
+      const state = doc.body.dataset.orchard;
+      if (state === 'running' || state === 'frozen') emit(win, 'orchard:focus', { id });
+      else open(id);
+    }),
+  );
+
   doc.querySelectorAll<HTMLElement>('li[data-project]').forEach((li) => {
     li.addEventListener('mouseenter', () => emit(win, 'orchard:highlight', { id: li.dataset.project }));
     li.addEventListener('mouseleave', () => emit(win, 'orchard:highlight', { id: null }));
@@ -55,18 +64,6 @@ export function initPanels(doc: Document = document, win: Window = window): { op
     const id = panelIdFromHash(win.location.hash, ids);
     if (id) open(id);
   });
-
-  const toggle = doc.querySelector<HTMLButtonElement>('.list-toggle');
-  const items = doc.getElementById('project-list-items');
-  if (toggle && items) {
-    const setExpanded = (expanded: boolean) => {
-      toggle.setAttribute('aria-expanded', String(expanded));
-      items.hidden = !expanded;
-    };
-    toggle.hidden = false;
-    toggle.addEventListener('click', () => setExpanded(toggle.getAttribute('aria-expanded') !== 'true'));
-    if (win.matchMedia('(max-width: 720px)').matches) setExpanded(false);
-  }
 
   doc.querySelectorAll<HTMLButtonElement>('button[data-share]').forEach((button) =>
     button.addEventListener('click', async () => {

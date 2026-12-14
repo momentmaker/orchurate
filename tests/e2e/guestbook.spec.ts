@@ -24,7 +24,7 @@ test.describe('when the guestbook is configured', () => {
     expect(requests).toEqual([]);
 
     // #when
-    await page.locator('#guestbook [data-plant]').click();
+    await page.locator('#dock [data-plant]').click();
 
     // #then
     await expect(page.locator('#guestbook-panel')).toBeVisible();
@@ -34,7 +34,7 @@ test.describe('when the guestbook is configured', () => {
   test('the GitHub link remains when giscus is blocked', async ({ page }) => {
     await page.route('**/giscus.app/**', (route) => route.abort());
     await page.goto('/');
-    await page.locator('#guestbook [data-plant]').click();
+    await page.locator('#dock [data-plant]').click();
     await expect(page.locator('#guestbook-panel a[href*="/discussions/"]')).toBeVisible();
   });
 });

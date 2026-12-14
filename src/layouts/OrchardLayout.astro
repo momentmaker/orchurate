@@ -10,6 +10,7 @@ import ProjectPanel from '../components/ProjectPanel.astro';
 import type { PageMeta } from '../lib/seo';
 import { WHAT_IS } from '../lib/seo';
 import type { Overview } from '../lib/types';
+import { walkOrder } from '../orchard/spiral';
 
 interface Props {
   overview: Overview;
@@ -23,6 +24,10 @@ const { projects } = overview;
 const guestbookOn = guestbookEnabled();
 const guestbookUrl = guestbookOn ? discussionUrl() : null;
 const github = (repo?: string) => (repo ? `https://github.com/${repo}` : undefined);
+const order = walkOrder(projects);
+const vaultCount = projects.filter((p) => p.entry.zone === 'vault').length;
+const facts = `${projects.length} projects${vaultCount ? ` · ${vaultCount} seed vault` : ''}`;
+const seedCount = overview.guestbook.length;
 ---
 
 <!doctype html>
@@ -31,20 +36,21 @@ const github = (repo?: string) => (repo ? `https://github.com/${repo}` : undefin
     <Head meta={meta} jsonLd={jsonLd} />
   </head>
   <body data-orchard="loading" data-initial-panel={initialPanel}>
-    <a class="skip" href="#projects">Skip the orchard</a>
-
-    <header class="site-header">
+    <header class="site-header" id="site-header">
       <h1 class="wordmark"><img class="mark" src="/logo.svg" alt="" width="30" height="30" />orchurate</h1>
       <p class="lede">Open source, grown in public. Every tree is made of its project's own code.</p>
+      <p class="facts">{facts}<span id="sky-facts"></span></p>
+      <a class="skip" href="#project-list">Skip the orchard</a>
     </header>
+    <p class="walk-hint" aria-hidden="true">scroll to walk in ↓</p>
 
     <nav class="project-list" id="project-list" aria-label="Projects">
-      <button class="list-toggle" type="button" aria-expanded="true" aria-controls="project-list-items" hidden>Projects</button>
+      <button class="list-toggle" type="button" aria-expanded="true" aria-controls="project-list-items">Projects · {projects.length} ▾</button>
       <ol id="project-list-items">
         {
           projects.map((p, i) => (
             <li data-project={p.entry.id}>
-              <button type="button" class="open-panel" data-open={p.entry.id}>
+              <button type="button" class="open-panel" data-go={p.entry.id}>
                 <span class="num" aria-hidden="true">{i < 9 ? i + 1 : ''}</span>
                 {p.entry.name}
               </button>
@@ -57,27 +63,64 @@ const github = (repo?: string) => (repo ? `https://github.com/${repo}` : undefin
       </ol>
     </nav>
 
+    <div class="caption-leader" id="caption-leader" hidden></div>
+    <aside class="caption" id="caption" aria-label="Nearest tree" hidden>
+      <p class="caption-head"><span class="caption-name" id="caption-name"></span><span class="caption-kind" id="caption-kind"></span></p>
+      <p class="caption-tagline" id="caption-tagline"></p>
+      <p class="caption-links">
+        <a class="visit" id="caption-visit" href="/">Visit site ↗</a>
+        <span class="soon" id="caption-soon" hidden>Coming soon</span>
+        <a class="gh" id="caption-gh" href="/">GitHub</a>
+        <button type="button" class="more" id="caption-more" data-open="">More ›</button>
+      </p>
+      <p class="caption-tended" id="caption-tended"></p>
+    </aside>
+
+    <section class="clearing-card" id="clearing-card" aria-labelledby="clearing-heading">
+      <h2 id="clearing-heading">The clearing</h2>
+      <p>{WHAT_IS}</p>
+      <p class="clearing-actions" id="clearing-actions">
+        {guestbookOn && <button type="button" class="corner-button plant" data-plant>Plant a seed</button>}
+        {guestbookOn && seedCount > 0 && <span class="seed-count">{seedCount} {seedCount === 1 ? 'seed' : 'seeds'} in the bed below</span>}
+      </p>
+      <p class="credits">
+        Grown by <a href="https://github.com/momentmaker">momentmaker</a> · <a href="https://github.com/momentmaker/orchurate">source</a> · MIT
+      </p>
+      <p><a href="/anomaly/" data-anomaly-unlock hidden>✦ The Anomaly</a></p>
+      <button type="button" class="back" data-station="1">↑ Back to the first tree</button>
+    </section>
+
+    <nav class="dock" id="dock" aria-label="Orchard controls">
+      <button type="button" class="corner-button dock-projects" id="dock-projects" aria-expanded="false" aria-controls="project-list">Projects</button>
+      {guestbookOn && <button type="button" class="corner-button dock-plant" data-plant>Plant a seed</button>}
+      <div class="capture">
+        <button type="button" id="capture-button" class="corner-button" aria-expanded="false" aria-controls="capture-menu">Capture</button>
+        <div id="capture-menu" class="capture-menu" hidden>
+          <button type="button" data-capture="screen">This screen</button>
+          <button type="button" data-capture="desktop5k">Desktop 5K</button>
+          <button type="button" data-capture="phone">Phone</button>
+          <button type="button" data-capture="text">Plain text</button>
+          <button type="button" data-capture="golden" data-anomaly-unlock hidden>Golden ✦</button>
+          <p class="capture-status" id="capture-status" aria-live="polite"></p>
+        </div>
+      </div>
+      <button type="button" id="sound-toggle" class="corner-button" aria-pressed="false">Sound off</button>
+    </nav>
+
+    <nav class="trail" id="trail" aria-label="Walk">
+      {order.map((projectIndex, w) => (
+        <button type="button" data-station={w + 1} aria-label={projects[projectIndex].entry.name}><span aria-hidden="true"></span></button>
+      ))}
+      <button type="button" data-station={order.length + 1} aria-label="The clearing">⌂</button>
+    </nav>
+    <p class="sr-only" id="walk-announcer" aria-live="polite"></p>
+
     <main>
       <div class="orchard-track" id="orchard-track">
         <div class="orchard" id="orchard">
           <div class="canvas-host" id="canvas-host" aria-hidden="true"></div>
           <nav class="tags" id="tags" aria-label="Trees"></nav>
         </div>
-      </div>
-      <div class="orchard-corner" id="orchard-corner">
-        {guestbookOn && <button type="button" class="corner-button" data-plant>Plant a seed</button>}
-        <div class="capture">
-          <button type="button" id="capture-button" class="corner-button" aria-expanded="false" aria-controls="capture-menu">Capture scan</button>
-          <div id="capture-menu" class="capture-menu" hidden>
-            <button type="button" data-capture="screen">This screen</button>
-            <button type="button" data-capture="desktop5k">Desktop 5K</button>
-            <button type="button" data-capture="phone">Phone</button>
-            <button type="button" data-capture="text">Plain text</button>
-            <button type="button" data-capture="golden" data-anomaly-unlock hidden>Golden ✦</button>
-            <p class="capture-status" id="capture-status" aria-live="polite"></p>
-          </div>
-        </div>
-        <button type="button" id="sound-toggle" class="corner-button" aria-pressed="false">Sound off</button>
       </div>
 
       <section class="plain-list" id="projects" aria-labelledby="projects-heading">
@@ -152,6 +195,7 @@ const github = (repo?: string) => (repo ? `https://github.com/${repo}` : undefin
 
     <script>
       import { initPanels } from '../ui/panels';
+      import { initIndexList } from '../ui/index-list';
       import { initAnomalyUnlocks } from '../ui/anomaly-ui';
       import { initKeys } from '../ui/keys';
       import { initGuestbook } from '../ui/guestbook';
@@ -159,6 +203,7 @@ const github = (repo?: string) => (repo ? `https://github.com/${repo}` : undefin
       import { startOrchard } from '../orchard/main';
 
       initPanels();
+      initIndexList();
       initKeys();
       initGuestbook(GUESTBOOK);
       initAnomalyUnlocks();

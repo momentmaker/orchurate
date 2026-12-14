@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { markAnomalyFound } from '../ui/anomaly-store';
 import { revealAnomalyUnlocks } from '../ui/anomaly-ui';
 import { anomalyHit } from './anomaly';
-import { atmosphereFor } from './atmosphere';
+import { atmosphereFor, moonPhaseName } from './atmosphere';
 import { createAtmosphereView, FOREST_MARGIN } from './atmosphere-view';
 import { nearestSeed } from './nursery';
 import { createNursery } from './nursery-view';
@@ -24,6 +24,8 @@ function attachAtmosphere(handle: OrchardHandle, now: () => Date): void {
     const atm = atmosphereFor(now());
     view.apply(atm);
     document.body.dataset.sky = atm.phase;
+    const facts = document.getElementById('sky-facts');
+    if (facts) facts.textContent = `the sky tonight: ${moonPhaseName(atm.moon.phase)}`;
     handle.requestRender();
   };
   update();

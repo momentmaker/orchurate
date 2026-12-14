@@ -1,8 +1,11 @@
 import { expect, test } from '@playwright/test';
 
 test('the unlocks stay hidden until the Anomaly is found', async ({ page }) => {
+  // #when
   await page.goto('/');
-  await expect(page.locator('footer a[href="/anomaly/"]')).toBeHidden();
+
+  // #then
+  await expect(page.locator('#clearing-card a[href="/anomaly/"]')).toBeHidden();
 });
 
 test.describe('after finding the Anomaly', () => {
@@ -11,13 +14,17 @@ test.describe('after finding the Anomaly', () => {
   });
 
   test('the lore link and golden wallpaper are unlocked', async ({ page }) => {
-    // #when
+    // #given
     await page.goto('/');
     await expect(page.locator('body')).toHaveAttribute('data-orchard', 'running', { timeout: 30_000 });
+
+    // #when
+    await page.keyboard.press('End');
+    await expect(page.locator('body')).toHaveAttribute('data-walk', 'clearing', { timeout: 10_000 });
     await page.locator('#capture-button').click();
 
     // #then
-    await expect(page.locator('footer a[href="/anomaly/"]')).toBeVisible();
+    await expect(page.locator('#clearing-card a[href="/anomaly/"]')).toBeVisible();
     await expect(page.locator('[data-capture="golden"]')).toBeVisible();
   });
 });
