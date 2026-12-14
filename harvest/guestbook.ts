@@ -12,10 +12,10 @@ export interface RawComment {
   isMinimized: boolean;
 }
 
-const QUERY = `query($owner:String!,$name:String!,$number:Int!,$after:String){repository(owner:$owner,name:$name){discussion(number:$number){comments(first:100,after:$after){pageInfo{hasNextPage endCursor} nodes{author{login} bodyText createdAt isMinimized}}}}}`;
+const QUERY = `query($owner:String!,$name:String!,$number:Int!,$before:String){repository(owner:$owner,name:$name){discussion(number:$number){comments(last:100,before:$before){pageInfo{hasPreviousPage startCursor} nodes{author{login} bodyText createdAt isMinimized}}}}}`;
 
 interface CommentsPage {
-  data?: { repository?: { discussion?: { comments: { pageInfo: { hasNextPage: boolean; endCursor: string | null }; nodes: RawComment[] } } | null } };
+  data?: { repository?: { discussion?: { comments: { pageInfo: { hasPreviousPage: boolean; startCursor: string | null }; nodes: RawComment[] } } | null } };
   errors?: { message: string }[];
 }
 
@@ -23,12 +23,12 @@ export async function fetchComments(repo: string, number: number, fetchFn: Fetch
   if (!token) throw new Error('reading Discussions needs GITHUB_TOKEN');
   const [owner, name] = repo.split('/');
   const comments: RawComment[] = [];
-  let after: string | null = null;
+  let before: string | null = null;
   do {
     const res = await fetchFn('https://api.github.com/graphql', {
       method: 'POST',
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', 'User-Agent': 'orchurate-harvest' },
-      body: JSON.stringify({ query: QUERY, variables: { owner, name, number, after } }),
+      body: JSON.stringify({ query: QUERY, variables: { owner, name, number, before } }),
     });
     if (!res.ok) throw new Error(`GitHub GraphQL ${res.status}`);
     const body = (await res.json()) as CommentsPage;
@@ -36,8 +36,8 @@ export async function fetchComments(repo: string, number: number, fetchFn: Fetch
     const page = body.data?.repository?.discussion?.comments;
     if (!page) throw new Error(`discussion #${number} not found in ${repo}`);
     comments.push(...page.nodes);
-    after = page.pageInfo.hasNextPage ? page.pageInfo.endCursor : null;
-  } while (after && comments.length < MAX_COMMENTS);
+    before = page.pageInfo.hasPreviousPage ? page.pageInfo.startCursor : null;
+  } while (before && comments.length < MAX_COMMENTS);
   return comments.slice(0, MAX_COMMENTS);
 }
 

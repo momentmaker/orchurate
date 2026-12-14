@@ -26,7 +26,7 @@ const imagesOnly = makeRepo([{ message: 'art', time: 1_700_000_000, files: { 'a.
 const okFetch: FetchFn = async (url) => {
   if (url === 'https://api.github.com/graphql') {
     return new Response(JSON.stringify({ data: { repository: { discussion: { comments: {
-      pageInfo: { hasNextPage: false, endCursor: null },
+      pageInfo: { hasPreviousPage: false, startCursor: null },
       nodes: [{ author: { login: 'ada' }, bodyText: 'hi 🌻', createdAt: '2026-12-01T00:00:00Z', isMinimized: false }],
     } } } } }));
   }

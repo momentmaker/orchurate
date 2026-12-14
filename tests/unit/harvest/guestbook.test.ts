@@ -49,10 +49,10 @@ describe('toSeeds', () => {
 });
 
 describe('fetchComments', () => {
-  const page = (nodes: RawComment[], hasNextPage: boolean, endCursor: string | null) =>
-    new Response(JSON.stringify({ data: { repository: { discussion: { comments: { pageInfo: { hasNextPage, endCursor }, nodes } } } } }));
+  const page = (nodes: RawComment[], hasPreviousPage: boolean, startCursor: string | null) =>
+    new Response(JSON.stringify({ data: { repository: { discussion: { comments: { pageInfo: { hasPreviousPage, startCursor }, nodes } } } } }));
 
-  it('pages through all comments', async () => {
+  it('pages backward through all comments from the newest end', async () => {
     // #given
     const bodies: string[] = [];
     const fetchFn: FetchFn = async (_url, init) => {
@@ -65,7 +65,23 @@ describe('fetchComments', () => {
 
     // #then
     expect(comments.map((c) => c.bodyText)).toEqual(['hello orchard', 'second']);
-    expect(JSON.parse(bodies[1]).variables).toMatchObject({ owner: 'o', name: 'r', number: 7, after: 'c1' });
+    expect(JSON.parse(bodies[1]).variables).toMatchObject({ owner: 'o', name: 'r', number: 7, before: 'c1' });
+  });
+
+  it('keeps the newest 500 comments when the discussion is longer', async () => {
+    // #given
+    let requests = 0;
+    const fullPage = (): Response => {
+      requests += 1;
+      return page(Array.from({ length: 100 }, () => comment()), true, `c${requests}`);
+    };
+
+    // #when
+    const comments = await fetchComments('o/r', 7, async () => fullPage(), 'token');
+
+    // #then
+    expect(comments).toHaveLength(500);
+    expect(requests).toBe(5);
   });
 
   it('needs a token', async () => {
