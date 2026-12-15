@@ -355,7 +355,7 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
     if (lift && (Math.abs(cam.t - lift.station) < 0.05 || (!traveller.running() && Math.abs(target - lift.station) > 0.05))) lift = null;
     const before = path.positionAt(cam.t);
     cam = reducedMotion || snapNext ? { t: target, v: 0 } : stepWalk(cam, target, dt, lift?.cap ?? MAX_T_SPEED);
-    uAlong.value = walkerAlong(cam.t, glowStations);
+    uAlong.value = walkerAlong(reducedMotion ? Math.round(cam.t) : cam.t, glowStations);
     swayAmplitude = reducedMotion ? 0 : stepSway(swayAmplitude, now - lastInput > IDLE_MS, dt);
     const sway = swayAmplitude * Math.sin((now / 1000) * 0.15);
     const k = 1 - Math.exp(-dt * LEAN_RATE);
