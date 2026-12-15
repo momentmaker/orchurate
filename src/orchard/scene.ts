@@ -28,6 +28,7 @@ import { stepFrom, walkStep } from './walk-input';
 import {
   BOB_HEIGHT,
   bobOffset,
+  frameDt,
   MAX_T_SPEED,
   PHONE_BOB_HEIGHT,
   stepBob,
@@ -356,7 +357,7 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
   };
 
   function frame(now: number): void {
-    const dt = Math.min(0.1, (now - last) / 1000);
+    const dt = frameDt(now - last);
     last = now;
     if (canvasHost.clientWidth !== sizedWidth || canvasHost.clientHeight !== sizedHeight) resize();
     const target = currentTarget();

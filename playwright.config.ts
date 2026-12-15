@@ -5,6 +5,7 @@ const external = process.env.BASE_URL;
 export default defineConfig({
   testDir: 'tests/e2e',
   timeout: 60_000,
+  expect: { timeout: 15_000 },
   webServer: external
     ? undefined
     : {

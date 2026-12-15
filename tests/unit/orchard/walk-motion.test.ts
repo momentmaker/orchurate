@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { V3 } from '../../../src/orchard/camera';
 import {
-  BOB_FULL_SPEED, bobOffset, CAP_RATE, MAX_T_SPEED, STEP_LENGTH, stepBob, stepCap, stepGaze, stepWalk, type BobState, type WalkState,
+  frameDt,   BOB_FULL_SPEED, bobOffset, CAP_RATE, MAX_T_SPEED, STEP_LENGTH, stepBob, stepCap, stepGaze, stepWalk, type BobState, type WalkState,
 } from '../../../src/orchard/walk-motion';
 
 const FRAME = 1 / 60;
@@ -219,5 +219,33 @@ describe('footstep bob', () => {
 
     // #then
     expect(s.amp).toBe(0);
+  });
+});
+
+describe('frame time', () => {
+  it('lets a slow device keep pace with real time, settling as soon as a fast one', () => {
+    // #given
+    const settle = (fps: number): number => {
+      let s: WalkState = { t: 0, v: 0 };
+      let elapsed = 0;
+      while (Math.abs(s.t - 1) > 0.01 && elapsed < 30) {
+        const dt = frameDt(1000 / fps);
+        s = stepWalk(s, 1, dt);
+        elapsed += 1 / fps;
+      }
+      return elapsed;
+    };
+
+    // #when
+    const fast = settle(60);
+    const slow = settle(4);
+
+    // #then
+    expect(slow).toBeLessThan(fast * 1.15);
+  });
+
+  it('caps a frame after a long pause so the walk does not leap', () => {
+    // #then
+    expect(frameDt(5000)).toBe(0.25);
   });
 });

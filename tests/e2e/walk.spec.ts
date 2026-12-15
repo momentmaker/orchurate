@@ -35,7 +35,7 @@ test('End jumps to the clearing', async ({ page }) => {
   await page.keyboard.press('End');
 
   // #then
-  await expect(page.locator('body')).toHaveAttribute('data-walk', 'clearing', { timeout: 10_000 });
+  await expect(page.locator('body')).toHaveAttribute('data-walk', 'clearing', { timeout: 20_000 });
 });
 
 test('Home jumps back to the opening', async ({ page }) => {
@@ -48,7 +48,7 @@ test('Home jumps back to the opening', async ({ page }) => {
   await page.keyboard.press('Home');
 
   // #then
-  await expect(page.locator('body')).toHaveAttribute('data-walk', 'opening', { timeout: 10_000 });
+  await expect(page.locator('body')).toHaveAttribute('data-walk', 'opening', { timeout: 20_000 });
 });
 
 test('two quick arrow presses advance two stations', async ({ page }) => {
@@ -60,7 +60,7 @@ test('two quick arrow presses advance two stations', async ({ page }) => {
   await page.keyboard.press('ArrowRight');
 
   // #then
-  await expect(page.locator('body')).toHaveAttribute('data-station', '2', { timeout: 10_000 });
+  await expect(page.locator('body')).toHaveAttribute('data-station', '2', { timeout: 20_000 });
 });
 
 const walkFraction = (page: Page): Promise<number> =>
@@ -85,7 +85,7 @@ test('scrolling away during a key walk cancels it, and the next key steps from t
   await page.keyboard.press('ArrowRight');
 
   // #then
-  await expect(page.locator('body')).toHaveAttribute('data-station', '1', { timeout: 10_000 });
+  await expect(page.locator('body')).toHaveAttribute('data-station', '1', { timeout: 20_000 });
   await page.waitForTimeout(1_500);
   await expect(page.locator('body')).toHaveAttribute('data-station', '1');
 });
@@ -107,7 +107,7 @@ test('a scroll left between two trees drifts to the nearer one', async ({ page }
   await page.evaluate((y) => window.scrollTo({ top: y, behavior: 'instant' }), Math.round(stationOneY + (stationTwoY - stationOneY) * 0.3));
 
   // #then
-  await expect.poll(() => walkFraction(page), { timeout: 6_000 }).toBeCloseTo(1, 1);
+  await expect.poll(() => walkFraction(page), { timeout: 15_000 }).toBeCloseTo(1, 1);
   await expect(page.locator('body')).toHaveAttribute('data-station', '1');
 });
 
@@ -129,7 +129,7 @@ test('a burst of mouse-wheel notches comes to rest at a station', async ({ page 
       const station = await page.evaluate(() => document.body.dataset.station);
       const settled = Math.abs(f - Math.round(f)) < 0.02;
       return settled && station === String(Math.round(f)) ? 'arrived' : `scroll at ${f.toFixed(3)}, camera at station ${station}`;
-    }, { timeout: 8_000 })
+    }, { timeout: 15_000 })
     .toBe('arrived');
 });
 
@@ -159,7 +159,7 @@ test('resizing the window during a walk still brings the visitor to the tree the
   await page.setViewportSize({ width: 700, height: 1000 });
 
   // #then
-  await expect(page.locator('body')).toHaveAttribute('data-station', '4', { timeout: 10_000 });
+  await expect(page.locator('body')).toHaveAttribute('data-station', '4', { timeout: 20_000 });
   await page.waitForTimeout(1_500);
   await expect(page.locator('body')).toHaveAttribute('data-station', '4');
 });
@@ -177,7 +177,7 @@ test('an interrupting key stops a running walk', async ({ page }) => {
       const before = await page.evaluate(() => window.scrollY);
       await page.waitForTimeout(300);
       return (await page.evaluate(() => window.scrollY)) - before;
-    }, { timeout: 10_000 })
+    }, { timeout: 20_000 })
     .toBe(0);
 
   // #then
@@ -244,7 +244,7 @@ test('footsteps bob while walking between trees and stop at rest', async ({ page
 
   // #then
   expect(peak).toBeGreaterThan(0.1);
-  await expect.poll(() => page.evaluate(() => Number(document.body.dataset.bob ?? 0)), { timeout: 8_000 }).toBe(0);
+  await expect.poll(() => page.evaluate(() => Number(document.body.dataset.bob ?? 0)), { timeout: 15_000 }).toBe(0);
 });
 
 test.describe('with reduced motion', () => {

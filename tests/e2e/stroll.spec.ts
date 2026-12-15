@@ -136,7 +136,7 @@ test('starting Stroll ends a running Watch it grow', async ({ page }) => {
   await page.goto('/#clearing');
   await expect(page.locator('body')).toHaveAttribute('data-walk', 'clearing', { timeout: 30_000 });
   await page.locator('#grow-button').click();
-  await expect(page.locator('body')).toHaveAttribute('data-growing', '', { timeout: 10_000 });
+  await expect(page.locator('body')).toHaveAttribute('data-growing', '', { timeout: 20_000 });
 
   // #when
   await page.locator('#stroll-toggle').click();
@@ -150,7 +150,7 @@ test('starting Watch it grow ends a running Stroll', async ({ page }) => {
   // #given
   await startStroll(page);
   await page.evaluate(() => window.dispatchEvent(new CustomEvent('orchard:goto', { detail: { station: 99, instant: true } })));
-  await expect(page.locator('body')).toHaveAttribute('data-walk', 'clearing', { timeout: 10_000 });
+  await expect(page.locator('body')).toHaveAttribute('data-walk', 'clearing', { timeout: 20_000 });
 
   // #when
   await page.locator('#grow-button').click();

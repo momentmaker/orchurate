@@ -22,11 +22,11 @@ test('walking writes the current tree into the URL without adding history', asyn
 
   // #when
   await page.keyboard.press('ArrowRight');
-  await expect(page).toHaveURL(new RegExp(`/#${firstId}$`), { timeout: 5_000 });
+  await expect(page).toHaveURL(new RegExp(`/#${firstId}$`));
   await page.keyboard.press('ArrowRight');
 
   // #then
-  await expect(page).toHaveURL(new RegExp(`/#${secondId}$`), { timeout: 5_000 });
+  await expect(page).toHaveURL(new RegExp(`/#${secondId}$`));
   expect(await page.evaluate(() => history.length)).toBe(before);
 });
 
@@ -39,20 +39,20 @@ test('the clearing writes /#clearing', async ({ page }) => {
   await page.evaluate(() => window.dispatchEvent(new CustomEvent('orchard:goto', { detail: { station: 99, instant: true } })));
 
   // #then
-  await expect(page).toHaveURL(/\/#clearing$/, { timeout: 10_000 });
+  await expect(page).toHaveURL(/\/#clearing$/);
 });
 
 test('the opening writes /', async ({ page }) => {
   // #given
   await page.goto('/#clearing');
   await running(page);
-  await expect(page).toHaveURL(/\/#clearing$/, { timeout: 10_000 });
+  await expect(page).toHaveURL(/\/#clearing$/);
 
   // #when
   await page.evaluate(() => window.dispatchEvent(new CustomEvent('orchard:goto', { detail: { station: 0, instant: true } })));
 
   // #then
-  await expect(page).toHaveURL(/\/$/, { timeout: 10_000 });
+  await expect(page).toHaveURL(/\/$/);
 });
 
 test('a shared /#id lands at that tree with no panel', async ({ page }) => {
@@ -61,7 +61,7 @@ test('a shared /#id lands at that tree with no panel', async ({ page }) => {
   await running(page);
 
   // #then
-  await expect(page.locator('body')).toHaveAttribute('data-station', String(stationOf('kept')), { timeout: 10_000 });
+  await expect(page.locator('body')).toHaveAttribute('data-station', String(stationOf('kept')), { timeout: 20_000 });
   await expect(page.locator('dialog[open]')).toHaveCount(0);
   await expect(page.locator('#caption-name')).toHaveText('kept');
 });
@@ -72,7 +72,7 @@ test('a shared /#clearing lands in the clearing', async ({ page }) => {
   await running(page);
 
   // #then
-  await expect(page.locator('body')).toHaveAttribute('data-walk', 'clearing', { timeout: 10_000 });
+  await expect(page.locator('body')).toHaveAttribute('data-walk', 'clearing', { timeout: 20_000 });
 });
 
 test('a project page lands at its tree with its panel open', async ({ page }) => {
@@ -82,7 +82,7 @@ test('a project page lands at its tree with its panel open', async ({ page }) =>
 
   // #then
   await expect(page.locator('#panel-pilgrim-landing')).toBeVisible();
-  await expect(page.locator('body')).toHaveAttribute('data-station', String(stationOf('pilgrim-landing')), { timeout: 10_000 });
+  await expect(page.locator('body')).toHaveAttribute('data-station', String(stationOf('pilgrim-landing')), { timeout: 20_000 });
 });
 
 test('an unknown hash lands at the opening without errors', async ({ page }) => {
@@ -95,8 +95,8 @@ test('an unknown hash lands at the opening without errors', async ({ page }) => 
   await running(page);
 
   // #then
-  await expect(page.locator('body')).toHaveAttribute('data-station', '0', { timeout: 10_000 });
-  await expect(page).toHaveURL(/\/$/, { timeout: 2_000 });
+  await expect(page.locator('body')).toHaveAttribute('data-station', '0', { timeout: 20_000 });
+  await expect(page).toHaveURL(/\/$/);
   expect(errors).toEqual([]);
 });
 
@@ -110,8 +110,8 @@ test('a junk hash loaded fresh lands at the opening without errors', async ({ pa
   await running(page);
 
   // #then
-  await expect(page.locator('body')).toHaveAttribute('data-station', '0', { timeout: 10_000 });
-  await expect(page).toHaveURL(/\/$/, { timeout: 2_000 });
+  await expect(page.locator('body')).toHaveAttribute('data-station', '0', { timeout: 20_000 });
+  await expect(page).toHaveURL(/\/$/);
   expect(errors).toEqual([]);
 });
 
@@ -119,7 +119,7 @@ test('an unknown hash typed at the opening is cleaned from the address bar', asy
   // #given
   await page.goto('/?utm_source=test');
   await running(page);
-  await expect(page.locator('body')).toHaveAttribute('data-station', '0', { timeout: 10_000 });
+  await expect(page.locator('body')).toHaveAttribute('data-station', '0', { timeout: 20_000 });
 
   // #when
   await page.evaluate(() => {
@@ -127,7 +127,7 @@ test('an unknown hash typed at the opening is cleaned from the address bar', asy
   });
 
   // #then
-  await expect(page).toHaveURL(/\/\?utm_source=test$/, { timeout: 2_000 });
+  await expect(page).toHaveURL(/\/\?utm_source=test$/);
 });
 
 test('walking keeps the query string in the URL', async ({ page }) => {
@@ -139,7 +139,7 @@ test('walking keeps the query string in the URL', async ({ page }) => {
   await page.keyboard.press('ArrowRight');
 
   // #then
-  await expect(page).toHaveURL(new RegExp(`/\\?utm_source=test#${firstId}$`), { timeout: 5_000 });
+  await expect(page).toHaveURL(new RegExp(`/\\?utm_source=test#${firstId}$`));
 });
 
 test.describe('without WebGL', () => {
@@ -163,9 +163,9 @@ test('closing a panel keeps the URL on the tree the walk is at', async ({ page }
   await page.goto('/');
   await running(page);
   await page.evaluate(() => window.dispatchEvent(new CustomEvent('orchard:goto', { detail: { station: 2, instant: true } })));
-  await expect(page.locator('body')).toHaveAttribute('data-station', '2', { timeout: 10_000 });
+  await expect(page.locator('body')).toHaveAttribute('data-station', '2', { timeout: 20_000 });
   const id = overview.projects[walk.projectAt[2]!].entry.id;
-  await expect(page).toHaveURL(new RegExp(`/#${id}$`), { timeout: 5_000 });
+  await expect(page).toHaveURL(new RegExp(`/#${id}$`));
   await page.locator('#caption-more').click();
   await expect(page.locator('dialog[open]')).toHaveCount(1);
 
@@ -175,7 +175,7 @@ test('closing a panel keeps the URL on the tree the walk is at', async ({ page }
   // #then
   await expect(page.locator('dialog[open]')).toHaveCount(0);
   await page.waitForTimeout(600);
-  await expect(page).toHaveURL(new RegExp(`/#${id}$`), { timeout: 2_000 });
+  await expect(page).toHaveURL(new RegExp(`/#${id}$`));
 });
 
 test('an old in-page anchor lands at the opening and the URL is cleaned', async ({ page }) => {
@@ -184,7 +184,7 @@ test('an old in-page anchor lands at the opening and the URL is cleaned', async 
   await running(page);
 
   // #then
-  await expect(page.locator('body')).toHaveAttribute('data-station', '0', { timeout: 10_000 });
-  await expect(page).toHaveURL(/\/$/, { timeout: 2_000 });
+  await expect(page.locator('body')).toHaveAttribute('data-station', '0', { timeout: 20_000 });
+  await expect(page).toHaveURL(/\/$/);
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
 });

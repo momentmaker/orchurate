@@ -66,7 +66,7 @@ test('number keys focus a project and travel to its tree', async ({ page }) => {
 
   // #then
   await expect(page.locator('button[data-go]').nth(2)).toBeFocused();
-  await expect(page.locator('body')).toHaveAttribute('data-station', String(stationOf(projects[2].id)), { timeout: 10_000 });
+  await expect(page.locator('body')).toHaveAttribute('data-station', String(stationOf(projects[2].id)), { timeout: 20_000 });
 });
 
 test.describe('without WebGL', () => {

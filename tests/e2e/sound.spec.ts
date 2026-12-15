@@ -89,18 +89,18 @@ test('the nearest tree gets the loudest voice and the clearing plays them all', 
         window.addEventListener('orchard:voices', (e) => resolve((e as CustomEvent<{ levels: Array<{ index: number; level: number }> }>).detail.levels), { once: true })),
     );
 
+  const soloAtTree = async (): Promise<boolean> => {
+    const mix = await nextMix();
+    return mix.length <= 2 && Math.max(...mix.map((v) => v.level)) > 0.9;
+  };
+
   // #when
   await page.evaluate(() => window.dispatchEvent(new CustomEvent('orchard:goto', { detail: { station: 2, instant: true } })));
-  await page.waitForTimeout(600);
-  const atTree = await nextMix();
+  await expect.poll(soloAtTree).toBe(true);
   await page.evaluate(() => window.dispatchEvent(new CustomEvent('orchard:goto', { detail: { station: 99, instant: true } })));
-  await page.waitForTimeout(600);
-  const atClearing = await nextMix();
 
   // #then
-  expect(atTree.length).toBeLessThanOrEqual(2);
-  expect(Math.max(...atTree.map((v) => v.level))).toBeGreaterThan(0.9);
-  expect(atClearing.length).toBeGreaterThan(2);
+  await expect.poll(async () => (await nextMix()).length).toBeGreaterThan(2);
 });
 
 test('turning sound on at a tree builds its voice without errors', async ({ page }) => {

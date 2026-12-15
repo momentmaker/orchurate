@@ -10,6 +10,7 @@ export const BOB_ROLL_DEG = 0.3;
 export const STEP_LENGTH = 1.6;
 export const BOB_FULL_SPEED = 8;
 export const BOB_FADE_RATE = 6;
+export const MAX_FRAME_DT = 0.25;
 const SUBSTEP = 1 / 120;
 const RAD = Math.PI / 180;
 
@@ -73,4 +74,8 @@ export function stepBob(s: BobState, distance: number, dt: number, walking: bool
 export function bobOffset(s: BobState, height: number): { y: number; roll: number } {
   if (s.amp === 0) return { y: 0, roll: 0 };
   return { y: s.amp * height * Math.sin(s.phase), roll: s.amp * BOB_ROLL_DEG * RAD * Math.sin(s.phase / 2) };
+}
+
+export function frameDt(elapsedMs: number): number {
+  return Math.min(MAX_FRAME_DT, Math.max(0, elapsedMs) / 1000);
 }
