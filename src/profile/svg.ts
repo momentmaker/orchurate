@@ -6,11 +6,12 @@ export const MODES: Mode[] = ['day', 'night'];
 export const SOURCE_NOTE =
   "<!-- know within, do without · this orchard grows from the code of momentmaker's projects · walk it at https://orchurate.com -->";
 
+const MONO = 'ui-monospace,SFMono-Regular,Menlo,Consolas,"DejaVu Sans Mono",monospace';
+
 export interface SvgParts {
   width: number;
   height: number;
   title: string;
-  fontBase64: string;
   css: string;
   body: string;
 }
@@ -45,8 +46,7 @@ export function phaseFor(mode: Mode): SkyPhase {
 
 export function svgDocument(p: SvgParts): string {
   const style =
-    `@font-face{font-family:"JetBrains Mono";src:url(data:font/woff2;base64,${p.fontBase64}) format("woff2")}` +
-    'text{font-family:"JetBrains Mono",ui-monospace,monospace}' +
+    `text{font-family:${MONO}}` +
     p.css +
     '@media (prefers-reduced-motion:reduce){*{animation:none!important}}';
   return [

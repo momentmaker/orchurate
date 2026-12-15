@@ -63,7 +63,6 @@ export function tileSvg(input: ProfileInput, project: OverviewProject, mode: Mod
     width: TILE_W,
     height: TILE_H,
     title: `${project.entry.name}: ${project.entry.tagline}`,
-    fontBase64: input.fontBase64,
     css: BREEZE_CSS + SAP_CSS,
     body: parts.join(''),
   });

@@ -3,7 +3,7 @@ import { cut, dateKey, escapeXml, hex, phaseFor, round, SOURCE_NOTE, svgDocument
 import { xmlProblems } from '../../helpers/xml';
 
 const doc = (): string =>
-  svgDocument({ width: 10, height: 20, title: 'a & <b>', fontBase64: 'QUJD', css: '.x{fill:red}', body: '<rect width="1" height="1"/>' });
+  svgDocument({ width: 10, height: 20, title: 'a & <b>', css: '.x{fill:red}', body: '<rect width="1" height="1"/>' });
 
 describe('svg helpers', () => {
   it('escapes the five XML characters', () => {
@@ -43,9 +43,10 @@ describe('svgDocument', () => {
     expect(doc().startsWith(SOURCE_NOTE)).toBe(true);
   });
 
-  it('embeds the font and stops all motion under reduced motion', () => {
+  it('draws text in the system monospace fonts, embedding none, and stops all motion under reduced motion', () => {
     // #then
-    expect(doc()).toContain('url(data:font/woff2;base64,QUJD)');
+    expect(doc()).not.toContain('@font-face');
+    expect(doc()).toContain('text{font-family:ui-monospace,');
     expect(doc()).toContain('@media (prefers-reduced-motion:reduce){*{animation:none!important}}');
   });
 

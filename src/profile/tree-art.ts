@@ -14,6 +14,7 @@ export interface Glyph {
 
 export interface TreeArt {
   glyphs: Glyph[];
+  segments: Float32Array;
   height: number;
   radius: number;
   trunkTop: V3;
@@ -36,6 +37,8 @@ export const GUST_SECONDS = 12;
 export const BAND_SKEW_DEG = [0.4, 1.0, 1.8] as const;
 export const ANOMALY_COLOR = '#f2c14e';
 const OPACITY = [0.45, 0.63, 0.82, 1] as const;
+const BRANCH_WIDTH = [1.6, 1, 0.7] as const;
+const BRANCH_OPACITY = 0.4;
 
 export const BREEZE_CSS =
   BAND_SKEW_DEG.map(
@@ -55,6 +58,7 @@ export function treeArt(project: OverviewProject, glyphCount: number, anomalyInd
     const { built, chars } = buildSeedling(project.entry.name, id);
     return {
       glyphs: chars.map((_, i) => glyphAt(chars, built.glyphPositions, i)),
+      segments: built.segments,
       height: built.height,
       radius: built.radius,
       trunkTop: built.trunkTop,
@@ -70,6 +74,7 @@ export function treeArt(project: OverviewProject, glyphCount: number, anomalyInd
   );
   return {
     glyphs: picked.map((i) => glyphAt(glyphs.chars, built.glyphPositions, i)),
+    segments: built.segments,
     height: built.height,
     radius: built.radius,
     trunkTop: built.trunkTop,
@@ -83,8 +88,27 @@ export function toScreen(at: Placement, p: { x: number; y: number }): { x: numbe
   return { x: at.x + p.x * at.scale, y: at.baseY - p.y * at.scale };
 }
 
+function bandAt(art: TreeArt, y: number): number {
+  return Math.min(2, Math.max(0, Math.floor((3 * y) / Math.max(art.height, 1e-6))));
+}
+
 function bandOf(art: TreeArt, g: Glyph): number {
-  return Math.min(2, Math.max(0, Math.floor((3 * g.y) / Math.max(art.height, 1e-6))));
+  return bandAt(art, g.y);
+}
+
+function branchPaths(art: TreeArt, at: Placement): string[] {
+  const paths: string[][] = [[], [], []];
+  const s = art.segments;
+  for (let i = 0; i + 5 < s.length; i += 6) {
+    const a = toScreen(at, { x: s[i], y: s[i + 1] });
+    const b = toScreen(at, { x: s[i + 3], y: s[i + 4] });
+    paths[bandAt(art, (s[i + 1] + s[i + 4]) / 2)].push(`M${round(a.x)} ${round(a.y)}L${round(b.x)} ${round(b.y)}`);
+  }
+  return paths.map((d, b) =>
+    d.length
+      ? `<path class="branch" d="${d.join('')}" fill="none" stroke="${at.color}" stroke-opacity="${BRANCH_OPACITY}" stroke-width="${BRANCH_WIDTH[b]}" stroke-linecap="round"/>`
+      : '',
+  );
 }
 
 function textAt(at: Placement, g: Glyph, attrs = ''): string {
@@ -103,10 +127,11 @@ export function treeSvg(art: TreeArt, at: Placement, anomalyChar: string | null 
     bands[bandOf(art, art.anomaly)][3].push(textAt(at, { ...art.anomaly, char: anomalyChar }, ` class="anomaly" fill="${ANOMALY_COLOR}"`));
   }
   const style = `transform-origin:${round(at.x)}px ${round(at.baseY)}px;animation-delay:${round(at.delay)}s`;
+  const branches = branchPaths(art, at);
   const body = bands
     .map(
       (layers, b) =>
-        `<g class="b${b}" style="${style}">${layers.map((t, o) => (t.length ? `<g opacity="${OPACITY[o]}">${t.join('')}</g>` : '')).join('')}</g>`,
+        `<g class="b${b}" style="${style}">${branches[b]}${layers.map((t, o) => (t.length ? `<g opacity="${OPACITY[o]}">${t.join('')}</g>` : '')).join('')}</g>`,
     )
     .join('');
   return `<g fill="${at.color}" font-size="${round(at.fontSize)}" text-anchor="middle">${body}</g>`;

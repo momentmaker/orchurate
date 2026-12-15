@@ -1,7 +1,6 @@
 import type { CommitRecord, FirstCommit, Overview, OverviewProject, ProjectDetail, Seed, TreeNode, Zone } from '../../src/lib/types';
 import type { ProfileInput } from '../../src/profile/input';
 
-export const FONT = 'AAAA';
 const CODE = 'export const grow = (tree) => tree.map((x) => x + 1); // <&> "ok"';
 
 export interface FixtureOptions {
@@ -66,6 +65,5 @@ export function fixtureInput(overview: Overview, o: { date?: string; details?: P
     overview,
     details: new Map((o.details ?? []).map((d) => [d.id, d])),
     date: new Date(o.date ?? overview.generatedAt),
-    fontBase64: FONT,
   };
 }

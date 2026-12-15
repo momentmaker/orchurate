@@ -4,7 +4,6 @@ export interface ProfileInput {
   overview: Overview;
   details: ReadonlyMap<string, ProjectDetail>;
   date: Date;
-  fontBase64: string;
 }
 
 export function commitsOf(input: ProfileInput, p: OverviewProject): CommitRecord[] {

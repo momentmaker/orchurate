@@ -63,6 +63,24 @@ describe('treeSvg', () => {
     expect(xmlProblems(wrap(svg))).toEqual([]);
   });
 
+  it('draws the branches, so the canopy rests on a trunk that starts at the base', () => {
+    // #when
+    const svg = treeSvg(treeArt(fixtureProject('kept'), 700, null, 'k'), at);
+
+    // #then
+    expect(svg).toContain('<path class="branch" d="M200 220L');
+    expect(svg.split('class="branch"').length - 1).toBeGreaterThanOrEqual(2);
+    expect(xmlProblems(wrap(svg))).toEqual([]);
+  });
+
+  it('gives a seedling its stem', () => {
+    // #when
+    const svg = treeSvg(treeArt(fixtureProject('sprout', { status: 'seedling' }), 700, null, 'k'), at);
+
+    // #then
+    expect(svg).toContain('<path class="branch" d="M200 220L');
+  });
+
   it('escapes glyph characters', () => {
     // #when
     const svg = treeSvg(treeArt(fixtureProject('kept'), 2000, null, 'k'), at);

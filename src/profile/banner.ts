@@ -87,7 +87,6 @@ export function bannerSvg(input: ProfileInput, mode: Mode): string {
     width: BANNER_W,
     height: BANNER_H,
     title: `The orchurate orchard on a ${season} ${mode}`,
-    fontBase64: input.fontBase64,
     css: BREEZE_CSS + WEATHER_CSS,
     body,
   });

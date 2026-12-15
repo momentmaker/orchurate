@@ -20,15 +20,33 @@ describe('rings', () => {
     ]);
   });
 
-  it('puts the oldest year innermost, with widths from 2 to 12 by count', () => {
+  it('puts the oldest year innermost, keeping the 2-to-12 width proportions by count', () => {
     // #when
     const rings = ringLayout(new Map([[2024, 10], [2025, 100], [2026, 25]]));
 
     // #then
     expect(rings.map((r) => r.year)).toEqual([2024, 2025, 2026]);
     expect(rings[0].r).toBeLessThan(rings[1].r);
-    expect(rings[1].width).toBeCloseTo(12);
-    expect(rings[0].width).toBeCloseTo(3);
+    expect(rings[1].width / rings[0].width).toBeCloseTo(12 / 3);
+    expect(rings[2].width / rings[0].width).toBeCloseTo(4.5 / 3);
+  });
+
+  it('fills the disc even with a short history', () => {
+    // #when
+    const rings = ringLayout(new Map([[2025, 90], [2026, 3695]]));
+
+    // #then
+    const last = rings[rings.length - 1];
+    expect(last.r + last.width / 2).toBeCloseTo(RING_MAX_R);
+  });
+
+  it('lays this year\'s growing ring over a faint full copy, so it never vanishes', () => {
+    // #when
+    const svg = ringsSvg(fixtureInput(orchard(), { date: '2026-07-15T06:17:00Z' }), 'day');
+
+    // #then
+    const r = /class="grow"[^>]* r="([\d.]+)"/.exec(svg)![1];
+    expect(svg).toMatch(new RegExp(`<circle cx="150" cy="135" r="${r}"[^>]*stroke-opacity="0.25"`));
   });
 
   it('shrinks to fit when there are many years', () => {

@@ -33,7 +33,7 @@ export function ringLayout(totals: Map<number, number>): Ring[] {
   const max = Math.max(1, ...totals.values());
   const widths = years.map((y) => 2 + (10 * (totals.get(y) ?? 0)) / max);
   const needed = widths.reduce((n, w) => n + w + GAP, 0) - GAP;
-  const k = Math.min(1, (RING_MAX_R - INNER) / needed);
+  const k = (RING_MAX_R - INNER) / needed;
   let edge = INNER;
   return years.map((year, i) => {
     const width = widths[i] * k;
@@ -51,8 +51,11 @@ export function ringsSvg(input: ProfileInput, mode: Mode): string {
   const colors = [hex(PALETTE.grove), hex(PALETTE.groveNear)];
   const circles = rings
     .map((ring, i) => {
-      const grow = ring.year === current ? ' class="grow" pathLength="100" stroke-dasharray="100"' : '';
-      return `<circle${grow} cx="${CX}" cy="${CY}" r="${round(ring.r)}" fill="none" stroke="${colors[i % 2]}" stroke-opacity="0.85" stroke-width="${round(ring.width)}"/>`;
+      const circle = (attrs: string, opacity: number): string =>
+        `<circle${attrs} cx="${CX}" cy="${CY}" r="${round(ring.r)}" fill="none" stroke="${colors[i % 2]}" stroke-opacity="${opacity}" stroke-width="${round(ring.width)}"/>`;
+      return ring.year === current
+        ? circle('', 0.25) + circle(' class="grow" pathLength="100" stroke-dasharray="100"', 0.85)
+        : circle('', 0.85);
     })
     .join('');
   const caption = `${commits.toLocaleString('en-US')} ${commits === 1 ? 'commit' : 'commits'} · ${rings.length} ${rings.length === 1 ? 'year' : 'years'}`;
@@ -60,7 +63,6 @@ export function ringsSvg(input: ProfileInput, mode: Mode): string {
     width: RINGS_SIZE,
     height: RINGS_SIZE,
     title: `Growth rings: ${caption}`,
-    fontBase64: input.fontBase64,
     css: GROW_CSS,
     body: `${skyDefs(mode)}${skyRect(RINGS_SIZE, RINGS_SIZE)}<g transform="rotate(-90 ${CX} ${CY})">${circles}</g><text x="${CX}" y="280" fill="#cfe9ff" font-size="12" text-anchor="middle">${caption}</text>`,
   });
