@@ -22,7 +22,18 @@ import { nearestStation, settledStation, stationKind, walkFrom, type StationKind
 import { keyInterrupts } from '../ui/interrupt-keys';
 import { digitIndex } from '../ui/keys';
 import { stepFrom, walkStep } from './walk-input';
-import { MAX_T_SPEED, stepGaze, stepWalk, type GazeState, type WalkState } from './walk-motion';
+import {
+  BOB_HEIGHT,
+  bobOffset,
+  MAX_T_SPEED,
+  PHONE_BOB_HEIGHT,
+  stepBob,
+  stepGaze,
+  stepWalk,
+  type BobState,
+  type GazeState,
+  type WalkState,
+} from './walk-motion';
 
 export type OrchardState = 'running' | 'frozen' | 'unavailable';
 
@@ -148,6 +159,8 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
   let path = createCameraPath(layout.stations, camera.aspect);
   let cam: WalkState = { t: currentTarget(), v: 0 };
   let gaze: GazeState | null = null;
+  let bob: BobState = { phase: 0, amp: 0 };
+  let lastBob = '';
   let lift: { station: number; cap: number } | null = null;
   let lastUserAt = Number.NEGATIVE_INFINITY;
   let touching = false;
@@ -334,6 +347,7 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
     last = now;
     const target = currentTarget();
     if (lift && (Math.abs(cam.t - lift.station) < 0.05 || (!traveller.running() && Math.abs(target - lift.station) > 0.05))) lift = null;
+    const before = path.positionAt(cam.t);
     cam = reducedMotion || snapNext ? { t: target, v: 0 } : stepWalk(cam, target, dt, lift?.cap ?? MAX_T_SPEED);
     swayAmplitude = reducedMotion ? 0 : stepSway(swayAmplitude, now - lastInput > IDLE_MS, dt);
     const sway = swayAmplitude * Math.sin((now / 1000) * 0.15);
@@ -348,6 +362,19 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
     const look = leanDirection(gaze.dir, lean.yaw + sway * SWAY_YAW, lean.pitch);
     camera.position.set(...pose.position);
     camera.lookAt(pose.position[0] + look[0], pose.position[1] + look[1], pose.position[2] + look[2]);
+    if (!reducedMotion) {
+      const after = path.positionAt(cam.t);
+      const moved = Math.hypot(after[0] - before[0], after[1] - before[1], after[2] - before[2]);
+      bob = stepBob(bob, moved, dt, path.walking(cam.t));
+      const offset = bobOffset(bob, isPhone ? PHONE_BOB_HEIGHT : BOB_HEIGHT);
+      camera.position.y += offset.y;
+      camera.rotateZ(offset.roll);
+      const shown = bob.amp < 0.005 ? '0' : bob.amp.toFixed(2);
+      if (shown !== lastBob) {
+        lastBob = shown;
+        document.body.dataset.bob = shown;
+      }
+    }
     if (!reducedMotion) {
       const rest = restStation({
         now, lastUserAt, touching, travelling: traveller.running(), dialogOpen: document.querySelector('dialog[open]') !== null, target,

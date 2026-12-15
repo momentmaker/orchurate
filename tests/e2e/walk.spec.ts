@@ -198,8 +198,47 @@ test.describe('on a phone', () => {
   });
 });
 
+test('footsteps bob while walking between trees and stop at rest', async ({ page }) => {
+  // #given
+  await waitForOrchard(page);
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('orchard:goto', { detail: { station: 1, instant: true } })));
+  await page.waitForTimeout(500);
+
+  // #when
+  await page.keyboard.press('ArrowRight');
+  const peak = await page.evaluate(
+    () =>
+      new Promise<number>((resolve) => {
+        let best = 0;
+        const started = performance.now();
+        const watch = (): void => {
+          best = Math.max(best, Number(document.body.dataset.bob ?? 0));
+          if (performance.now() - started < 2_500) requestAnimationFrame(watch);
+          else resolve(best);
+        };
+        requestAnimationFrame(watch);
+      }),
+  );
+
+  // #then
+  expect(peak).toBeGreaterThan(0.1);
+  await expect.poll(() => page.evaluate(() => Number(document.body.dataset.bob ?? 0)), { timeout: 8_000 }).toBe(0);
+});
+
 test.describe('with reduced motion', () => {
   test.use({ reducedMotion: 'reduce' });
+
+  test('footsteps never bob', async ({ page }) => {
+    // #given
+    await waitForOrchard(page, 'frozen');
+
+    // #when
+    await page.keyboard.press('ArrowRight');
+    await page.waitForTimeout(2_000);
+
+    // #then
+    expect(await page.evaluate(() => document.body.dataset.bob ?? '0')).toBe('0');
+  });
 
   test('moves between stations without animating', async ({ page }) => {
     // #given
