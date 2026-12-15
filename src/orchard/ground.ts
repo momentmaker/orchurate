@@ -7,7 +7,7 @@ import type { ViewContext } from './tree-view';
 
 const MARGIN = 28;
 const VAULT_RADIUS = 10;
-const PATH_COLOR = 0x5fd4ff;
+export const PATH_COLOR = 0x5fd4ff;
 
 function points(positions: number[], sizes: number[], color: number, size: number, ctx: ViewContext): THREE.Points {
   const geometry = new THREE.BufferGeometry();
