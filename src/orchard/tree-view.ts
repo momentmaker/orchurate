@@ -3,7 +3,7 @@ import { seeded } from '../lib/prng';
 import type { CommitRecord, GlyphSet, OverviewProject, Zone } from '../lib/types';
 import type { AtlasLayout } from './atlas-layout';
 import type { V3 } from './camera';
-import { createBranchMaterial, createDiscMaterial, createGlyphMaterial, type SharedUniform } from './materials';
+import { createBranchMaterial, createDiscMaterial, createGlyphMaterial, type BreezeUniforms, type SharedUniform } from './materials';
 import { PALETTE } from './seasons';
 import { buildSeedling, buildTree, type BuiltTree } from './tree-builder';
 
@@ -13,6 +13,7 @@ export interface ViewContext {
   uScale: SharedUniform;
   uSky: SharedUniform;
   uGrow: SharedUniform;
+  breeze: BreezeUniforms;
 }
 
 export interface TreeViewOptions {
@@ -66,7 +67,7 @@ function createFruit(releaseCount: number, built: BuiltTree, seedKey: string, ct
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
   geometry.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1));
-  return new THREE.Points(geometry, createDiscMaterial({ color: PALETTE.amber, size: 0.9, uScale: ctx.uScale, uSky: ctx.uSky }));
+  return new THREE.Points(geometry, createDiscMaterial({ color: PALETTE.amber, size: 0.9, uScale: ctx.uScale, uSky: ctx.uSky, breeze: ctx.breeze }));
 }
 
 const ANOMALY_SIZE = 1.3;
@@ -78,7 +79,7 @@ function createAnomalyGlyph(position: V3, char: string, ctx: ViewContext): THREE
   geometry.setAttribute('aBoost', new THREE.Float32BufferAttribute([0], 1));
   geometry.setAttribute('aAlpha', new THREE.Float32BufferAttribute([1], 1));
   const material = createGlyphMaterial({
-    texture: ctx.texture, cols: ctx.atlas.cols, rows: ctx.atlas.rows, far: PALETTE.gold, near: PALETTE.gold, uScale: ctx.uScale, uSky: ctx.uSky,
+    texture: ctx.texture, cols: ctx.atlas.cols, rows: ctx.atlas.rows, far: PALETTE.gold, near: PALETTE.gold, uScale: ctx.uScale, uSky: ctx.uSky, breeze: ctx.breeze,
   });
   material.uniforms.uSize.value *= ANOMALY_SIZE;
   return new THREE.Points(geometry, material);
@@ -119,14 +120,14 @@ export function createTreeView(
   geometry.setAttribute('aAlpha', new THREE.BufferAttribute(new Float32Array(n).fill(1), 1));
   geometry.setAttribute('aBirth', new THREE.BufferAttribute(new Float32Array(n), 1));
   const material = createGlyphMaterial({
-    texture: ctx.texture, cols: ctx.atlas.cols, rows: ctx.atlas.rows, far: baseFar, near: baseNear, uScale: ctx.uScale, uSky: ctx.uSky, uGrow: ctx.uGrow,
+    texture: ctx.texture, cols: ctx.atlas.cols, rows: ctx.atlas.rows, far: baseFar, near: baseNear, uScale: ctx.uScale, uSky: ctx.uSky, uGrow: ctx.uGrow, breeze: ctx.breeze,
   });
   const points = new THREE.Points(geometry, material);
 
   const branchGeometry = new THREE.BufferGeometry();
   branchGeometry.setAttribute('position', new THREE.BufferAttribute(built.segments, 3));
   branchGeometry.setAttribute('aBirth', new THREE.BufferAttribute(new Float32Array(built.segments.length / 3), 1));
-  const branches = new THREE.LineSegments(branchGeometry, createBranchMaterial({ color: baseFar, uGrow: ctx.uGrow }));
+  const branches = new THREE.LineSegments(branchGeometry, createBranchMaterial({ color: baseFar, uGrow: ctx.uGrow, breeze: ctx.breeze }));
 
   const group = new THREE.Group();
   group.add(branches, points);

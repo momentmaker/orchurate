@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { calmBreeze } from './materials';
 import { MARKERS_LAYER } from './markers-view';
 import type { OrchardHandle } from './scene';
 import { PALETTE } from './seasons';
@@ -128,6 +129,7 @@ export async function renderPng(handle: OrchardHandle, size: CaptureSize, opts: 
   const pixels = new Uint8Array(size.width * size.height * 4);
   let restoreColors: () => void = () => undefined;
   const restoreMarkers = hideLayer(scene, MARKERS_LAYER);
+  const restoreBreeze = calmBreeze(ctx.breeze);
   try {
     if (opts.golden) restoreColors = paintGold(scene);
     camera.aspect = size.width / size.height;
@@ -145,6 +147,7 @@ export async function renderPng(handle: OrchardHandle, size: CaptureSize, opts: 
     target.dispose();
     restoreColors();
     restoreMarkers();
+    restoreBreeze();
     camera.aspect = previous.aspect;
     camera.updateProjectionMatrix();
     ctx.uScale.value = previous.scale;

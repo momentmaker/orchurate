@@ -80,12 +80,12 @@ export function createSeasonView(scene: THREE.Scene, ctx: ViewContext): SeasonVi
       layer = new THREE.Points(
         geometry,
         createGlyphMaterial({
-          texture: ctx.texture, cols: ctx.atlas.cols, rows: ctx.atlas.rows, far: style.particleColor, near: style.particleColor, uScale: ctx.uScale, uSky: ctx.uSky, uGrow: ctx.uGrow,
+          texture: ctx.texture, cols: ctx.atlas.cols, rows: ctx.atlas.rows, far: style.particleColor, near: style.particleColor, uScale: ctx.uScale, uSky: ctx.uSky, uGrow: ctx.uGrow, breeze: ctx.breeze,
         }),
       );
     } else {
       geometry.setAttribute('aSize', new THREE.BufferAttribute(new Float32Array(indices.length).fill(0.7), 1));
-      layer = new THREE.Points(geometry, createDiscMaterial({ color: style.particleColor, size: 0.1, uScale: ctx.uScale, uSky: ctx.uSky, uGrow: ctx.uGrow }));
+      layer = new THREE.Points(geometry, createDiscMaterial({ color: style.particleColor, size: 0.1, uScale: ctx.uScale, uSky: ctx.uSky, uGrow: ctx.uGrow, breeze: ctx.breeze }));
     }
     view.group.add(layer);
     layers.set(view, layer);

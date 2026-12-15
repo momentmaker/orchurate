@@ -1,8 +1,63 @@
 import * as THREE from 'three';
 import { NOT_GROWING } from './growth';
+import { BREEZE_AMPLITUDE, BREEZE_REF_HEIGHT, GUST_WIDTH } from './breeze';
 import { PALETTE } from './seasons';
 
 export type SharedUniform = { value: number };
+
+export interface BreezeUniforms {
+  uBreeze: { value: THREE.Vector4 };
+  uBreezeOrigin: { value: THREE.Vector2 };
+  uBreezeIdle: SharedUniform;
+  uBreezeTime: SharedUniform;
+}
+
+export function createBreezeUniforms(): BreezeUniforms {
+  return {
+    uBreeze: { value: new THREE.Vector4(1, 0, 0, 0) },
+    uBreezeOrigin: { value: new THREE.Vector2(0, 0) },
+    uBreezeIdle: { value: 0 },
+    uBreezeTime: { value: 0 },
+  };
+}
+
+export function calmBreeze(u: BreezeUniforms): () => void {
+  const strength = u.uBreeze.value.w;
+  const idle = u.uBreezeIdle.value;
+  u.uBreeze.value.w = 0;
+  u.uBreezeIdle.value = 0;
+  return () => {
+    u.uBreeze.value.w = strength;
+    u.uBreezeIdle.value = idle;
+  };
+}
+
+const BREEZE_CHUNK = /* glsl */ `
+  #ifdef BREEZE
+  uniform vec4 uBreeze;
+  uniform vec2 uBreezeOrigin;
+  uniform float uBreezeIdle;
+  uniform float uBreezeTime;
+  vec3 breezeOffset(vec3 world) {
+    float h = clamp(world.y / ${BREEZE_REF_HEIGHT.toFixed(1)}, 0.0, 1.0);
+    h *= h;
+    float along = dot(world.xz - uBreezeOrigin, uBreeze.xy);
+    float d = (along - uBreeze.z) / ${GUST_WIDTH.toFixed(1)};
+    float gust = uBreeze.w * exp(-d * d);
+    float idle = uBreezeIdle * sin(uBreezeTime * 0.6 + world.x * 0.15 + world.z * 0.1);
+    vec2 push = uBreeze.xy * (${BREEZE_AMPLITUDE.toFixed(2)} * gust + idle);
+    return vec3(push.x, 0.0, push.y) * h;
+  }
+  #endif
+`;
+
+const BREEZE_POSITION = /* glsl */ `
+    vec4 world = modelMatrix * vec4(position, 1.0);
+    #ifdef BREEZE
+    world.xyz += breezeOffset(world.xyz);
+    #endif
+    vec4 mv = viewMatrix * world;
+`;
 
 const GLYPH_VERTEX = /* glsl */ `
   attribute float aGlyph;
@@ -21,12 +76,12 @@ const GLYPH_VERTEX = /* glsl */ `
   attribute float aTint;
   varying float vTint;
   #endif
+${BREEZE_CHUNK}
   void main() {
     #ifdef TINT
     vTint = aTint;
     #endif
-    vec4 mv = modelViewMatrix * vec4(position, 1.0);
-    float dist = max(-mv.z, 0.1);
+${BREEZE_POSITION}    float dist = max(-mv.z, 0.1);
     vNear = clamp((uGlyphDistance - dist) / (uGlyphDistance * 0.5), 0.0, 1.0);
     vGlyph = aGlyph;
     vBoost = aBoost;
@@ -77,9 +132,9 @@ const DISC_VERTEX = /* glsl */ `
   uniform float uSize;
   varying float vPhase;
   varying float vShow;
+${BREEZE_CHUNK}
   void main() {
-    vec4 mv = modelViewMatrix * vec4(position, 1.0);
-    vPhase = aPhase;
+${BREEZE_POSITION}    vPhase = aPhase;
     vShow = step(aBirth, uGrow);
     gl_PointSize = uSize * aSize * uScale / max(-mv.z, 0.1);
     gl_Position = projectionMatrix * mv;
@@ -115,9 +170,10 @@ export function createGlyphMaterial(o: {
   uSky: SharedUniform;
   uGrow?: SharedUniform;
   tint?: number;
+  breeze?: BreezeUniforms;
 }): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
-    defines: o.tint === undefined ? {} : { TINT: '' },
+    defines: { ...(o.tint === undefined ? {} : { TINT: '' }), ...(o.breeze ? { BREEZE: '' } : {}) },
     uniforms: {
       uAtlas: { value: o.texture },
       uGrid: { value: new THREE.Vector2(o.cols, o.rows) },
@@ -132,6 +188,7 @@ export function createGlyphMaterial(o: {
       uAlpha: { value: 1 },
       uGrow: o.uGrow ?? { value: NOT_GROWING },
       uTintColor: { value: new THREE.Color(o.tint ?? 0) },
+      ...(o.breeze ?? {}),
     },
     vertexShader: GLYPH_VERTEX,
     fragmentShader: GLYPH_FRAGMENT,
@@ -139,8 +196,9 @@ export function createGlyphMaterial(o: {
   });
 }
 
-export function createDiscMaterial(o: { color: number; size: number; uScale: SharedUniform; uSky: SharedUniform; uGrow?: SharedUniform }): THREE.ShaderMaterial {
+export function createDiscMaterial(o: { color: number; size: number; uScale: SharedUniform; uSky: SharedUniform; uGrow?: SharedUniform; breeze?: BreezeUniforms }): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
+    defines: o.breeze ? { BREEZE: '' } : {},
     uniforms: {
       uColor: { value: new THREE.Color(o.color) },
       uSize: { value: o.size },
@@ -150,6 +208,7 @@ export function createDiscMaterial(o: { color: number; size: number; uScale: Sha
       uTime: { value: 0 },
       uTwinkle: { value: 0 },
       uGrow: o.uGrow ?? { value: NOT_GROWING },
+      ...(o.breeze ?? {}),
     },
     vertexShader: DISC_VERTEX,
     fragmentShader: DISC_FRAGMENT,
@@ -161,9 +220,14 @@ const BRANCH_VERTEX = /* glsl */ `
   attribute float aBirth;
   uniform float uGrow;
   varying float vShow;
+${BREEZE_CHUNK}
   void main() {
     vShow = step(aBirth, uGrow);
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    vec4 world = modelMatrix * vec4(position, 1.0);
+    #ifdef BREEZE
+    world.xyz += breezeOffset(world.xyz);
+    #endif
+    gl_Position = projectionMatrix * viewMatrix * world;
   }
 `;
 
@@ -178,9 +242,10 @@ const BRANCH_FRAGMENT = /* glsl */ `
   }
 `;
 
-export function createBranchMaterial(o: { color: number; uGrow: SharedUniform }): THREE.ShaderMaterial {
+export function createBranchMaterial(o: { color: number; uGrow: SharedUniform; breeze?: BreezeUniforms }): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
-    uniforms: { uColor: { value: new THREE.Color(o.color) }, uOpacity: { value: 0.22 }, uGrow: o.uGrow },
+    defines: o.breeze ? { BREEZE: '' } : {},
+    uniforms: { uColor: { value: new THREE.Color(o.color) }, uOpacity: { value: 0.22 }, uGrow: o.uGrow, ...(o.breeze ?? {}) },
     vertexShader: BRANCH_VERTEX,
     fragmentShader: BRANCH_FRAGMENT,
     ...additive,

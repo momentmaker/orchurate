@@ -51,7 +51,7 @@ function createLeafPool(scene: THREE.Scene, ctx: ViewContext): LeafPool {
   geometry.setAttribute('aBoost', new THREE.BufferAttribute(new Float32Array(LEAF_POOL), 1));
   geometry.setAttribute('aAlpha', new THREE.BufferAttribute(alpha, 1).setUsage(THREE.DynamicDrawUsage));
   const material = createGlyphMaterial({
-    texture: ctx.texture, cols: ctx.atlas.cols, rows: ctx.atlas.rows, far: PALETTE.grove, near: PALETTE.groveNear, uScale: ctx.uScale, uSky: ctx.uSky,
+    texture: ctx.texture, cols: ctx.atlas.cols, rows: ctx.atlas.rows, far: PALETTE.grove, near: PALETTE.groveNear, uScale: ctx.uScale, uSky: ctx.uSky, breeze: ctx.breeze,
   });
   const points = new THREE.Points(geometry, material);
   points.frustumCulled = false;
@@ -142,7 +142,7 @@ export function createSapView(scene: THREE.Scene, ctx: ViewContext, opts: { fres
     geometry.setAttribute('aBoost', new THREE.BufferAttribute(new Float32Array(n).fill(thicknessFor(commit)), 1));
     geometry.setAttribute('aAlpha', new THREE.BufferAttribute(new Float32Array(n), 1).setUsage(THREE.DynamicDrawUsage));
     const material = createGlyphMaterial({
-      texture: ctx.texture, cols: ctx.atlas.cols, rows: ctx.atlas.rows, far: PALETTE.amber, near: PALETTE.amber, uScale: ctx.uScale, uSky: ctx.uSky,
+      texture: ctx.texture, cols: ctx.atlas.cols, rows: ctx.atlas.rows, far: PALETTE.amber, near: PALETTE.amber, uScale: ctx.uScale, uSky: ctx.uSky, breeze: ctx.breeze,
     });
     const message = new THREE.Points(geometry, material);
     message.frustumCulled = false;
