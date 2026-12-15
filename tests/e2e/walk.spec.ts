@@ -200,7 +200,7 @@ test('a station event announces the nearest tree', async ({ page }) => {
   await page.keyboard.press('ArrowRight');
 
   // #then
-  expect(await seen).toBe('compound-engineering-plugin');
+  expect(await seen).toBe('pancakemaker');
 });
 
 test.describe('on a phone', () => {

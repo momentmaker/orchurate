@@ -56,11 +56,3 @@ projects:
     tagline: "A walk through Pilgrim: seasonal colors, moon phases and ambient soundscapes."
     kind: site
     zone: grove
-
-  - id: compound-engineering-plugin
-    name: compound-engineering-plugin
-    repo: EveryInc/compound-engineering-plugin
-    url: https://github.com/EveryInc/compound-engineering-plugin
-    tagline: The Compound Engineering plugin for Claude Code, Codex, Cursor and more.
-    kind: plugin
-    zone: vault

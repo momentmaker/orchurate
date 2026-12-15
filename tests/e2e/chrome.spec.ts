@@ -59,7 +59,7 @@ test('the project index collapses to a pill once the walk begins and a name trav
   await page.setViewportSize({ width: 1440, height: 900 });
   await waitForOrchard(page);
   await page.keyboard.press('ArrowRight');
-  await expect(page.locator('.list-toggle')).toHaveText('Projects · 8 ▾');
+  await expect(page.locator('.list-toggle')).toHaveText('Projects · 7 ▾');
   await expect(page.locator('#project-list-items')).toBeHidden();
 
   // #when
@@ -68,7 +68,7 @@ test('the project index collapses to a pill once the walk begins and a name trav
 
   // #then
   await expect(page.locator('dialog[open]')).toHaveCount(0);
-  await expect(page.locator('body')).toHaveAttribute('data-station', '2', { timeout: 10_000 });
+  await expect(page.locator('body')).toHaveAttribute('data-station', '1', { timeout: 10_000 });
 });
 
 test('the clearing card holds what the footer used to say', async ({ page }) => {

@@ -17,7 +17,7 @@ test('the opening shows no caption', async ({ page }) => {
 
 test('the nearest tree speaks: name, tagline, real links and last tended', async ({ page }) => {
   // #when
-  await walkTo(page, 2);
+  await walkTo(page, 1);
 
   // #then
   const caption = page.locator('#caption');
@@ -30,7 +30,7 @@ test('the nearest tree speaks: name, tagline, real links and last tended', async
 
 test('More opens the full panel for the captioned tree', async ({ page }) => {
   // #given
-  await walkTo(page, 2);
+  await walkTo(page, 1);
 
   // #when
   await page.locator('#caption-more').click();
@@ -64,9 +64,9 @@ test('the announcer is a polite live region that names each tree once per statio
   const announced = (): Promise<string[]> => page.evaluate(() => (window as unknown as { __announcements: string[] }).__announcements);
 
   // #when
+  await walkTo(page, 1);
+  await walkTo(page, 1);
   await walkTo(page, 2);
-  await walkTo(page, 2);
-  await walkTo(page, 3);
 
   // #then
   await expect(page.locator('#walk-announcer')).not.toHaveText('pancakemaker');
@@ -111,7 +111,7 @@ test('the caption is never visible before its first placement', async ({ page })
   });
 
   // #when
-  await walkTo(page, 2);
+  await walkTo(page, 1);
   await page.waitForTimeout(500);
 
   // #then
@@ -146,7 +146,7 @@ test.describe('on a phone', () => {
 
   test('the caption docks above the dock bar and stays on screen', async ({ page }) => {
     // #when
-    await walkTo(page, 2);
+    await walkTo(page, 1);
 
     // #then
     const caption = (await page.locator('#caption').boundingBox())!;
@@ -158,7 +158,7 @@ test.describe('on a phone', () => {
 
 test('the caption cross-fades its opacity when it changes from one tree to another', async ({ page }) => {
   // #given
-  await walkTo(page, 2);
+  await walkTo(page, 1);
   await page.evaluate(() => {
     const w = window as unknown as { __fade: { mid: string; end: string } | null };
     w.__fade = null;
