@@ -157,6 +157,10 @@ const DISC_VERTEX = /* glsl */ `
   uniform float uAlong;
   varying float vGlow;
   #endif
+  #ifdef POINT_LIMIT
+  uniform float uMaxPoint;
+  varying float vFit;
+  #endif
 ${BREEZE_CHUNK}
   void main() {
 ${BREEZE_POSITION}    vPhase = aPhase;
@@ -169,6 +173,10 @@ ${BREEZE_POSITION}    vPhase = aPhase;
     vGlow = smoothstep(0.0, 2.0, ahead) * smoothstep(${GLOW_AHEAD.toFixed(1)}, ${(GLOW_AHEAD - 5).toFixed(1)}, ahead);
     #endif
     gl_PointSize = uSize * aSize * uScale / max(-mv.z, 0.1);
+    #ifdef POINT_LIMIT
+    vFit = clamp(2.0 - gl_PointSize / uMaxPoint, 0.0, 1.0);
+    gl_PointSize = min(gl_PointSize, uMaxPoint);
+    #endif
     gl_Position = projectionMatrix * mv;
   }
 `;
@@ -188,9 +196,15 @@ const DISC_FRAGMENT = /* glsl */ `
   #ifdef TREE_COLOR
   varying vec3 vColor;
   #endif
+  #ifdef POINT_LIMIT
+  varying float vFit;
+  #endif
   void main() {
     float twinkle = 1.0 - uTwinkle * 0.5 * (1.0 + sin(uTime * uRate + vPhase));
     float a = smoothstep(0.5, 0.0, length(gl_PointCoord - 0.5)) * uAlpha * twinkle * vShow;
+    #ifdef POINT_LIMIT
+    a *= vFit;
+    #endif
     if (a < 0.02) discard;
     vec3 color = uColor;
     #ifdef TREE_COLOR
@@ -253,9 +267,15 @@ export function createDiscMaterial(o: {
   breeze?: BreezeUniforms;
   glow?: SharedUniform;
   vertexColors?: boolean;
+  maxPoint?: number;
 }): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
-    defines: { ...(o.breeze ? { BREEZE: '' } : {}), ...(o.glow ? { GLOW: '' } : {}), ...(o.vertexColors ? { TREE_COLOR: '' } : {}) },
+    defines: {
+      ...(o.breeze ? { BREEZE: '' } : {}),
+      ...(o.glow ? { GLOW: '' } : {}),
+      ...(o.vertexColors ? { TREE_COLOR: '' } : {}),
+      ...(o.maxPoint === undefined ? {} : { POINT_LIMIT: '' }),
+    },
     uniforms: {
       uColor: { value: new THREE.Color(o.color) },
       uSize: { value: o.size },
@@ -265,6 +285,7 @@ export function createDiscMaterial(o: {
       uTime: { value: 0 },
       uTwinkle: { value: 0 },
       uRate: { value: 1.7 },
+      uMaxPoint: { value: o.maxPoint ?? 1 },
       uGrow: o.uGrow ?? { value: NOT_GROWING },
       ...(o.glow ? { uAlong: o.glow } : {}),
       ...(o.breeze ?? {}),

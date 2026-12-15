@@ -24,8 +24,7 @@ export async function startOrchard(): Promise<OrchardState> {
     const res = await fetch('/data/overview.json');
     if (!res.ok) throw new Error(`overview.json answered ${res.status}`);
     const overview = (await res.json()) as Overview;
-    const { createOrchard } = await import('./scene');
-    const { attachLife } = await import('./life');
+    const [{ createOrchard }, { attachLife }, { playIntro }] = await Promise.all([import('./scene'), import('./life'), import('./intro-view')]);
     let state: OrchardState = 'running';
     const handle = await createOrchard({
       canvasHost,
@@ -42,8 +41,9 @@ export async function startOrchard(): Promise<OrchardState> {
     const initial = stationForLocation(window.location.pathname, window.location.hash, handle.walk, ids);
     window.dispatchEvent(new CustomEvent('orchard:goto', { detail: { station: initial ?? 0, instant: true } }));
     attachLife(handle);
+    playIntro(handle, () => new Date(), initial === null);
     const { attachExtras } = await import('./extras');
-    attachExtras(handle, { now: () => new Date(), landing: initial === null });
+    attachExtras(handle, { now: () => new Date() });
     return state;
   } catch (err) {
     console.error('orchard failed to start; showing the plain list', err);

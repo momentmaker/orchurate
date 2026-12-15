@@ -6,7 +6,6 @@ import { atmosphereFor, moonPhaseName } from './atmosphere';
 import { createAtmosphereView, FOREST_MARGIN } from './atmosphere-view';
 import { createDelights } from './delights-view';
 import { createShootingStar } from './shooting-star';
-import { playIntro } from './intro-view';
 import { createGrowController } from './grow-view';
 import { createMarkers } from './markers-view';
 import { nearestSeed } from './nursery';
@@ -28,7 +27,6 @@ import { initSoundToggle } from '../ui/sound-toggle';
 export interface ExtrasOptions {
   now: () => Date;
   capture?: boolean;
-  landing?: boolean;
 }
 
 const RECHECK_MS = 60_000;
@@ -180,7 +178,6 @@ export function attachExtras(handle: OrchardHandle, options: ExtrasOptions): voi
   if (options.capture) return;
   attachDelights(handle, options.now);
   createShootingStar(handle, options.now);
-  playIntro(handle, options.now, options.landing === true);
   initCaptureMenu(handle, options.now);
   initCaption(handle, options.now);
   initBirthdays(handle, options.now);

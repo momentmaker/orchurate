@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { seeded } from '../lib/prng';
-import { allocateSparks, BIRTHDAY_MOTES, haloAlpha, HALO_BREATH, HALO_HEIGHT, HALO_RATE, HALO_SPAN, SPARKS_LAPTOP, SPARKS_PHONE } from './delights';
+import { allocateSparks, BIRTHDAY_MOTES, haloAlpha, HALO_BREATH, HALO_HEIGHT, HALO_RATE, HALO_SPAN, haloPointLimit, SPARKS_LAPTOP, SPARKS_PHONE } from './delights';
 import { toDays } from './growth';
 import { createDiscMaterial, createSparkMaterial } from './materials';
 import type { OrchardHandle } from './scene';
@@ -45,7 +45,9 @@ export function createDelights(handle: OrchardHandle, now: () => Date): Delights
     halo.aPhase.push(i * 1.3);
     halo.aBirth.push(birthOf(i));
   });
-  const haloMaterial = createDiscMaterial({ color: 0xffffff, size: HALO_SIZE, uScale: ctx.uScale, uSky: ctx.uSky, uGrow: ctx.uGrow, vertexColors: true });
+  const gl = handle.renderer.getContext();
+  const maxPoint = haloPointLimit(gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE) as Float32Array | null);
+  const haloMaterial = createDiscMaterial({ color: 0xffffff, size: HALO_SIZE, uScale: ctx.uScale, uSky: ctx.uSky, uGrow: ctx.uGrow, vertexColors: true, maxPoint });
   haloMaterial.uniforms.uTwinkle.value = HALO_BREATH;
   haloMaterial.uniforms.uRate.value = HALO_RATE;
   const halos = pointsOf(

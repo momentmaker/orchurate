@@ -21,3 +21,15 @@ export function allocateSparks(counts: number[], cap: number): number[] {
 export function haloAlpha(phase: SkyPhase): number {
   return HALO_ALPHA[phase];
 }
+
+const POINT_LIMIT_SHARE = 0.9;
+const FALLBACK_POINT_SIZE = 256;
+
+export function haloPointLimit(range: ArrayLike<number> | null): number {
+  const max = range?.[1] ?? 0;
+  return Math.round((max > 0 ? max : FALLBACK_POINT_SIZE) * POINT_LIMIT_SHARE);
+}
+
+export function haloFit(wanted: number, limit: number): number {
+  return Math.min(1, Math.max(0, 2 - wanted / limit));
+}

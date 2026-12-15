@@ -57,3 +57,24 @@ test('reduced motion never grows in', async ({ page }) => {
   // #then
   await expect(page.locator('body')).not.toHaveAttribute('data-intro', '');
 });
+
+test('a fresh visit never shows the grown orchard before it grows in', async ({ page }) => {
+  // #given
+  await page.addInitScript(() => {
+    const seen: string[] = [];
+    (window as unknown as { __order: string[] }).__order = seen;
+    new MutationObserver((records) => {
+      for (const r of records) {
+        const name = r.attributeName ?? '';
+        if ((name === 'data-intro' || name === 'data-draw-calls') && !seen.includes(name) && (r.target as Element).hasAttribute(name)) seen.push(name);
+      }
+    }).observe(document, { attributes: true, subtree: true, attributeFilter: ['data-intro', 'data-draw-calls'] });
+  });
+
+  // #when
+  await page.goto('/');
+  await expect(page.locator('body')).toHaveAttribute('data-intro', '', { timeout: 15_000 });
+
+  // #then
+  expect((await page.evaluate(() => (window as unknown as { __order: string[] }).__order))[0]).toBe('data-intro');
+});
