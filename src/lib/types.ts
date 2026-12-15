@@ -45,6 +45,7 @@ export interface Totals {
   commits: number;
   added: number;
   deleted: number;
+  years: Record<string, number>;
 }
 
 export interface Release {

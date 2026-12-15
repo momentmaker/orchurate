@@ -26,9 +26,25 @@ describe('parseGitLog', () => {
     ]);
   });
 
+  it('counts commits per UTC year across the whole log, past the detail cap', () => {
+    // #given
+    const log =
+      record(1_735_689_600, 'new year', ['1\t0\tsrc/a.ts']) +
+      record(1_735_689_599, 'last second of 2024', ['1\t0\tsrc/a.ts']) +
+      record(1_700_000_100, 'b', ['1\t0\tsrc/a.ts']) +
+      record(1_700_000_000, 'a', ['1\t0\tsrc/a.ts']);
+
+    // #when
+    const { totals, commits } = parseGitLog(log, pathIndex, 1);
+
+    // #then
+    expect(commits).toHaveLength(1);
+    expect(totals.years).toEqual({ '2025': 1, '2024': 1, '2023': 2 });
+  });
+
   it('totals every commit', () => {
     // #then
-    expect(parseGitLog(output, pathIndex).totals).toEqual({ commits: 2, added: 19, deleted: 7 });
+    expect(parseGitLog(output, pathIndex).totals).toEqual({ commits: 2, added: 19, deleted: 7, years: { '1970': 2 } });
   });
 
   it('caps detailed commits but not totals', () => {
@@ -62,7 +78,7 @@ describe('parseGitLog', () => {
 
   it('returns nothing for empty output', () => {
     // #then
-    expect(parseGitLog('', pathIndex)).toEqual({ commits: [], totals: { commits: 0, added: 0, deleted: 0 }, first: null, births: [0, 0] });
+    expect(parseGitLog('', pathIndex)).toEqual({ commits: [], totals: { commits: 0, added: 0, deleted: 0, years: {} }, first: null, births: [0, 0] });
   });
 
   it('records when each file first appeared, across the whole history', () => {

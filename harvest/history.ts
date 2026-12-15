@@ -15,7 +15,7 @@ export function parseGitLog(
   cap: number = DETAIL_COMMITS,
 ): { commits: CommitRecord[]; totals: Totals; first: FirstCommit | null; births: number[] } {
   const commits: CommitRecord[] = [];
-  const totals: Totals = { commits: 0, added: 0, deleted: 0 };
+  const totals: Totals = { commits: 0, added: 0, deleted: 0, years: {} };
   let first: FirstCommit | null = null;
   const births = Array<number>(pathIndex.size).fill(0);
 
@@ -43,6 +43,8 @@ export function parseGitLog(
     totals.commits += 1;
     totals.added += a;
     totals.deleted += d;
+    const year = String(new Date(t * 1000).getUTCFullYear());
+    totals.years[year] = (totals.years[year] ?? 0) + 1;
     if (commits.length < cap) commits.push({ t, m, a, d, f: [...f].sort((x, y) => x - y) });
   }
   return { commits, totals, first, births };

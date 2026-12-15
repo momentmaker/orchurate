@@ -63,7 +63,7 @@ describe('harvestProject', () => {
     expect(warnings).toEqual([]);
     expect(overview.status).toBe('grown');
     expect(detail!.files).toEqual(['README.md', 'src/lib/util.ts', 'src/main.ts']);
-    expect(overview.totals).toEqual({ commits: 2, added: 7, deleted: 0 });
+    expect(overview.totals).toEqual({ commits: 2, added: 7, deleted: 0, years: { '2023': 2 } });
     expect(overview.commits[0].m).toBe('feat: grow 🌱');
     expect(overview.license).toBe('MIT');
     expect(overview.releases).toEqual([{ name: 'v1', date: '2026-01-01T00:00:00Z', url: 'https://g/r' }]);

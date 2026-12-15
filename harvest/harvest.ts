@@ -40,7 +40,7 @@ export function seedlingOverview(entry: ProjectEntry): OverviewProject {
     tree: null,
     glyphs: { chars: [], file: [], line: [] },
     commits: [],
-    totals: { commits: 0, added: 0, deleted: 0 },
+    totals: { commits: 0, added: 0, deleted: 0, years: {} },
     releases: [],
     license: null,
     languages: [],
