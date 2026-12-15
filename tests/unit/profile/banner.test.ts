@@ -59,6 +59,19 @@ describe('bannerSvg', () => {
     }
   });
 
+  it('stays within budget however many full-grown trees the orchard has', () => {
+    // #given
+    const big = (n: number): Overview =>
+      fixtureOverview(Array.from({ length: n }, (_, i) => fixtureProject(`t${i}`, { lines: 300_000, files: 1600, firstCommit: { t: i, m: 'x' } })));
+
+    // #then
+    for (const n of [8, 12, 20]) {
+      const svg = bannerSvg(fixtureInput(big(n)), 'night');
+      expect(Buffer.byteLength(svg)).toBeLessThanOrEqual(PROFILE_BANNER_BUDGET);
+      expect(xmlProblems(svg)).toEqual([]);
+    }
+  });
+
   it('is identical for the same data and date', () => {
     // #then
     expect(bannerSvg(fixtureInput(orchard()), 'day')).toEqual(bannerSvg(fixtureInput(orchard()), 'day'));

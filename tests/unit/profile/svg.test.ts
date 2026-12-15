@@ -11,6 +11,11 @@ describe('svg helpers', () => {
     expect(escapeXml(`a&b<c>d"e'f`)).toBe('a&amp;b&lt;c&gt;d&quot;e&apos;f');
   });
 
+  it('drops characters XML does not allow', () => {
+    // #then
+    expect(escapeXml('a\u001bb\u0007c\u0000\uffff\td')).toBe('abc\td');
+  });
+
   it('formats colors as six-digit hex', () => {
     // #then
     expect(hex(0x00ff0a)).toBe('#00ff0a');

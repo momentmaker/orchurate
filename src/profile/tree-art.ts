@@ -3,7 +3,7 @@ import { glyphVisible } from '../orchard/sap';
 import { buildSeedling, buildTree } from '../orchard/tree-builder';
 import type { OverviewProject } from '../lib/types';
 import { sampleIndices } from './sample';
-import { escapeXml, round } from './svg';
+import { escapeXml, round, xmlSafe } from './svg';
 
 export interface Glyph {
   char: string;
@@ -30,6 +30,7 @@ export interface Placement {
   color: string;
   fontSize: number;
   delay: number;
+  maxBranches?: number;
 }
 
 export const GLYPH_WORLD = 0.32;
@@ -70,7 +71,7 @@ export function treeArt(project: OverviewProject, glyphCount: number, anomalyInd
   const built = buildTree(project.tree, glyphs.file, id);
   const inRange = anomalyIndex !== null && anomalyIndex >= 0 && anomalyIndex < glyphs.chars.length;
   const picked = sampleIndices(glyphs.chars.length, glyphCount, ...key, id).filter(
-    (i) => glyphVisible(glyphs.chars[i]) && !(inRange && i === anomalyIndex),
+    (i) => glyphVisible(glyphs.chars[i]) && xmlSafe(glyphs.chars[i]) && !(inRange && i === anomalyIndex),
   );
   return {
     glyphs: picked.map((i) => glyphAt(glyphs.chars, built.glyphPositions, i)),
@@ -99,7 +100,10 @@ function bandOf(art: TreeArt, g: Glyph): number {
 function branchPaths(art: TreeArt, at: Placement): string[] {
   const paths: string[][] = [[], [], []];
   const s = art.segments;
-  for (let i = 0; i + 5 < s.length; i += 6) {
+  const all: { i: number; length: number }[] = [];
+  for (let i = 0; i + 5 < s.length; i += 6) all.push({ i, length: Math.hypot(s[i + 3] - s[i], s[i + 4] - s[i + 1], s[i + 5] - s[i + 2]) });
+  const kept = at.maxBranches !== undefined && at.maxBranches < all.length ? [...all].sort((x, y) => y.length - x.length).slice(0, at.maxBranches) : all;
+  for (const { i } of kept) {
     const a = toScreen(at, { x: s[i], y: s[i + 1] });
     const b = toScreen(at, { x: s[i + 3], y: s[i + 4] });
     paths[bandAt(art, (s[i + 1] + s[i + 4]) / 2)].push(`M${round(a.x)} ${round(a.y)}L${round(b.x)} ${round(b.y)}`);

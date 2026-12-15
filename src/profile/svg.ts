@@ -18,8 +18,14 @@ export interface SvgParts {
 
 const ENTITIES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' };
 
+const XML_INVALID = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g;
+
+export function xmlSafe(s: string): boolean {
+  return s.replace(XML_INVALID, '') === s;
+}
+
 export function escapeXml(s: string): string {
-  return s.replace(/[&<>"']/g, (c) => ENTITIES[c]);
+  return s.replace(XML_INVALID, '').replace(/[&<>"']/g, (c) => ENTITIES[c]);
 }
 
 export function hex(c: number): string {

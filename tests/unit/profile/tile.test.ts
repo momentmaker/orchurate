@@ -47,6 +47,15 @@ describe('tileSvg', () => {
     expect(svg).toContain('class="fruit"');
   });
 
+  it('stays well-formed when a commit message carries a control character', () => {
+    // #when
+    const svg = tile(fixtureProject('kept', { commits: recent(1, 'fix: beep\u0007 and escape\u001b') }));
+
+    // #then
+    expect(xmlProblems(svg)).toEqual([]);
+    expect(svg).toContain('fix: beep and escape');
+  });
+
   it('labels a seedling and gives it neither sap nor fruit', () => {
     // #when
     const svg = tile(fixtureProject('sprout', { status: 'seedling', commits: recent(1, 'feat: first'), firstCommit: null }));

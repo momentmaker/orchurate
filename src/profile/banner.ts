@@ -12,6 +12,8 @@ export const BANNER_W = 1280;
 export const BANNER_H = 400;
 export const GROUND_Y = 350;
 export const BANNER_GLYPHS = 700;
+export const BANNER_GLYPH_TOTAL = 5600;
+export const BANNER_BRANCH_TOTAL = 2400;
 export const BANNER_MARGIN = 40;
 const GAP = 24;
 const TALLEST = 0.7 * BANNER_H;
@@ -28,10 +30,12 @@ export interface BannerTree {
 export function bannerLayout(input: ProfileInput): BannerTree[] {
   const { projects, anomaly } = input.overview;
   const key = dateKey(input.date);
-  const trees = walkOrder(projects).map((i) => {
+  const order = walkOrder(projects);
+  const glyphs = Math.min(BANNER_GLYPHS, Math.floor(BANNER_GLYPH_TOTAL / Math.max(1, order.length)));
+  const trees = order.map((i) => {
     const p = projects[i];
     const index = anomaly?.projectId === p.entry.id ? anomaly.glyphIndex : null;
-    return { id: p.entry.id, art: treeArt(p, BANNER_GLYPHS, index, key, 'banner') };
+    return { id: p.entry.id, art: treeArt(p, glyphs, index, key, 'banner') };
   });
   if (trees.length === 0) return [];
   const widths = trees.map((t) => 2 * Math.max(t.art.radius, 0.5));
@@ -58,7 +62,9 @@ export function bannerSvg(input: ProfileInput, mode: Mode): string {
   const season = seasonFor(date);
   const phase = phaseFor(mode);
   const byId = new Map(overview.projects.map((p) => [p.entry.id, p]));
-  const trees = bannerLayout(input)
+  const layout = bannerLayout(input);
+  const maxBranches = Math.floor(BANNER_BRANCH_TOTAL / Math.max(1, layout.length));
+  const trees = layout
     .map((t) => {
       const p = byId.get(t.id)!;
       const at = {
@@ -68,6 +74,7 @@ export function bannerSvg(input: ProfileInput, mode: Mode): string {
         color: treeColor(p.entry.zone, season),
         fontSize: Math.max(5, GLYPH_WORLD * t.scale),
         delay: (t.x / BANNER_W) * GUST_TRAVEL_SECONDS,
+        maxBranches,
       };
       return treeSvg(t.art, at, overview.anomaly?.projectId === t.id ? overview.anomaly.char : null);
     })

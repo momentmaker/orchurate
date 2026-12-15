@@ -1,9 +1,11 @@
 const TAG = /<(\/?)([A-Za-z][\w:.-]*)((?:\s+[\w:.-]+="[^"<]*")*)\s*(\/?)>/g;
+const BAD_CHAR = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/;
 const BAD_AMP = /&(?!(?:amp|lt|gt|quot|apos|#\d+|#x[0-9a-fA-F]+);)/;
 
 export function xmlProblems(doc: string): string[] {
   const src = doc.replace(/<!--[\s\S]*?-->/g, '');
   const problems: string[] = [];
+  if (BAD_CHAR.test(doc)) problems.push('contains a character XML does not allow');
   const stack: string[] = [];
   let roots = 0;
   let at = 0;

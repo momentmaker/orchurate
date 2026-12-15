@@ -18,6 +18,11 @@ describe('xmlProblems', () => {
     expect(xmlProblems('<svg><text>a < b</text></svg>')).not.toEqual([]);
   });
 
+  it('flags a control character XML does not allow', () => {
+    // #then
+    expect(xmlProblems('<svg><text>a\u001bb</text></svg>')).not.toEqual([]);
+  });
+
   it('flags two roots and an unclosed element', () => {
     // #then
     expect(xmlProblems('<a></a><b></b>')).not.toEqual([]);

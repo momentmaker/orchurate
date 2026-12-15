@@ -53,6 +53,21 @@ describe('treeArt', () => {
   });
 });
 
+describe('treeArt with stray control characters', () => {
+  it('never samples a glyph that XML cannot hold', () => {
+    // #given
+    const p = fixtureProject('ansi');
+    p.glyphs.chars = p.glyphs.chars.map((c, i) => (i % 3 === 0 ? '\u001b' : c));
+
+    // #when
+    const art = treeArt(p, 2000, null, 'k');
+
+    // #then
+    expect(art.glyphs.some((g) => g.char === '\u001b')).toBe(false);
+    expect(art.glyphs.length).toBeGreaterThan(0);
+  });
+});
+
 describe('treeSvg', () => {
   it('groups glyphs into three swaying bands anchored at the tree base', () => {
     // #when
@@ -71,6 +86,18 @@ describe('treeSvg', () => {
     expect(svg).toContain('<path class="branch" d="M200 220L');
     expect(svg.split('class="branch"').length - 1).toBeGreaterThanOrEqual(2);
     expect(xmlProblems(wrap(svg))).toEqual([]);
+  });
+
+  it('keeps only the longest branches when asked for fewer', () => {
+    // #given
+    const art = treeArt(fixtureProject('kept', { files: 400 }), 700, null, 'k');
+
+    // #when
+    const svg = treeSvg(art, { ...at, maxBranches: 5 });
+
+    // #then
+    expect(svg.split('L').length - 1).toBe(5);
+    expect(svg).toContain('<path class="branch" d="M200 220L');
   });
 
   it('gives a seedling its stem', () => {
