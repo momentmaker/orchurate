@@ -14,6 +14,7 @@ import { createNursery } from './nursery-view';
 import { moteShare, weatherDensity, weatherFor } from './weather';
 import { createWeatherView } from './weather-view';
 import type { OrchardHandle } from './scene';
+import { initBirthdays } from '../ui/birthdays';
 import { initCaption } from '../ui/caption';
 import { initCaptureMenu } from '../ui/capture-menu';
 import { initTrail } from '../ui/trail';
@@ -165,6 +166,7 @@ function attachGrow(handle: OrchardHandle, now: () => Date): void {
 
 function attachDelights(handle: OrchardHandle, now: () => Date): void {
   const delights = createDelights(handle, now);
+  document.body.dataset.delights = 'on';
   const update = (): void => delights.setPhase(atmosphereFor(now()).phase);
   update();
   window.setInterval(update, RECHECK_MS);
@@ -181,6 +183,7 @@ export function attachExtras(handle: OrchardHandle, options: ExtrasOptions): voi
   playIntro(handle, options.now, options.landing === true);
   initCaptureMenu(handle, options.now);
   initCaption(handle, options.now);
+  initBirthdays(handle, options.now);
   initTrail(handle);
   initUrlFollow(handle);
   initStroll(handle);
