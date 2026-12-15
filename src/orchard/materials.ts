@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { NOT_GROWING } from './growth';
 import { BREEZE_AMPLITUDE, BREEZE_REF_HEIGHT, GUST_WIDTH } from './breeze';
+import { GLOW_AHEAD, GLOW_BOOST } from './path-glow';
 import { PALETTE } from './seasons';
 
 export type SharedUniform = { value: number };
@@ -132,10 +133,19 @@ const DISC_VERTEX = /* glsl */ `
   uniform float uSize;
   varying float vPhase;
   varying float vShow;
+  #ifdef GLOW
+  attribute float aAlong;
+  uniform float uAlong;
+  varying float vGlow;
+  #endif
 ${BREEZE_CHUNK}
   void main() {
 ${BREEZE_POSITION}    vPhase = aPhase;
     vShow = step(aBirth, uGrow);
+    #ifdef GLOW
+    float ahead = aAlong - uAlong;
+    vGlow = smoothstep(0.0, 2.0, ahead) * smoothstep(${GLOW_AHEAD.toFixed(1)}, ${(GLOW_AHEAD - 5).toFixed(1)}, ahead);
+    #endif
     gl_PointSize = uSize * aSize * uScale / max(-mv.z, 0.1);
     gl_Position = projectionMatrix * mv;
   }
@@ -149,11 +159,18 @@ const DISC_FRAGMENT = /* glsl */ `
   uniform float uTwinkle;
   varying float vPhase;
   varying float vShow;
+  #ifdef GLOW
+  varying float vGlow;
+  #endif
   void main() {
     float twinkle = 1.0 - uTwinkle * 0.5 * (1.0 + sin(uTime * 1.7 + vPhase));
     float a = smoothstep(0.5, 0.0, length(gl_PointCoord - 0.5)) * uAlpha * twinkle * vShow;
     if (a < 0.02) discard;
-    gl_FragColor = vec4(uColor * uSky, a);
+    vec3 color = uColor * uSky;
+    #ifdef GLOW
+    color *= 1.0 + ${GLOW_BOOST.toFixed(1)} * vGlow;
+    #endif
+    gl_FragColor = vec4(color, a);
     #include <colorspace_fragment>
   }
 `;
@@ -196,9 +213,9 @@ export function createGlyphMaterial(o: {
   });
 }
 
-export function createDiscMaterial(o: { color: number; size: number; uScale: SharedUniform; uSky: SharedUniform; uGrow?: SharedUniform; breeze?: BreezeUniforms }): THREE.ShaderMaterial {
+export function createDiscMaterial(o: { color: number; size: number; uScale: SharedUniform; uSky: SharedUniform; uGrow?: SharedUniform; breeze?: BreezeUniforms; glow?: SharedUniform }): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
-    defines: o.breeze ? { BREEZE: '' } : {},
+    defines: { ...(o.breeze ? { BREEZE: '' } : {}), ...(o.glow ? { GLOW: '' } : {}) },
     uniforms: {
       uColor: { value: new THREE.Color(o.color) },
       uSize: { value: o.size },
@@ -208,6 +225,7 @@ export function createDiscMaterial(o: { color: number; size: number; uScale: Sha
       uTime: { value: 0 },
       uTwinkle: { value: 0 },
       uGrow: o.uGrow ?? { value: NOT_GROWING },
+      ...(o.glow ? { uAlong: o.glow } : {}),
       ...(o.breeze ?? {}),
     },
     vertexShader: DISC_VERTEX,

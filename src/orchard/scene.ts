@@ -3,7 +3,8 @@ import type { Overview, OverviewProject } from '../lib/types';
 import { drawAtlas } from './atlas-draw';
 import { layoutAtlas } from './atlas-layout';
 import { directionOf, indexForScroll, leanDirection, pointerLean, scrollForIndex, stepSway } from './camera';
-import { createCameraPath } from './camera-path';
+import { createCameraPath, type CameraPath } from './camera-path';
+import { pathAlongs, stationAlongs, walkerAlong } from './path-glow';
 import { createTraveller, restStation, travelDuration } from './travel';
 import { createGround } from './ground';
 import { createDetailLoader } from './loader';
@@ -124,7 +125,9 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 600);
   const ctx: ViewContext = { atlas, texture, uScale: { value: 400 }, uSky: { value: 1 }, uGrow: { value: NOT_GROWING }, breeze: createBreezeUniforms() };
-  scene.add(createGround(layout, ctx, isPhone));
+  const uAlong = { value: 0 };
+  const trailAlongs = pathAlongs(layout.path);
+  scene.add(createGround(layout, ctx, isPhone, uAlong));
   const anomalyFor = (p: OverviewProject) =>
     overview.anomaly && overview.anomaly.projectId === p.entry.id
       ? { glyphIndex: overview.anomaly.glyphIndex, char: overview.anomaly.char }
@@ -158,6 +161,8 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
     opts.fixedTarget ?? indexForScroll(window.scrollY, walk.stationCount, trackTop(), track.offsetHeight, window.innerHeight);
 
   let path = createCameraPath(layout.stations, camera.aspect);
+  const alongsFor = (p: CameraPath): number[] => stationAlongs(layout.stations.map((_, k) => p.positionAt(k)), layout.path, trailAlongs);
+  let glowStations = alongsFor(path);
   let cam: WalkState = { t: currentTarget(), v: 0 };
   let gaze: GazeState | null = null;
   let bob: BobState = { phase: 0, amp: 0 };
@@ -350,6 +355,7 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
     if (lift && (Math.abs(cam.t - lift.station) < 0.05 || (!traveller.running() && Math.abs(target - lift.station) > 0.05))) lift = null;
     const before = path.positionAt(cam.t);
     cam = reducedMotion || snapNext ? { t: target, v: 0 } : stepWalk(cam, target, dt, lift?.cap ?? MAX_T_SPEED);
+    uAlong.value = walkerAlong(cam.t, glowStations);
     swayAmplitude = reducedMotion ? 0 : stepSway(swayAmplitude, now - lastInput > IDLE_MS, dt);
     const sway = swayAmplitude * Math.sin((now / 1000) * 0.15);
     const k = 1 - Math.exp(-dt * LEAN_RATE);
@@ -420,6 +426,7 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
     camera.aspect = w / Math.max(h, 1);
     camera.updateProjectionMatrix();
     path = createCameraPath(layout.stations, camera.aspect);
+    glowStations = alongsFor(path);
     ctx.uScale.value = renderer.getDrawingBufferSize(new THREE.Vector2()).y * 0.5;
     if (lastStation !== null && !traveller.running()) window.scrollTo({ top: scrollTopFor(lastStation), behavior: 'instant' });
     requestRender();

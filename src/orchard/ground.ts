@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { createDiscMaterial } from './materials';
+import { createDiscMaterial, type SharedUniform } from './materials';
+import { pathAlongs } from './path-glow';
 import { PALETTE } from './seasons';
 import type { SpiralLayout } from './spiral';
 import type { ViewContext } from './tree-view';
@@ -15,7 +16,7 @@ function points(positions: number[], sizes: number[], color: number, size: numbe
   return new THREE.Points(geometry, createDiscMaterial({ color, size, uScale: ctx.uScale, uSky: ctx.uSky }));
 }
 
-export function createGround(layout: SpiralLayout, ctx: ViewContext, isPhone: boolean): THREE.Group {
+export function createGround(layout: SpiralLayout, ctx: ViewContext, isPhone: boolean, uAlong: SharedUniform): THREE.Group {
   const step = isPhone ? 2 : 1.4;
   const radius = layout.outerRadius + MARGIN;
   const disc: number[] = [];
@@ -34,9 +35,15 @@ export function createGround(layout: SpiralLayout, ctx: ViewContext, isPhone: bo
   const trail: number[] = [];
   for (const p of layout.path) trail.push(p.x, 0.02, p.z);
 
+  const trailGeometry = new THREE.BufferGeometry();
+  trailGeometry.setAttribute('position', new THREE.Float32BufferAttribute(trail, 3));
+  trailGeometry.setAttribute('aSize', new THREE.Float32BufferAttribute(Array(trail.length / 3).fill(1), 1));
+  trailGeometry.setAttribute('aAlong', new THREE.Float32BufferAttribute(pathAlongs(layout.path), 1));
+  const trailPoints = new THREE.Points(trailGeometry, createDiscMaterial({ color: PATH_COLOR, size: 0.16, uScale: ctx.uScale, uSky: ctx.uSky, glow: uAlong }));
+
   const group = new THREE.Group();
   group.add(points(disc, discSizes, PALETTE.ground, 0.12, ctx));
-  group.add(points(trail, Array(trail.length / 3).fill(1), PATH_COLOR, 0.16, ctx));
+  group.add(trailPoints);
   if (vault.length) group.add(points(vault, vaultSizes, PALETTE.vault, 0.12, ctx));
   return group;
 }
