@@ -18,6 +18,14 @@ describe('breeze in materials', () => {
     });
   });
 
+  it('sways idly along one fixed direction, so a new gust does not jolt the canopy', () => {
+    // #when
+    const shader = createDiscMaterial({ color: 0, size: 1, uScale: { value: 1 }, uSky: { value: 1 }, breeze }).vertexShader;
+
+    // #then
+    expect(shader).toMatch(/IDLE_DIRECTION \* idle/);
+  });
+
   it('leaves materials still when no breeze is passed', () => {
     // #when
     const disc = createDiscMaterial({ color: 0, size: 1, uScale: { value: 1 }, uSky: { value: 1 } });

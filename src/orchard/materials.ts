@@ -39,6 +39,7 @@ const BREEZE_CHUNK = /* glsl */ `
   uniform vec2 uBreezeOrigin;
   uniform float uBreezeIdle;
   uniform float uBreezeTime;
+  const vec2 IDLE_DIRECTION = normalize(vec2(0.8, 0.6));
   vec3 breezeOffset(vec3 world) {
     float h = clamp(world.y / ${BREEZE_REF_HEIGHT.toFixed(1)}, 0.0, 1.0);
     h *= h;
@@ -46,7 +47,7 @@ const BREEZE_CHUNK = /* glsl */ `
     float d = (along - uBreeze.z) / ${GUST_WIDTH.toFixed(1)};
     float gust = uBreeze.w * exp(-d * d);
     float idle = uBreezeIdle * sin(uBreezeTime * 0.6 + world.x * 0.15 + world.z * 0.1);
-    vec2 push = uBreeze.xy * (${BREEZE_AMPLITUDE.toFixed(2)} * gust + idle);
+    vec2 push = uBreeze.xy * ${BREEZE_AMPLITUDE.toFixed(2)} * gust + IDLE_DIRECTION * idle;
     return vec3(push.x, 0.0, push.y) * h;
   }
   #endif
