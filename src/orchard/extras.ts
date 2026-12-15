@@ -4,6 +4,7 @@ import { revealAnomalyUnlocks } from '../ui/anomaly-ui';
 import { anomalyHit } from './anomaly';
 import { atmosphereFor, moonPhaseName } from './atmosphere';
 import { createAtmosphereView, FOREST_MARGIN } from './atmosphere-view';
+import { createDelights } from './delights-view';
 import { createGrowController } from './grow-view';
 import { createMarkers } from './markers-view';
 import { nearestSeed } from './nursery';
@@ -159,11 +160,20 @@ function attachGrow(handle: OrchardHandle, now: () => Date): void {
   for (const name of ['wheel', 'touchstart', 'keydown', 'pointerdown']) document.addEventListener(name, cancel, { capture: true, passive: true });
 }
 
+function attachDelights(handle: OrchardHandle, now: () => Date): void {
+  const delights = createDelights(handle, now);
+  const update = (): void => delights.setPhase(atmosphereFor(now()).phase);
+  update();
+  window.setInterval(update, RECHECK_MS);
+  handle.onFrame((nowSec) => delights.animate(nowSec));
+}
+
 export function attachExtras(handle: OrchardHandle, options: ExtrasOptions): void {
   attachAtmosphere(handle, options.now);
   createMarkers(handle.scene, handle.ctx, handle.layout, handle.overview.projects, !options.capture);
   attachNursery(handle, options.now);
   if (options.capture) return;
+  attachDelights(handle, options.now);
   initCaptureMenu(handle, options.now);
   initCaption(handle, options.now);
   initTrail(handle);

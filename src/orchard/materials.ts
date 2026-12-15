@@ -310,3 +310,47 @@ export function createBranchMaterial(o: { color: number; uGrow: SharedUniform; b
     ...additive,
   });
 }
+
+const SPARK_VERTEX = /* glsl */ `
+  attribute vec3 aColor;
+  attribute float aPhase;
+  attribute float aBirth;
+  uniform float uTime;
+  uniform float uGrow;
+  uniform float uScale;
+  uniform float uSize;
+  varying vec3 vColor;
+  varying float vFade;
+  const float LIFE = 6.0;
+  const float RISE = 3.0;
+  void main() {
+    float age = mod(uTime + aPhase, LIFE) / LIFE;
+    vec4 mv = viewMatrix * modelMatrix * vec4(position + vec3(0.0, age * RISE, 0.0), 1.0);
+    vColor = aColor;
+    vFade = smoothstep(0.0, 0.15, age) * (1.0 - age) * step(aBirth, uGrow);
+    gl_PointSize = uSize * uScale / max(-mv.z, 0.1);
+    gl_Position = projectionMatrix * mv;
+  }
+`;
+
+const SPARK_FRAGMENT = /* glsl */ `
+  uniform float uSky;
+  uniform float uAlpha;
+  varying vec3 vColor;
+  varying float vFade;
+  void main() {
+    float a = smoothstep(0.5, 0.0, length(gl_PointCoord - 0.5)) * vFade * uAlpha;
+    if (a < 0.02) discard;
+    gl_FragColor = vec4(vColor * uSky, a);
+    #include <colorspace_fragment>
+  }
+`;
+
+export function createSparkMaterial(o: { uScale: SharedUniform; uSky: SharedUniform; uGrow: SharedUniform }): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    uniforms: { uScale: o.uScale, uSky: o.uSky, uGrow: o.uGrow, uTime: { value: 0 }, uSize: { value: 0.12 }, uAlpha: { value: 1 } },
+    vertexShader: SPARK_VERTEX,
+    fragmentShader: SPARK_FRAGMENT,
+    ...additive,
+  });
+}
