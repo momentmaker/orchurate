@@ -5,6 +5,22 @@ async function waitForOrchard(page: Page, path = '/'): Promise<void> {
   await expect(page.locator('body')).toHaveAttribute('data-orchard', 'running', { timeout: 30_000 });
 }
 
+test('the plain list never shows while the orchard is still loading', async ({ page }) => {
+  // #given
+  await page.route('**/data/overview.json', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 3_000));
+    await route.continue();
+  });
+
+  // #when
+  await page.goto('/');
+  await expect(page.locator('body')).toHaveAttribute('data-orchard', 'loading');
+
+  // #then
+  expect(await page.locator('#projects-heading').isVisible()).toBe(false);
+  expect(await page.locator('.site-footer').isVisible()).toBe(false);
+});
+
 test('the opening shows the title, the facts and the walk hint', async ({ page }) => {
   // #when
   await waitForOrchard(page);

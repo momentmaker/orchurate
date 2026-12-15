@@ -34,6 +34,12 @@ const seedCount = overview.guestbook.length;
 <html lang="en">
   <head>
     <Head meta={meta} jsonLd={jsonLd} />
+    <script is:inline>
+      document.documentElement.dataset.js = '';
+      setTimeout(() => {
+        if (document.body.dataset.orchard === 'loading') document.body.dataset.orchard = 'unavailable';
+      }, 15000);
+    </script>
   </head>
   <body data-orchard="loading" data-initial-panel={initialPanel}>
     <header class="site-header" id="site-header">

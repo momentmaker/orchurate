@@ -6,6 +6,14 @@ const projects = parseProjects(readFileSync('projects.yaml', 'utf8'));
 
 test.use({ javaScriptEnabled: false });
 
+test('the plain list is on screen without JavaScript', async ({ page }) => {
+  // #when
+  await page.goto('/');
+
+  // #then
+  await expect(page.locator('#projects-heading')).toBeVisible();
+});
+
 test('every project and its links are present without JavaScript', async ({ page }) => {
   // #when
   await page.goto('/');
