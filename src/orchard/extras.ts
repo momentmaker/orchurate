@@ -5,6 +5,7 @@ import { anomalyHit } from './anomaly';
 import { atmosphereFor, moonPhaseName } from './atmosphere';
 import { createAtmosphereView, FOREST_MARGIN } from './atmosphere-view';
 import { createDelights } from './delights-view';
+import { createShootingStar } from './shooting-star';
 import { createGrowController } from './grow-view';
 import { createMarkers } from './markers-view';
 import { nearestSeed } from './nursery';
@@ -174,6 +175,7 @@ export function attachExtras(handle: OrchardHandle, options: ExtrasOptions): voi
   attachNursery(handle, options.now);
   if (options.capture) return;
   attachDelights(handle, options.now);
+  createShootingStar(handle, options.now);
   initCaptureMenu(handle, options.now);
   initCaption(handle, options.now);
   initTrail(handle);
