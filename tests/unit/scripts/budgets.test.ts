@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { checkBudgets, DETAIL_BUDGET, JS_BUDGET, OG_BUDGET, OVERVIEW_BUDGET } from '../../../scripts/budgets';
+import {
+  checkBudgets,
+  DETAIL_BUDGET,
+  JS_BUDGET,
+  OG_BUDGET,
+  OVERVIEW_BUDGET,
+  PROFILE_BANNER_BUDGET,
+  PROFILE_RINGS_BUDGET,
+  PROFILE_TILE_BUDGET,
+} from '../../../scripts/budgets';
 
 describe('checkBudgets', () => {
   it('passes files within budget', () => {
@@ -46,5 +55,33 @@ describe('checkBudgets', () => {
 
     // #then
     expect(problems).toEqual(['dist/og/kept.png is 600.0 KB, over the 600.0 KB budget']);
+  });
+});
+
+describe('profile budgets', () => {
+  it('passes profile images at their budgets', () => {
+    // #then
+    expect(
+      checkBudgets([
+        { path: 'dist/profile/banner-day.svg', gzBytes: 0, bytes: PROFILE_BANNER_BUDGET },
+        { path: 'dist/profile/tree-kept-night.svg', gzBytes: 0, bytes: PROFILE_TILE_BUDGET },
+        { path: 'dist/profile/rings-day.svg', gzBytes: 0, bytes: PROFILE_RINGS_BUDGET },
+      ]),
+    ).toEqual([]);
+  });
+
+  it('flags each kind of profile image over its own budget', () => {
+    // #when
+    const problems = checkBudgets([
+      { path: 'dist/profile/banner-night.svg', gzBytes: 0, bytes: PROFILE_BANNER_BUDGET + 1 },
+      { path: 'dist/profile/tree-kept-day.svg', gzBytes: 0, bytes: PROFILE_TILE_BUDGET + 1 },
+      { path: 'dist/profile/rings-night.svg', gzBytes: 0, bytes: PROFILE_RINGS_BUDGET + 1 },
+    ]);
+
+    // #then
+    expect(problems).toHaveLength(3);
+    expect(problems[0]).toMatch(/^dist\/profile\/banner-night\.svg is .* over the 350\.0 KB budget$/);
+    expect(problems[1]).toMatch(/over the 150\.0 KB budget$/);
+    expect(problems[2]).toMatch(/over the 60\.0 KB budget$/);
   });
 });

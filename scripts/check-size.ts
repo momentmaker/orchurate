@@ -12,7 +12,13 @@ function walk(dir: string): string[] {
 
 const files: SizedFile[] = walk('dist')
   .map((p) => p.split('\\').join('/'))
-  .filter((p) => p.endsWith('.js') || (p.includes('/data/') && p.endsWith('.json')) || (p.includes('/og/') && p.endsWith('.png')))
+  .filter(
+    (p) =>
+      p.endsWith('.js') ||
+      (p.includes('/data/') && p.endsWith('.json')) ||
+      (p.includes('/og/') && p.endsWith('.png')) ||
+      (p.includes('/profile/') && p.endsWith('.svg')),
+  )
   .map((path) => {
     const body = readFileSync(path);
     return { path, gzBytes: gzipSync(body).length, bytes: body.length };
