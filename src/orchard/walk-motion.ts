@@ -29,13 +29,13 @@ export interface BobState {
 
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
 
-export function stepWalk(s: WalkState, target: number, dt: number): WalkState {
+export function stepWalk(s: WalkState, target: number, dt: number, maxSpeed = MAX_T_SPEED): WalkState {
   let { t, v } = s;
   const steps = Math.max(1, Math.ceil(dt / SUBSTEP));
   const h = dt / steps;
   for (let i = 0; i < steps; i++) {
     const a = SPRING_RATE * SPRING_RATE * (target - t) - 2 * SPRING_RATE * v;
-    v = clamp(v + a * h, -MAX_T_SPEED, MAX_T_SPEED);
+    v = clamp(v + a * h, -maxSpeed, maxSpeed);
     t += v * h;
   }
   return { t, v };

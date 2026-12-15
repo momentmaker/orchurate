@@ -19,8 +19,10 @@ import { createRenderQueue } from './render-queue';
 import { bindWindow, watchViewport } from './window-bindings';
 import { createTreeView, disposeTreeView, setHighlight, type TreeView, type ViewContext } from './tree-view';
 import { nearestStation, settledStation, stationKind, walkFrom, type StationKind, type Walk } from './walk';
+import { keyInterrupts } from '../ui/interrupt-keys';
+import { digitIndex } from '../ui/keys';
 import { stepFrom, walkStep } from './walk-input';
-import { stepGaze, stepWalk, type GazeState, type WalkState } from './walk-motion';
+import { MAX_T_SPEED, stepGaze, stepWalk, type GazeState, type WalkState } from './walk-motion';
 
 export type OrchardState = 'running' | 'frozen' | 'unavailable';
 
@@ -146,6 +148,7 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
   let path = createCameraPath(layout.stations, camera.aspect);
   let cam: WalkState = { t: currentTarget(), v: 0 };
   let gaze: GazeState | null = null;
+  let lift: { station: number; cap: number } | null = null;
   let lastUserAt = Number.NEGATIVE_INFINITY;
   let touching = false;
   const traveller = createTraveller({
@@ -183,11 +186,14 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
     requestRender();
     if (instant || reducedMotion) {
       traveller.cancel();
+      lift = null;
       if (instant) snapNext = true;
       window.scrollTo({ top: scrollTopFor(s), behavior: 'instant' });
       return Promise.resolve(true);
     }
-    return traveller.go(scrollTopFor(s), s, durationMs ?? travelDuration(Math.abs(currentTarget() - s)));
+    const duration = durationMs ?? travelDuration(Math.abs(currentTarget() - s));
+    lift = { station: s, cap: Math.max(MAX_T_SPEED, (1.5 * Math.abs(cam.t - s)) / (duration / 1000)) };
+    return traveller.go(scrollTopFor(s), s, duration);
   };
   const gotoStation = (station: number, instant = false): void => {
     travelTo(station, instant).catch((err: unknown) => console.warn('orchurate: the walk could not travel', err));
@@ -327,7 +333,8 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
     const target = currentTarget();
-    cam = reducedMotion || snapNext ? { t: target, v: 0 } : stepWalk(cam, target, dt);
+    if (lift && (Math.abs(cam.t - lift.station) < 0.05 || (!traveller.running() && Math.abs(target - lift.station) > 0.05))) lift = null;
+    cam = reducedMotion || snapNext ? { t: target, v: 0 } : stepWalk(cam, target, dt, lift?.cap ?? MAX_T_SPEED);
     swayAmplitude = reducedMotion ? 0 : stepSway(swayAmplitude, now - lastInput > IDLE_MS, dt);
     const sway = swayAmplitude * Math.sin((now / 1000) * 0.15);
     const k = 1 - Math.exp(-dt * LEAN_RATE);
@@ -477,7 +484,10 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
       const rect = track.getBoundingClientRect();
       if (rect.bottom <= 0 || rect.top >= window.innerHeight) return;
       const step = walkStep(e.key);
-      if (step === null) return;
+      if (step === null) {
+        if (keyInterrupts(e) && digitIndex(e) === null) traveller.cancel();
+        return;
+      }
       e.preventDefault();
       markInput();
       gotoStation(stepFrom(traveller.station() ?? lastStation ?? nearestStation(cam.t, walk), step, walk));

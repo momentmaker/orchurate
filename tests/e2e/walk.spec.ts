@@ -35,7 +35,7 @@ test('End jumps to the clearing', async ({ page }) => {
   await page.keyboard.press('End');
 
   // #then
-  await expect(page.locator('body')).toHaveAttribute('data-walk', 'clearing', { timeout: 25_000 });
+  await expect(page.locator('body')).toHaveAttribute('data-walk', 'clearing', { timeout: 10_000 });
 });
 
 test('Home jumps back to the opening', async ({ page }) => {
@@ -48,7 +48,7 @@ test('Home jumps back to the opening', async ({ page }) => {
   await page.keyboard.press('Home');
 
   // #then
-  await expect(page.locator('body')).toHaveAttribute('data-walk', 'opening', { timeout: 25_000 });
+  await expect(page.locator('body')).toHaveAttribute('data-walk', 'opening', { timeout: 10_000 });
 });
 
 test('two quick arrow presses advance two stations', async ({ page }) => {
@@ -143,6 +143,28 @@ test('resizing the window at a tree keeps the visitor at that tree', async ({ pa
 
   // #then
   await expect(page.locator('body')).toHaveAttribute('data-station', '3');
+});
+
+test('an interrupting key stops a running walk', async ({ page }) => {
+  // #given
+  await waitForOrchard(page);
+  await page.keyboard.press('End');
+  await page.waitForTimeout(800);
+
+  // #when
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(1_500);
+
+  // #then
+  const first = await page.evaluate(() => window.scrollY);
+  await page.waitForTimeout(300);
+  const second = await page.evaluate(() => window.scrollY);
+  const clearingY = await page.evaluate(() => {
+    const track = document.getElementById('orchard-track')!;
+    return track.getBoundingClientRect().top + window.scrollY + track.offsetHeight - window.innerHeight;
+  });
+  expect(second).toBe(first);
+  expect(second).toBeLessThan(clearingY - 100);
 });
 
 test('a station event announces the nearest tree', async ({ page }) => {

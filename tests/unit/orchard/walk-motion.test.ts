@@ -57,6 +57,22 @@ describe('camera spring', () => {
     expect(fastest).toBeLessThanOrEqual(MAX_T_SPEED);
   });
 
+  it('a lifted cap lets a requested trip move faster than a stroll', () => {
+    // #given
+    let s: WalkState = { t: 0, v: 0 };
+    let fastest = 0;
+
+    // #when
+    for (let f = 0; f < 600; f++) {
+      s = stepWalk(s, 8, FRAME, 3);
+      fastest = Math.max(fastest, Math.abs(s.v));
+    }
+
+    // #then
+    expect(fastest).toBeGreaterThan(MAX_T_SPEED);
+    expect(fastest).toBeLessThanOrEqual(3);
+  });
+
   it('stays finite and does not overshoot through a long frame', () => {
     // #when
     const s = stepWalk({ t: 0, v: 0 }, 1, 0.1);
