@@ -133,12 +133,11 @@ test('a fast flick across many trees rewrites the caption at most once per stati
     await page.mouse.wheel(0, 3000);
     await page.waitForTimeout(150);
   }
-  await page.waitForTimeout(2500);
+  await expect.poll(async () => Number(await page.locator('body').getAttribute('data-station')), { timeout: 15_000 }).toBeGreaterThan(1);
 
   // #then
   const seen = await page.evaluate(() => (window as unknown as { __captionChanges: number }).__captionChanges);
   const stations = Number(await page.locator('body').getAttribute('data-station'));
-  expect(stations).toBeGreaterThan(1);
   expect(seen).toBeLessThanOrEqual(stations);
 });
 

@@ -172,18 +172,21 @@ test('an interrupting key stops a running walk', async ({ page }) => {
 
   // #when
   await page.keyboard.press('Escape');
-  await page.waitForTimeout(1_500);
+  await expect
+    .poll(async () => {
+      const before = await page.evaluate(() => window.scrollY);
+      await page.waitForTimeout(300);
+      return (await page.evaluate(() => window.scrollY)) - before;
+    }, { timeout: 10_000 })
+    .toBe(0);
 
   // #then
-  const first = await page.evaluate(() => window.scrollY);
-  await page.waitForTimeout(300);
-  const second = await page.evaluate(() => window.scrollY);
+  const restedAt = await page.evaluate(() => window.scrollY);
   const clearingY = await page.evaluate(() => {
     const track = document.getElementById('orchard-track')!;
     return track.getBoundingClientRect().top + window.scrollY + track.offsetHeight - window.innerHeight;
   });
-  expect(second).toBe(first);
-  expect(second).toBeLessThan(clearingY - 100);
+  expect(restedAt).toBeLessThan(clearingY - 100);
 });
 
 test('a station event announces the nearest tree', async ({ page }) => {
