@@ -4,6 +4,7 @@ import { drawAtlas } from './atlas-draw';
 import { layoutAtlas } from './atlas-layout';
 import { directionOf, indexForScroll, leanDirection, pointerLean, scrollForIndex, stepSway } from './camera';
 import { createCameraPath, type CameraPath } from './camera-path';
+import { daydreamLean, daydreamWanted, stepDaydream } from './daydream';
 import { pathAlongs, stationAlongs, walkerAlong } from './path-glow';
 import { createTraveller, restStation, travelDuration } from './travel';
 import { createGround } from './ground';
@@ -166,6 +167,7 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
   let cam: WalkState = { t: currentTarget(), v: 0 };
   let gaze: GazeState | null = null;
   let bob: BobState = { phase: 0, amp: 0 };
+  let dream = 0;
   let lastBob = '';
   let lift: { station: number; cap: number } | null = null;
   let lastUserAt = Number.NEGATIVE_INFINITY;
@@ -366,7 +368,11 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
     const wanted = directionOf(pose.position, pose.lookAt);
     gaze = reducedMotion || snapNext || gaze === null ? { dir: wanted, v: [0, 0, 0] } : stepGaze(gaze, wanted, dt);
     snapNext = false;
-    const look = leanDirection(gaze.dir, lean.yaw + sway * SWAY_YAW, lean.pitch);
+    const body = document.body;
+    const busy = traveller.running() || document.querySelector('dialog[open]') !== null || body.hasAttribute('data-strolling') || body.hasAttribute('data-growing');
+    dream = reducedMotion ? 0 : stepDaydream(dream, daydreamWanted(now - lastInput, busy), dt);
+    const drift = daydreamLean(dream, now / 1000);
+    const look = leanDirection(gaze.dir, lean.yaw + sway * SWAY_YAW + drift.yaw, lean.pitch + drift.pitch);
     camera.position.set(...pose.position);
     camera.lookAt(pose.position[0] + look[0], pose.position[1] + look[1], pose.position[2] + look[2]);
     if (!reducedMotion) {
@@ -503,6 +509,7 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
       traveller.cancel();
     },
     touchStart: () => {
+      markInput();
       touching = true;
       traveller.cancel();
     },
@@ -514,6 +521,7 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
       dragX = null;
     },
     keydown: (e) => {
+      markInput();
       if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
       if (document.querySelector('dialog[open]') || isTyping(e.target)) return;
       const rect = track.getBoundingClientRect();
@@ -524,7 +532,6 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
         return;
       }
       e.preventDefault();
-      markInput();
       gotoStation(stepFrom(traveller.station() ?? lastStation ?? nearestStation(cam.t, walk), step, walk));
     },
     jump: ({ index }) => {

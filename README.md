@@ -19,6 +19,10 @@ from its project's own code. Live at [orchurate.com](https://orchurate.com).
   seconds before walking on. With sound on, every tree hums a voice
   generated from its repository, all in one key; at a tree only its own voice
   sounds.
+- A gentle breeze moves through the trees, footsteps bob as you walk, the
+  garden path glows a few steps ahead, warm motes drift at dawn and dusk, and
+  after a minute of stillness the view drifts up into the canopy. None of this
+  happens with reduced motion on, apart from the path glow.
 - Capture saves wallpapers, a hidden golden Anomaly unlocks extras, and a
   GitHub Discussions guestbook grows visitors' messages into seeds.
 - Without JavaScript or WebGL the page is a plain list with every link. A
