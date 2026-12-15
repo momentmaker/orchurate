@@ -31,6 +31,7 @@ import {
   MAX_T_SPEED,
   PHONE_BOB_HEIGHT,
   stepBob,
+  stepCap,
   stepGaze,
   stepWalk,
   type BobState,
@@ -170,6 +171,7 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
   let dream = 0;
   let lastBob = '';
   let lift: { station: number; cap: number } | null = null;
+  let capNow = MAX_T_SPEED;
   let lastUserAt = Number.NEGATIVE_INFINITY;
   let touching = false;
   const traveller = createTraveller({
@@ -356,7 +358,13 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
     const target = currentTarget();
     if (lift && (Math.abs(cam.t - lift.station) < 0.05 || (!traveller.running() && Math.abs(target - lift.station) > 0.05))) lift = null;
     const before = path.positionAt(cam.t);
-    cam = reducedMotion || snapNext ? { t: target, v: 0 } : stepWalk(cam, target, dt, lift?.cap ?? MAX_T_SPEED);
+    if (reducedMotion || snapNext) {
+      capNow = MAX_T_SPEED;
+      cam = { t: target, v: 0 };
+    } else {
+      capNow = stepCap(capNow, lift?.cap ?? MAX_T_SPEED, dt);
+      cam = stepWalk(cam, target, dt, capNow);
+    }
     uAlong.value = walkerAlong(reducedMotion ? Math.round(cam.t) : cam.t, glowStations);
     swayAmplitude = reducedMotion ? 0 : stepSway(swayAmplitude, now - lastInput > IDLE_MS, dt);
     const sway = swayAmplitude * Math.sin((now / 1000) * 0.15);

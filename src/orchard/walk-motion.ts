@@ -2,6 +2,7 @@ import type { V3 } from './camera';
 
 export const SPRING_RATE = 3.2;
 export const MAX_T_SPEED = 0.8;
+export const CAP_RATE = 3;
 export const GAZE_RATE = 5;
 export const BOB_HEIGHT = 0.06;
 export const PHONE_BOB_HEIGHT = 0.04;
@@ -39,6 +40,11 @@ export function stepWalk(s: WalkState, target: number, dt: number, maxSpeed = MA
     t += v * h;
   }
   return { t, v };
+}
+
+export function stepCap(current: number, wanted: number, dt: number): number {
+  const most = CAP_RATE * dt;
+  return current + clamp(wanted - current, -most, most);
 }
 
 export function stepGaze(s: GazeState, wanted: V3, dt: number): GazeState {

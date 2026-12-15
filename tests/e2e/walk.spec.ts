@@ -126,9 +126,11 @@ test('a burst of mouse-wheel notches comes to rest at a station', async ({ page 
   await expect
     .poll(async () => {
       const f = await walkFraction(page);
-      return Math.abs(f - Math.round(f));
+      const station = await page.evaluate(() => document.body.dataset.station);
+      const settled = Math.abs(f - Math.round(f)) < 0.02;
+      return settled && station === String(Math.round(f)) ? 'arrived' : `scroll at ${f.toFixed(3)}, camera at station ${station}`;
     }, { timeout: 8_000 })
-    .toBeLessThan(0.02);
+    .toBe('arrived');
 });
 
 test('resizing the window at a tree keeps the visitor at that tree', async ({ page }) => {

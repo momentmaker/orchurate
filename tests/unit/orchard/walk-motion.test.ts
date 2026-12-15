@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { V3 } from '../../../src/orchard/camera';
 import {
-  BOB_FULL_SPEED, bobOffset, MAX_T_SPEED, STEP_LENGTH, stepBob, stepGaze, stepWalk, type BobState, type WalkState,
+  BOB_FULL_SPEED, bobOffset, CAP_RATE, MAX_T_SPEED, STEP_LENGTH, stepBob, stepCap, stepGaze, stepWalk, type BobState, type WalkState,
 } from '../../../src/orchard/walk-motion';
 
 const FRAME = 1 / 60;
@@ -79,6 +79,76 @@ describe('camera spring', () => {
 
     // #then
     expect(Number.isFinite(s.t) && s.t <= 1).toBe(true);
+  });
+});
+
+describe('speed cap', () => {
+  const ease = (x: number): number => 0.5 - 0.5 * Math.cos(Math.PI * Math.min(1, Math.max(0, x)));
+
+  it('never moves more than its rate allows in a frame, and reaches the wanted cap', () => {
+    // #given
+    let cap = MAX_T_SPEED;
+    let largest = 0;
+
+    // #when
+    for (let f = 0; f < 180; f++) {
+      const next = stepCap(cap, 5, FRAME);
+      largest = Math.max(largest, Math.abs(next - cap));
+      cap = next;
+    }
+
+    // #then
+    expect(largest).toBeLessThanOrEqual(CAP_RATE * FRAME + 1e-9);
+    expect(cap).toBe(5);
+  });
+
+  it('lowers as gradually as it rises', () => {
+    // #when
+    const cap = stepCap(5, MAX_T_SPEED, FRAME);
+
+    // #then
+    expect(cap).toBeCloseTo(5 - CAP_RATE * FRAME);
+  });
+
+  it('brakes gently when a lifted trip is interrupted by the wheel', () => {
+    // #given
+    const durationS = (1.5 * 9) / 5;
+    let s: WalkState = { t: 0, v: 0 };
+    let cap = MAX_T_SPEED;
+    let target = 0;
+    let worst = 0;
+
+    // #when
+    for (let f = 0; f < 360; f++) {
+      const time = f * FRAME;
+      const lifted = time < 1.5;
+      if (lifted) target = 9 * ease(time / durationS);
+      cap = stepCap(cap, lifted ? 5 : MAX_T_SPEED, FRAME);
+      const before = s.v;
+      s = stepWalk(s, target, FRAME, cap);
+      worst = Math.max(worst, Math.abs(s.v - before));
+    }
+
+    // #then
+    expect(worst).toBeLessThan(0.1);
+  });
+
+  it('speeds up gently when rest drift lifts the cap behind a lagging camera', () => {
+    // #given
+    let s: WalkState = { t: 0, v: MAX_T_SPEED };
+    let cap = MAX_T_SPEED;
+    let worst = 0;
+
+    // #when
+    for (let f = 0; f < 360; f++) {
+      cap = stepCap(cap, Math.abs(s.t - 4) < 0.05 ? MAX_T_SPEED : 7, FRAME);
+      const before = s.v;
+      s = stepWalk(s, 4, FRAME, cap);
+      worst = Math.max(worst, Math.abs(s.v - before));
+    }
+
+    // #then
+    expect(worst).toBeLessThan(0.1);
   });
 });
 
