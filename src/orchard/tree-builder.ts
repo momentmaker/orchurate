@@ -16,7 +16,7 @@ export interface BuiltTree {
 const GOLDEN_ANGLE = 2.399963;
 const TRUNK = 3;
 const CANOPY_SIGMA = 0.6;
-const MAX_HEIGHT = 11;
+export const MAX_HEIGHT = 11;
 
 const add = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 const mul = (a: V3, k: number): V3 => [a[0] * k, a[1] * k, a[2] * k];
