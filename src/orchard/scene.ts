@@ -382,7 +382,8 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
     gaze = reducedMotion || snapNext || gaze === null ? { dir: wanted, v: [0, 0, 0] } : stepGaze(gaze, wanted, dt);
     snapNext = false;
     const body = document.body;
-    const busy = traveller.running() || document.querySelector('dialog[open]') !== null || body.hasAttribute('data-strolling') || body.hasAttribute('data-growing');
+    const dialogOpen = document.querySelector('dialog[open]') !== null;
+    const busy = traveller.running() || dialogOpen || body.hasAttribute('data-strolling') || body.hasAttribute('data-growing');
     dream = reducedMotion ? 0 : stepDaydream(dream, daydreamWanted(now - lastInput, busy), dt);
     const drift = daydreamLean(dream, now / 1000);
     const look = leanDirection(gaze.dir, lean.yaw + sway * SWAY_YAW + drift.yaw, lean.pitch + drift.pitch);
@@ -402,9 +403,7 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
       }
     }
     if (!reducedMotion) {
-      const rest = restStation({
-        now, lastUserAt, touching, travelling: traveller.running(), dialogOpen: document.querySelector('dialog[open]') !== null, target,
-      });
+      const rest = restStation({ now, lastUserAt, touching, travelling: traveller.running(), dialogOpen, target });
       if (rest !== null) gotoStation(rest);
     }
     reportStation();
