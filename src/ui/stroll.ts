@@ -4,7 +4,7 @@ import type { StationKind } from '../orchard/walk';
 import { keyInterrupts } from './interrupt-keys';
 
 export const STROLL_DWELL_MS: Record<StationKind, number> = { opening: 4000, tree: 6000, clearing: 12000 };
-export const STROLL_ARRIVAL_GRACE_MS = 4000;
+export const STROLL_WALK_MS = 7000;
 
 interface WakeLockLike {
   release(): Promise<void>;
@@ -20,18 +20,12 @@ export function initStroll(handle: OrchardHandle, doc: Document = document, win:
   const canvas = handle.renderer.domElement;
   let on = false;
   let timer: number | null = null;
-  let watchdog: number | null = null;
   let lock: WakeLockLike | null = null;
-  let awaiting: number | null = null;
+  let walkId = 0;
 
-  const clearWatchdog = (): void => {
-    if (watchdog !== null) win.clearTimeout(watchdog);
-    watchdog = null;
-  };
   const clear = (): void => {
     if (timer !== null) win.clearTimeout(timer);
     timer = null;
-    clearWatchdog();
   };
   const releaseLock = (): void => {
     lock?.release().catch((err: unknown) => console.warn('orchurate: could not release the wake lock', err));
@@ -51,7 +45,7 @@ export function initStroll(handle: OrchardHandle, doc: Document = document, win:
   };
   const stop = (): void => {
     on = false;
-    awaiting = null;
+    walkId += 1;
     clear();
     releaseLock();
     render();
@@ -66,16 +60,19 @@ export function initStroll(handle: OrchardHandle, doc: Document = document, win:
     const next = strollNext(handle.currentStation().station, handle.walk.stationCount);
     if (next.loop) {
       restartStationFade(canvas);
+      handle.gotoStation(next.station, true);
+      schedule(next.station);
+      return;
     }
-    awaiting = next.station;
-    handle.gotoStation(next.station, next.loop);
-    watchdog = win.setTimeout(() => arrive(next.station), STROLL_ARRIVAL_GRACE_MS);
-  };
-  const arrive = (station: number): void => {
-    clearWatchdog();
-    if (!on || awaiting !== station) return;
-    awaiting = null;
-    schedule(station);
+    const mine = ++walkId;
+    handle
+      .walkTo(next.station, STROLL_WALK_MS)
+      .then((arrived) => {
+        if (!on || mine !== walkId) return;
+        if (arrived) schedule(next.station);
+        else stop();
+      })
+      .catch((err: unknown) => console.warn('orchurate: Stroll could not walk on', err));
   };
   const schedule = (station: number): void => {
     clear();
@@ -105,10 +102,6 @@ export function initStroll(handle: OrchardHandle, doc: Document = document, win:
     stop();
   };
   for (const name of ['wheel', 'touchstart', 'keydown', 'pointerdown']) doc.addEventListener(name, interrupt, { capture: true, passive: true });
-  win.addEventListener('orchard:station', (e) => {
-    const { station } = (e as CustomEvent<{ station: number }>).detail;
-    if (awaiting === station) arrive(station);
-  });
   win.addEventListener('orchard:open', () => {
     if (on) stop();
   });
@@ -116,7 +109,6 @@ export function initStroll(handle: OrchardHandle, doc: Document = document, win:
     if (!on) return;
     if (doc.hidden) clear();
     else {
-      awaiting = null;
       requestLock();
       schedule(handle.currentStation().station);
     }

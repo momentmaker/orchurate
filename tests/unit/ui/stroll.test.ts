@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { OrchardHandle } from '../../../src/orchard/scene';
-import { STROLL_ARRIVAL_GRACE_MS, STROLL_DWELL_MS, initStroll, strollNext } from '../../../src/ui/stroll';
+import { STROLL_DWELL_MS, STROLL_WALK_MS, initStroll, strollNext } from '../../../src/ui/stroll';
 
 describe('strollNext', () => {
   it('walks to the next station', () => {
@@ -34,6 +34,7 @@ function createStrollHarness(options: HarnessOptions = {}) {
   const sentinels = { granted: 0, released: 0 };
   const pressed: string[] = [];
   const gotos: number[] = [];
+  const walks: Array<{ station: number; ms: number; land(arrived: boolean): void }> = [];
   const docListeners = new Map<string, Listener[]>();
   const winListeners = new Map<string, Listener[]>();
   const buttonListeners = new Map<string, Listener[]>();
@@ -69,6 +70,17 @@ function createStrollHarness(options: HarnessOptions = {}) {
     currentStation: () => ({ station: current }),
     walk: { stationCount: 5 },
     gotoStation: (station: number): void => void gotos.push(station),
+    walkTo: (station: number, ms: number): Promise<boolean> =>
+      new Promise<boolean>((resolve) => {
+        walks.push({
+          station,
+          ms,
+          land: (arrived: boolean): void => {
+            if (arrived) current = station;
+            resolve(arrived);
+          },
+        });
+      }),
     renderer: { domElement: { classList: { add: (): void => undefined, remove: (): void => undefined }, offsetWidth: 0 } },
   };
   initStroll(handle as unknown as OrchardHandle, doc as unknown as Document, win as unknown as Window);
@@ -77,13 +89,13 @@ function createStrollHarness(options: HarnessOptions = {}) {
     sentinels,
     pressed,
     gotos,
+    walks,
+    setStation: (station: number): void => {
+      current = station;
+    },
     click: (): void => fire(buttonListeners, new Event('click')),
     press: (key: string, mods: Record<string, boolean> = {}): void =>
       fire(docListeners, Object.assign(new Event('keydown'), { key, altKey: false, ctrlKey: false, metaKey: false, ...mods })),
-    arriveAt: (station: number): void => {
-      current = station;
-      fire(winListeners, Object.assign(new Event('orchard:station'), { detail: { station } }));
-    },
     setHidden: (hidden: boolean): void => {
       doc.hidden = hidden;
       fire(docListeners, new Event('visibilitychange'));
@@ -213,29 +225,41 @@ describe('initStroll', () => {
     expect(isOn(h)).toBe(false);
   });
 
-  it('starts the dwell when the travel arrives, not when it begins', () => {
+  it('walks to the next tree at strolling pace after the opening dwell', () => {
+    // #given
+    vi.useFakeTimers();
+    const h = createStrollHarness();
+
+    // #when
+    h.click();
+    vi.advanceTimersByTime(STROLL_DWELL_MS.opening);
+
+    // #then
+    expect(h.walks.map((w) => [w.station, w.ms])).toEqual([[1, STROLL_WALK_MS]]);
+  });
+
+  it('starts the dwell when the walk lands, not when it begins', async () => {
     // #given
     vi.useFakeTimers();
     const h = createStrollHarness();
     h.click();
     vi.advanceTimersByTime(STROLL_DWELL_MS.opening);
-    expect(h.gotos).toEqual([1]);
 
     // #when
-    vi.advanceTimersByTime(STROLL_ARRIVAL_GRACE_MS - 1);
-    const gotosBeforeArrival = [...h.gotos];
-    h.arriveAt(1);
+    vi.advanceTimersByTime(STROLL_WALK_MS);
+    const beforeLanding = h.walks.length;
+    h.walks[0].land(true);
+    await h.settle();
     vi.advanceTimersByTime(STROLL_DWELL_MS.tree - 1);
-    const gotosJustBeforeDwellEnds = [...h.gotos];
+    const justBeforeDwellEnds = h.walks.length;
     vi.advanceTimersByTime(1);
 
     // #then
-    expect(gotosBeforeArrival).toEqual([1]);
-    expect(gotosJustBeforeDwellEnds).toEqual([1]);
-    expect(h.gotos).toEqual([1, 2]);
+    expect([beforeLanding, justBeforeDwellEnds, h.walks.length]).toEqual([1, 1, 2]);
+    expect(h.walks[1].station).toBe(2);
   });
 
-  it('ignores an arrival at a station it is not travelling to', () => {
+  it('stops when the walk is cut short', async () => {
     // #given
     vi.useFakeTimers();
     const h = createStrollHarness();
@@ -243,48 +267,44 @@ describe('initStroll', () => {
     vi.advanceTimersByTime(STROLL_DWELL_MS.opening);
 
     // #when
-    h.arriveAt(3);
-    vi.advanceTimersByTime(STROLL_ARRIVAL_GRACE_MS - 1);
+    h.walks[0].land(false);
+    await h.settle();
 
     // #then
-    expect(h.gotos).toEqual([1]);
+    expect(isOn(h)).toBe(false);
   });
 
-  it('runs one dwell chain after an early arrival, a stop and a quick restart', () => {
+  it('starts no second chain when a walk from before a stop and restart lands late', async () => {
     // #given
     vi.useFakeTimers();
     const h = createStrollHarness();
     h.click();
     vi.advanceTimersByTime(STROLL_DWELL_MS.opening);
-    vi.advanceTimersByTime(100);
-    h.arriveAt(1);
-    vi.advanceTimersByTime(100);
     h.click();
     h.click();
-    vi.advanceTimersByTime(STROLL_ARRIVAL_GRACE_MS);
-    h.click();
-    h.click();
-    const before = h.gotos.length;
 
     // #when
+    h.walks[0].land(true);
+    await h.settle();
     vi.advanceTimersByTime(STROLL_DWELL_MS.tree);
 
     // #then
-    expect(h.gotos.length - before).toBe(1);
+    expect(h.walks.map((w) => w.station)).toEqual([1, 2]);
   });
 
-  it('starts the dwell anyway when the arrival never comes', () => {
+  it('loops from the clearing to the opening in one jump and dwells there', () => {
     // #given
     vi.useFakeTimers();
     const h = createStrollHarness();
+    h.setStation(4);
     h.click();
-    vi.advanceTimersByTime(STROLL_DWELL_MS.opening);
 
     // #when
-    vi.advanceTimersByTime(STROLL_ARRIVAL_GRACE_MS + STROLL_DWELL_MS.tree);
+    vi.advanceTimersByTime(STROLL_DWELL_MS.clearing);
 
     // #then
-    expect(h.gotos).toEqual([1, 1]);
+    expect(h.gotos).toEqual([0]);
+    expect(h.walks).toHaveLength(0);
   });
 
   it('picks up again from the current station when the tab becomes visible', () => {
@@ -294,13 +314,13 @@ describe('initStroll', () => {
     h.click();
     h.setHidden(true);
     vi.advanceTimersByTime(STROLL_DWELL_MS.opening * 3);
-    expect(h.gotos).toEqual([]);
+    expect(h.walks).toHaveLength(0);
 
     // #when
     h.setHidden(false);
     vi.advanceTimersByTime(STROLL_DWELL_MS.opening);
 
     // #then
-    expect(h.gotos).toEqual([1]);
+    expect(h.walks.map((w) => w.station)).toEqual([1]);
   });
 });

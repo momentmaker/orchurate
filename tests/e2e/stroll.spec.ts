@@ -12,7 +12,23 @@ test('Stroll walks on by itself', async ({ page }) => {
   await startStroll(page);
 
   // #then
-  await expect(page.locator('body')).toHaveAttribute('data-station', '1', { timeout: 8_000 });
+  await expect(page.locator('body')).toHaveAttribute('data-station', '1', { timeout: 15_000 });
+});
+
+test('Stroll walks to the first tree at strolling pace and lingers there', async ({ page }) => {
+  // #given
+  await startStroll(page);
+  const started = Date.now();
+
+  // #when
+  await expect(page.locator('body')).toHaveAttribute('data-station', '1', { timeout: 15_000 });
+  const reached = Date.now() - started;
+  await expect(page.locator('body')).toHaveAttribute('data-station', '2', { timeout: 20_000 });
+  const walkedOn = Date.now() - started;
+
+  // #then
+  expect(reached).toBeGreaterThan(4_000 + 2_000);
+  expect(walkedOn - reached).toBeGreaterThan(6_000 + 3_500 - 1_500);
 });
 
 test('a wheel turn hands control back', async ({ page }) => {
@@ -64,7 +80,7 @@ test('pressing another dock button stops it', async ({ page }) => {
 test('opening a panel stops it', async ({ page }) => {
   // #given
   await startStroll(page);
-  await expect(page.locator('body')).toHaveAttribute('data-station', '1', { timeout: 8_000 });
+  await expect(page.locator('body')).toHaveAttribute('data-station', '1', { timeout: 15_000 });
 
   // #when
   await page.evaluate(() => window.dispatchEvent(new CustomEvent('orchard:open', { detail: { id: 'kept' } })));
@@ -108,7 +124,7 @@ test.describe('with reduced motion', () => {
     await startStroll(page);
 
     // #then
-    await expect(page.locator('body')).toHaveAttribute('data-station', '1', { timeout: 8_000 });
+    await expect(page.locator('body')).toHaveAttribute('data-station', '1', { timeout: 15_000 });
     const behaviors = await page.evaluate(() => (window as unknown as { __scrollBehaviors: string[] }).__scrollBehaviors);
     expect(behaviors.length).toBeGreaterThan(0);
     expect(behaviors.every((b) => b === 'instant')).toBe(true);

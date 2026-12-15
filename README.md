@@ -15,7 +15,8 @@ from its project's own code. Live at [orchurate.com](https://orchurate.com).
   own page), so any moment is shareable.
 - The sky follows the visitor's clock and season: stars, tonight's moon, an
   aurora, a forest on the horizon, fog and seasonal weather.
-- Stroll walks the orchard by itself. With sound on, every tree hums a voice
+- Stroll walks the orchard by itself, slowly to each tree, lingering about six
+  seconds before walking on. With sound on, every tree hums a voice
   generated from its repository, all in one key; at a tree only its own voice
   sounds.
 - Capture saves wallpapers, a hidden golden Anomaly unlocks extras, and a
