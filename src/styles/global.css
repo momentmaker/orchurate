@@ -115,7 +115,8 @@ dialog.panel::backdrop { background: rgba(0, 0, 0, 0.45); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 .skip { color: var(--dim); font-size: 0.72rem; text-decoration: none; border-bottom: 1px dotted var(--dim); pointer-events: auto; }
-.skip:hover, .skip:focus { color: var(--amber); border-color: var(--amber); }
+.skip:not(:focus) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.skip:focus { color: var(--amber); border-color: var(--amber); }
 .opening-facts, .walk-hint { display: none; }
 
 body[data-orchard='running'] .site-header,

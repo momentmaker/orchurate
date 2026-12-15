@@ -61,12 +61,24 @@ test('the seedling tag says GERMINATING', async ({ page }) => {
   await expect(page.locator('#tags .tag[data-project="ehlo"]')).toContainText('GERMINATING');
 });
 
-test('"Skip the orchard" is on screen without keyboard focus', async ({ page }) => {
+test('"Skip the orchard" takes no space on screen until it has keyboard focus', async ({ page }) => {
   // #when
   await waitForOrchard(page);
 
   // #then
-  await expect(page.getByRole('link', { name: 'Skip the orchard' })).toBeInViewport();
+  expect((await page.getByRole('link', { name: 'Skip the orchard' }).boundingBox())!.width).toBeLessThanOrEqual(1);
+});
+
+test('"Skip the orchard" shows when a keyboard user reaches it', async ({ page }) => {
+  // #given
+  await waitForOrchard(page);
+  const skip = page.getByRole('link', { name: 'Skip the orchard' });
+
+  // #when
+  await skip.focus();
+
+  // #then
+  expect((await skip.boundingBox())!.width).toBeGreaterThan(20);
 });
 
 test('a shared /p/ page scrolls the orchard to that project', async ({ page }) => {
