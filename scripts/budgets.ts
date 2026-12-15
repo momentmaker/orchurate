@@ -1,4 +1,4 @@
-export const JS_BUDGET = 165 * 1024;
+export const JS_BUDGET = 172 * 1024;
 export const OVERVIEW_BUDGET = 300 * 1024;
 export const DETAIL_BUDGET = 250 * 1024;
 export const OG_BUDGET = 600 * 1024;

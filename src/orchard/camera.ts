@@ -142,6 +142,11 @@ export function stationPose(t: number, stations: Station[], opts: { aspect: numb
   return { position: blendPolar(a.position, b.position, f, spiralCenter(stations)), lookAt: lerp3(a.lookAt, b.lookAt, f) };
 }
 
+export function stationPoses(stations: Station[], aspect: number): Pose[] {
+  const safe = Number.isFinite(aspect) && aspect > 0 ? aspect : 1;
+  return stations.map((station, k) => poseAt(station, k, k, safe, true));
+}
+
 const normalize = (v: V3): V3 => {
   const l = Math.hypot(v[0], v[1], v[2]) || 1;
   return [v[0] / l, v[1] / l, v[2] / l];
