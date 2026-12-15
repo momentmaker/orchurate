@@ -83,4 +83,29 @@ describe('breeze', () => {
     // #then
     expect(passes).toBe(1);
   });
+
+  it('leaves trees upwind of the gust alone', () => {
+    // #given
+    const breeze = createBreeze(constant(0));
+    const start = createBreeze(constant(0)).update(GUST_GAP_MIN + 0.006, 0, 0);
+    const x = -30 * start.dirX;
+    const z = -30 * start.dirZ;
+    let previous = Number.NEGATIVE_INFINITY;
+    let id = -1;
+    let passes = 0;
+
+    // #when
+    for (let t = GUST_GAP_MIN + 0.006; t < GUST_GAP_MIN + GUST_SPAN / GUST_SPEED; t += 1 / 60) {
+      const g = breeze.update(t, 0, 0);
+      if (g.id !== id) {
+        id = g.id;
+        previous = Number.NEGATIVE_INFINITY;
+      }
+      if (crossed(g, previous, x, z)) passes += 1;
+      previous = g.front;
+    }
+
+    // #then
+    expect(passes).toBe(0);
+  });
 });

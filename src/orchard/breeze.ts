@@ -60,5 +60,5 @@ export function gustAt(g: Gust, x: number, z: number): number {
 export function crossed(g: Gust, previousFront: number, x: number, z: number): boolean {
   if (g.strength <= 0) return false;
   const along = alongOf(g, x, z);
-  return previousFront < along && along <= g.front;
+  return Math.max(previousFront, -GUST_SPAN / 2) < along && along <= g.front;
 }
