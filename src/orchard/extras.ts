@@ -8,7 +8,7 @@ import { createGrowController } from './grow-view';
 import { createMarkers } from './markers-view';
 import { nearestSeed } from './nursery';
 import { createNursery } from './nursery-view';
-import { weatherDensity, weatherFor } from './weather';
+import { moteShare, weatherDensity, weatherFor } from './weather';
 import { createWeatherView } from './weather-view';
 import type { OrchardHandle } from './scene';
 import { initCaption } from '../ui/caption';
@@ -34,7 +34,8 @@ function attachAtmosphere(handle: OrchardHandle, now: () => Date): void {
   const update = (): void => {
     const atm = atmosphereFor(now());
     view.apply(atm);
-    weather.apply(weatherFor(atm.season, atm.phase));
+    const kind = weatherFor(atm.season, atm.phase);
+    weather.apply(kind, moteShare(kind, atm.phase, handle.reducedMotion));
     document.body.dataset.sky = atm.phase;
     const facts = document.getElementById('sky-facts');
     if (facts) facts.textContent = `the sky tonight: ${moonPhaseName(atm.moon.phase)}`;

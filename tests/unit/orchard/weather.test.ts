@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { WEATHER_STYLES, WEATHER_TEXT, weatherCount, weatherDensity, weatherFor, wrapScale } from '../../../src/orchard/weather';
+import { isMote, MOTE_SHARE, moteShare, WEATHER_STYLES, WEATHER_TEXT, weatherCount, weatherDensity, weatherFor, wrapScale } from '../../../src/orchard/weather';
 
 describe('weatherFor', () => {
   it('snows in winter, drifts petals in spring and tumbles leaves in autumn', () => {
@@ -68,5 +68,29 @@ describe('weather glyphs', () => {
   it('lists every glyph the styles draw', () => {
     // #then
     for (const style of Object.values(WEATHER_STYLES)) for (const g of style.glyphs) expect(WEATHER_TEXT).toContain(g);
+  });
+});
+
+describe('motes', () => {
+  it('drift in at dawn and dusk in every season but summer nights keep their fireflies', () => {
+    // #then
+    expect(moteShare('snow', 'dawn', false)).toBe(MOTE_SHARE);
+    expect(moteShare('leaves', 'dusk', false)).toBe(MOTE_SHARE);
+    expect(moteShare('fireflies', 'dusk', false)).toBe(0);
+  });
+
+  it('stay away in daylight, at night and under reduced motion', () => {
+    // #then
+    expect([moteShare('snow', 'day', false), moteShare('snow', 'night', false), moteShare('snow', 'dawn', true)]).toEqual([0, 0, 0]);
+  });
+
+  it('make up about the given share of particles, spread through the list', () => {
+    // #when
+    const motes = Array.from({ length: 600 }, (_, i) => isMote(i, MOTE_SHARE)).filter(Boolean).length;
+    const early = Array.from({ length: 100 }, (_, i) => isMote(i, MOTE_SHARE)).filter(Boolean).length;
+
+    // #then
+    expect(motes / 600).toBeCloseTo(MOTE_SHARE, 1);
+    expect(early).toBeGreaterThan(5);
   });
 });

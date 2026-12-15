@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { WEATHER_RADIUS } from '../../../src/orchard/weather';
+import { MOTE_SHARE, WEATHER_RADIUS } from '../../../src/orchard/weather';
 import { createWeatherView } from '../../../src/orchard/weather-view';
 import { fakeViewContext } from './fake-view-context';
 
@@ -99,5 +99,22 @@ describe('the weather view', () => {
 
     // #then
     expect(horizontalReach(400, 400, 600)).toBeLessThanOrEqual(WEATHER_RADIUS + 1e-3);
+  });
+
+  it('tints the mote share of particles and keeps them from falling', () => {
+    // #given
+    const { view, points, positions } = setup();
+    view.apply('snow', MOTE_SHARE);
+    view.update(0, 0, 0, 0);
+    const tint = points.geometry.attributes.aTint.array as Float32Array;
+    const moteIndex = Array.from(tint).findIndex((v) => v === 1);
+    const heightBefore = positions[moteIndex * 3 + 1];
+
+    // #when
+    view.update(1, 1, 0, 0);
+
+    // #then
+    expect(moteIndex).toBeGreaterThanOrEqual(0);
+    expect(Math.abs(positions[moteIndex * 3 + 1] - heightBefore)).toBeLessThan(0.05);
   });
 });

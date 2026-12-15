@@ -49,3 +49,16 @@ export function wrapScale(distance: number, radius: number): number {
   const span = radius * 2;
   return (((distance + radius) % span) - radius) / distance;
 }
+
+export const MOTE_SHARE = 0.15;
+export const MOTE_COLOR = 0xffd98a;
+const GOLDEN = 0.6180339887;
+
+export function moteShare(kind: WeatherKind, phase: SkyPhase, reducedMotion: boolean): number {
+  if (reducedMotion || kind === 'fireflies') return 0;
+  return phase === 'dawn' || phase === 'dusk' ? MOTE_SHARE : 0;
+}
+
+export function isMote(index: number, share: number): boolean {
+  return ((index * GOLDEN) % 1) < share;
+}

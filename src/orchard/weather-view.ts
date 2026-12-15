@@ -2,10 +2,10 @@ import * as THREE from 'three';
 import { seeded } from '../lib/prng';
 import { createGlyphMaterial } from './materials';
 import type { ViewContext } from './tree-view';
-import { WEATHER_HEIGHT, WEATHER_RADIUS, WEATHER_STYLES, weatherCount, wrapScale, type WeatherKind } from './weather';
+import { isMote, MOTE_COLOR, WEATHER_HEIGHT, WEATHER_RADIUS, WEATHER_STYLES, weatherCount, wrapScale, type WeatherKind } from './weather';
 
 export interface WeatherView {
-  apply(kind: WeatherKind): void;
+  apply(kind: WeatherKind, motes?: number): void;
   update(dt: number, nowSec: number, cameraX: number, cameraZ: number): void;
   setDensity(fraction: number): void;
 }
@@ -18,14 +18,16 @@ export function createWeatherView(scene: THREE.Scene, ctx: ViewContext, isPhone:
   const positions = new Float32Array(MAX * 3);
   const glyph = new Float32Array(MAX);
   const alpha = new Float32Array(MAX).fill(1);
+  const tint = new Float32Array(MAX);
   const phase = Float32Array.from({ length: MAX }, () => rng() * Math.PI * 2);
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3).setUsage(THREE.DynamicDrawUsage));
   geometry.setAttribute('aGlyph', new THREE.BufferAttribute(glyph, 1));
   geometry.setAttribute('aBoost', new THREE.BufferAttribute(new Float32Array(MAX), 1));
   geometry.setAttribute('aAlpha', new THREE.BufferAttribute(alpha, 1).setUsage(THREE.DynamicDrawUsage));
+  geometry.setAttribute('aTint', new THREE.BufferAttribute(tint, 1));
   const material = createGlyphMaterial({
-    texture: ctx.texture, cols: ctx.atlas.cols, rows: ctx.atlas.rows, far: 0xffffff, near: 0xffffff, uScale: ctx.uScale, uSky: ctx.uSky,
+    texture: ctx.texture, cols: ctx.atlas.cols, rows: ctx.atlas.rows, far: 0xffffff, near: 0xffffff, uScale: ctx.uScale, uSky: ctx.uSky, tint: MOTE_COLOR,
   });
   const points = new THREE.Points(geometry, material);
   points.frustumCulled = false;
@@ -33,6 +35,7 @@ export function createWeatherView(scene: THREE.Scene, ctx: ViewContext, isPhone:
 
   let kind: WeatherKind = 'snow';
   let applied = false;
+  let share = 0;
   let count = 0;
   let fraction = 1;
   let centerX = 0;
@@ -54,22 +57,25 @@ export function createWeatherView(scene: THREE.Scene, ctx: ViewContext, isPhone:
   scatter(0, MAX);
 
   return {
-    apply(next: WeatherKind): void {
-      if (applied && next === kind) return;
+    apply(next: WeatherKind, motes = 0): void {
+      if (applied && next === kind && motes === share) return;
       applied = true;
       kind = next;
+      share = motes;
       const style = WEATHER_STYLES[kind];
       count = weatherCount(kind, isPhone, reducedMotion);
       material.uniforms.uFarColor.value.set(style.far);
       material.uniforms.uNearColor.value.set(style.near);
       material.uniforms.uSize.value = style.size;
       for (let i = 0; i < MAX; i++) {
-        glyph[i] = ctx.atlas.indexOf(style.glyphs[i % style.glyphs.length]);
+        tint[i] = isMote(i, share) ? 1 : 0;
+        glyph[i] = ctx.atlas.indexOf(tint[i] ? '·' : style.glyphs[i % style.glyphs.length]);
         alpha[i] = 1;
       }
       scatter(0, MAX);
       geometry.attributes.aGlyph.needsUpdate = true;
       geometry.attributes.aAlpha.needsUpdate = true;
+      geometry.attributes.aTint.needsUpdate = true;
       applyRange();
     },
     update(dt: number, nowSec: number, cameraX: number, cameraZ: number): void {
@@ -85,17 +91,21 @@ export function createWeatherView(scene: THREE.Scene, ctx: ViewContext, isPhone:
       for (let i = 0; i < n; i++) {
         const j = i * 3;
         const p = phase[i];
-        const dx = positions[j] + Math.sin(nowSec * 0.7 + p) * style.sway * dt - cameraX;
-        const dz = positions[j + 2] + Math.cos(nowSec * 0.5 + p) * style.sway * dt - cameraZ;
+        const mote = tint[i] === 1;
+        const sway = mote ? 0.25 : style.sway;
+        const fall = mote ? 0 : style.fall;
+        const dx = positions[j] + Math.sin(nowSec * 0.7 + p) * sway * dt - cameraX;
+        const dz = positions[j + 2] + Math.cos(nowSec * 0.5 + p) * sway * dt - cameraZ;
         const k = wrapScale(Math.hypot(dx, dz), WEATHER_RADIUS);
         positions[j] = cameraX + dx * k;
         positions[j + 2] = cameraZ + dz * k;
-        const y = positions[j + 1] - style.fall * (0.7 + 0.6 * ((p * 7) % 1)) * dt + (style.low ? Math.sin(nowSec + p) * 0.2 * dt : 0);
+        const y = positions[j + 1] - fall * (0.7 + 0.6 * ((p * 7) % 1)) * dt + (style.low ? Math.sin(nowSec + p) * 0.2 * dt : 0);
         positions[j + 1] = y < 0 ? top : y > top ? 0.3 : y;
-        if (style.blink) alpha[i] = 0.25 + 0.75 * Math.max(0, Math.sin(nowSec * 1.8 + p * 3));
+        if (mote) alpha[i] = 0.45 + 0.35 * Math.sin(nowSec * 0.9 + p * 5);
+        else if (style.blink) alpha[i] = 0.25 + 0.75 * Math.max(0, Math.sin(nowSec * 1.8 + p * 3));
       }
       geometry.attributes.position.needsUpdate = true;
-      if (style.blink) geometry.attributes.aAlpha.needsUpdate = true;
+      if (style.blink || share > 0) geometry.attributes.aAlpha.needsUpdate = true;
     },
     setDensity(next: number): void {
       const before = drawn();
