@@ -2,9 +2,11 @@ import { seeded } from '../lib/prng';
 import { PATH_COLOR } from '../orchard/ground';
 import { PALETTE, SKY, seasonFor } from '../orchard/seasons';
 import { walkOrder } from '../orchard/spiral';
+import { isBirthday, releasedWithin, sparkCount, treeHues } from '../orchard/tree-traits';
 import { weatherFor } from '../orchard/weather';
-import type { ProfileInput } from './input';
-import { moonSvg, skyDefs, skyRect, treeColor, weatherSvg, WEATHER_CSS } from './sky';
+import { blossomsSvg, DELIGHTS_CSS, growWrap, haloSvg, shootingStarSvg, sparksSvg } from './delights';
+import { commitsOf, type ProfileInput } from './input';
+import { moonSvg, skyDefs, skyRect, treeTint, weatherSvg, WEATHER_CSS } from './sky';
 import { dateKey, hex, phaseFor, svgDocument, type Mode } from './svg';
 import { BREEZE_CSS, GLYPH_WORLD, treeArt, treeSvg, type TreeArt } from './tree-art';
 
@@ -64,19 +66,26 @@ export function bannerSvg(input: ProfileInput, mode: Mode): string {
   const byId = new Map(overview.projects.map((p) => [p.entry.id, p]));
   const layout = bannerLayout(input);
   const maxBranches = Math.floor(BANNER_BRANCH_TOTAL / Math.max(1, layout.length));
+  const hues = treeHues(overview.projects);
+  const key = dateKey(date);
   const trees = layout
-    .map((t) => {
+    .map((t, n) => {
       const p = byId.get(t.id)!;
+      const birthday = isBirthday(p, date);
+      const tint = treeTint(hues.get(t.id) ?? PALETTE.grove, season, birthday);
       const at = {
         x: t.x,
         baseY: GROUND_Y,
         scale: t.scale,
-        color: treeColor(p.entry.zone, season),
+        color: hex(tint),
         fontSize: Math.max(5, GLYPH_WORLD * t.scale),
         delay: (t.x / BANNER_W) * GUST_TRAVEL_SECONDS,
         maxBranches,
       };
-      return treeSvg(t.art, at, overview.anomaly?.projectId === t.id ? overview.anomaly.char : null);
+      const tree = treeSvg(t.art, at, overview.anomaly?.projectId === t.id ? overview.anomaly.char : null);
+      const bloom = birthday ? blossomsSvg(t.art, at, seeded(key, t.id, 'bloom')) : '';
+      const sparks = sparksSvg(t.art, at, sparkCount(commitsOf(input, p), date), birthday ? PALETTE.gold : tint, seeded(key, t.id, 'spark'));
+      return growWrap(haloSvg(String(n), t.art, at, mode) + tree + bloom + sparks, at, n);
     })
     .join('');
   const weather = weatherSvg(weatherFor(season, phase), seeded(dateKey(date), mode, 'weather'), BANNER_W, GROUND_Y);
@@ -84,6 +93,7 @@ export function bannerSvg(input: ProfileInput, mode: Mode): string {
     skyDefs(mode),
     skyRect(BANNER_W, BANNER_H),
     mode === 'night' ? moonSvg(date, BANNER_W - 90, 70, 22) : '',
+    releasedWithin(overview.projects, date) ? shootingStarSvg(BANNER_W) : '',
     `<line x1="0" y1="${GROUND_Y}" x2="${BANNER_W}" y2="${GROUND_Y}" stroke="${hex(PALETTE.ground)}" stroke-opacity="0.5"/>`,
     pathDots(),
     `<g opacity="${SKY[phase].brightness}">${trees}</g>`,
@@ -94,7 +104,7 @@ export function bannerSvg(input: ProfileInput, mode: Mode): string {
     width: BANNER_W,
     height: BANNER_H,
     title: `The orchurate orchard on a ${season} ${mode}`,
-    css: BREEZE_CSS + WEATHER_CSS,
+    css: BREEZE_CSS + WEATHER_CSS + DELIGHTS_CSS,
     body,
   });
 }

@@ -1,6 +1,6 @@
-import type { Zone } from '../lib/types';
 import { moonIllumination, moonPhase } from '../orchard/atmosphere';
 import { mixColor, PALETTE, SEASON_STYLE, SKY, type Season } from '../orchard/seasons';
+import { BIRTHDAY_GOLD } from '../orchard/tree-traits';
 import { WEATHER_STYLES, type WeatherKind } from '../orchard/weather';
 import { escapeXml, hex, phaseFor, round, type Mode } from './svg';
 
@@ -22,9 +22,10 @@ export function skyRect(width: number, height: number): string {
   return `<rect width="${width}" height="${height}" rx="12" fill="url(#sky)"/>`;
 }
 
-export function treeColor(zone: Zone, season: Season): string {
+export function treeTint(base: number, season: Season, birthday = false): number {
   const s = SEASON_STYLE[season];
-  return hex(mixColor(PALETTE[zone], s.tint, s.mix));
+  const tinted = mixColor(base, s.tint, s.mix);
+  return birthday ? mixColor(tinted, PALETTE.gold, BIRTHDAY_GOLD) : tinted;
 }
 
 export function moonPath(phase: number, cx: number, cy: number, r: number): string {

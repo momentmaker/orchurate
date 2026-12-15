@@ -2,9 +2,11 @@ import type { OverviewProject } from '../lib/types';
 import { seeded } from '../lib/prng';
 import { PALETTE, SKY, seasonFor } from '../orchard/seasons';
 import { MAX_HEIGHT } from '../orchard/tree-builder';
+import { ageOn, isBirthday, sparkCount, treeHues } from '../orchard/tree-traits';
+import { blossomsSvg, DELIGHTS_CSS, haloSvg, sparksSvg } from './delights';
 import { fruitFor, hasSap } from './fruit';
 import { commitsOf, type ProfileInput } from './input';
-import { skyDefs, skyRect, treeColor } from './sky';
+import { skyDefs, skyRect, treeTint } from './sky';
 import { cut, dateKey, escapeXml, hex, phaseFor, round, svgDocument, type Mode } from './svg';
 import { BREEZE_CSS, GLYPH_WORLD, toScreen, treeArt, treeSvg, type Placement } from './tree-art';
 
@@ -25,16 +27,28 @@ export function tileSvg(input: ProfileInput, project: OverviewProject, mode: Mod
   const season = seasonFor(input.date);
   const art = treeArt(project, TILE_GLYPHS, null, key, 'tile');
   const scale = Math.min(TREE_HEIGHT_PX / MAX_HEIGHT, TREE_WIDTH_PX / (2 * Math.max(art.radius, 0.5)));
-  const at: Placement = { x: CENTER, baseY: BASE_Y, scale, color: treeColor(project.entry.zone, season), fontSize: Math.max(5, GLYPH_WORLD * scale), delay: 0 };
+  const birthday = isBirthday(project, input.date);
+  const tint = treeTint(treeHues(input.overview.projects).get(id) ?? PALETTE.grove, season, birthday);
+  const at: Placement = { x: CENTER, baseY: BASE_Y, scale, color: hex(tint), fontSize: Math.max(5, GLYPH_WORLD * scale), delay: 0 };
   const commits = commitsOf(input, project);
   const sap = !art.seedling && hasSap(commits, input.date);
   const fruit = art.seedling ? null : fruitFor(commits, input.date);
+
+  const footLine = (): string => {
+    if (birthday) return `<text x="${CENTER}" y="286" fill="${hex(PALETTE.gold)}" font-size="10">turns ${ageOn(project, input.date)} today</text>`;
+    if (art.seedling) return `<text x="${CENTER}" y="286" fill="#9fc3d9" font-size="10">seedling</text>`;
+    if (fruit) return `<text x="${CENTER}" y="286" font-size="10"><tspan fill="${AMBER}">● </tspan><tspan fill="#cfe2ee">${escapeXml(fruit.message)}</tspan></text>`;
+    return '';
+  };
 
   const parts = [
     skyDefs(mode),
     skyRect(TILE_W, TILE_H),
     `<line x1="40" y1="${BASE_Y}" x2="${TILE_W - 40}" y2="${BASE_Y}" stroke="${hex(PALETTE.ground)}" stroke-opacity="0.5"/>`,
+    haloSvg('t', art, at, mode),
     `<g opacity="${SKY[phaseFor(mode)].brightness}">${treeSvg(art, at)}</g>`,
+    birthday ? blossomsSvg(art, at, seeded(key, id, 'bloom')) : '',
+    sparksSvg(art, at, sparkCount(commits, input.date), birthday ? PALETTE.gold : tint, seeded(key, id, 'spark')),
   ];
   if (sap) {
     const top = toScreen(at, { x: art.trunkTop[0], y: art.trunkTop[1] });
@@ -50,20 +64,16 @@ export function tileSvg(input: ProfileInput, project: OverviewProject, mode: Mod
   }
   parts.push(
     `<g text-anchor="middle">`,
-    `<text x="${CENTER}" y="244" fill="#eaf6ff" font-size="15">${escapeXml(project.entry.name)}</text>`,
+    `<text x="${CENTER}" y="244" fill="${hex(tint)}" font-size="15">${escapeXml(project.entry.name)}</text>`,
     `<text x="${CENTER}" y="264" fill="#9fc3d9" font-size="11">${escapeXml(cut(project.entry.tagline, TAGLINE_MAX))}</text>`,
-    art.seedling
-      ? `<text x="${CENTER}" y="286" fill="#9fc3d9" font-size="10">seedling</text>`
-      : fruit
-        ? `<text x="${CENTER}" y="286" font-size="10"><tspan fill="${AMBER}">● </tspan><tspan fill="#cfe2ee">${escapeXml(fruit.message)}</tspan></text>`
-        : '',
+    footLine(),
     `</g>`,
   );
   return svgDocument({
     width: TILE_W,
     height: TILE_H,
     title: `${project.entry.name}: ${project.entry.tagline}`,
-    css: BREEZE_CSS + SAP_CSS,
+    css: BREEZE_CSS + SAP_CSS + DELIGHTS_CSS,
     body: parts.join(''),
   });
 }

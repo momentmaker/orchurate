@@ -65,4 +65,15 @@ describe('tileSvg', () => {
     expect(svg).not.toContain('class="sap"');
     expect(svg).not.toContain('class="fruit"');
   });
+
+  it('names the tree in its color, and says when it turns a year older', () => {
+    // #given
+    const p = fixtureProject('kept', { firstCommit: { t: Date.parse('2025-07-15T09:00:00Z') / 1000, m: 'init' } });
+
+    // #when
+    const svg = tileSvg(fixtureInput(fixtureOverview([p]), { date: '2026-07-15T06:17:00Z' }), p, 'night');
+
+    // #then
+    expect([svg.includes('class="halo"'), svg.includes('turns 1 today'), /<text x="200" y="244" fill="#[0-9a-f]{6}" font-size="15">kept<\/text>/.test(svg)]).toEqual([true, true, true]);
+  });
 });

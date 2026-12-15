@@ -101,3 +101,48 @@ describe('bannerSvg', () => {
     expect(bannerSvg(fixtureInput(orchard()), 'day')).not.toContain('class="anomaly"');
   });
 });
+
+describe('banner delights', () => {
+  const DATE = '2026-07-15T06:17:00Z';
+  const now = Date.parse(DATE) / 1000;
+  const busy = (id: string) =>
+    fixtureProject(id, { firstCommit: { t: Date.parse('2025-07-15T09:00:00Z') / 1000, m: 'init' }, commits: [{ t: now - 3600, m: 'x', a: 1, d: 0, f: [] }] });
+
+  it('gives every tree a halo and a grow wrapper, in walk order', () => {
+    // #given
+    const input = fixtureInput(orchard(), { date: DATE });
+
+    // #when
+    const svg = bannerSvg(input, 'night');
+
+    // #then
+    expect([svg.match(/class="halo"/g)?.length, svg.includes('animation-delay:0.25s')]).toEqual([bannerLayout(input).length, true]);
+  });
+
+  it('shows no sparks and no star on a quiet day', () => {
+    // #when
+    const svg = bannerSvg(fixtureInput(orchard(), { date: DATE }), 'day');
+
+    // #then
+    expect([svg.includes('class="spark"'), svg.includes('class="star"')]).toEqual([false, false]);
+  });
+
+  it('shows sparks for recent commits and a star on a release day', () => {
+    // #given
+    const lively = fixtureInput(fixtureOverview([{ ...busy('kept'), releases: [{ name: 'v1', date: '2026-07-15T01:00:00Z', url: 'https://x' }] }]), { date: DATE });
+
+    // #when
+    const svg = bannerSvg(lively, 'day');
+
+    // #then
+    expect([svg.match(/class="spark"/g)?.length, svg.includes('class="star"')]).toEqual([2, true]);
+  });
+
+  it('blooms a birthday tree', () => {
+    // #when
+    const svg = bannerSvg(fixtureInput(fixtureOverview([busy('kept')]), { date: DATE }), 'night');
+
+    // #then
+    expect(svg.match(/✿/g)).toHaveLength(14);
+  });
+});

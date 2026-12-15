@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { seeded } from '../../../src/lib/prng';
 import { mixColor, PALETTE, SEASON_STYLE, SKY } from '../../../src/orchard/seasons';
 import { hex } from '../../../src/profile/svg';
-import { moonPath, moonSvg, skyDefs, treeColor, weatherSvg, WEATHER_PARTICLES } from '../../../src/profile/sky';
+import { moonPath, moonSvg, skyDefs, treeTint, weatherSvg, WEATHER_PARTICLES } from '../../../src/profile/sky';
+import { BIRTHDAY_GOLD } from '../../../src/orchard/tree-traits';
 import { xmlProblems } from '../../helpers/xml';
 
 const flags = (d: string): [string, string] => {
@@ -18,9 +19,17 @@ describe('sky', () => {
     expect(skyDefs('day')).not.toEqual(skyDefs('night'));
   });
 
-  it('tints a tree by zone and season', () => {
+  it('tints a tree’s own color by season', () => {
     // #then
-    expect(treeColor('vault', 'autumn')).toBe(hex(mixColor(PALETTE.vault, SEASON_STYLE.autumn.tint, SEASON_STYLE.autumn.mix)));
+    expect(treeTint(0x937aff, 'autumn')).toBe(mixColor(0x937aff, SEASON_STYLE.autumn.tint, SEASON_STYLE.autumn.mix));
+  });
+
+  it('gilds a tree on its birthday', () => {
+    // #given
+    const tinted = mixColor(0x937aff, SEASON_STYLE.autumn.tint, SEASON_STYLE.autumn.mix);
+
+    // #then
+    expect(treeTint(0x937aff, 'autumn', true)).toBe(mixColor(tinted, PALETTE.gold, BIRTHDAY_GOLD));
   });
 });
 
