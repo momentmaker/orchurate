@@ -116,3 +116,28 @@ describe('a falling leaf', () => {
     expect([color.getX(0), color.getY(0), color.getZ(0)].map((v) => v.toFixed(5))).toEqual([want.r, want.g, want.b].map((v) => v.toFixed(5)));
   });
 });
+
+describe('the leaf pool', () => {
+  beforeEach(() => {
+    vi.stubGlobal('window', new EventTarget());
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('sends leaf colors to the GPU only when a leaf spawns, not every frame', () => {
+    // #given
+    const scene = new THREE.Scene();
+    const sap = createSapView(scene, fakeViewContext());
+    const project = seedlingOverview({ id: 'apple', name: 'apple', tagline: 't', kind: 'app', zone: 'grove', links: [] });
+    sap.spawnLeaf(createTreeView(project, project.glyphs, [], fakeViewContext(), { color: 0x937aff }), 0);
+    const pool = scene.children.find((c) => c instanceof THREE.Points && (c as THREE.Points).geometry.getAttribute('aColor')) as THREE.Points;
+    const before = (pool.geometry.getAttribute('aColor') as THREE.BufferAttribute).version;
+
+    // #when
+    for (let i = 0; i < 5; i++) sap.update(i * 0.05, 0.05, [], new Set());
+
+    // #then
+    expect((pool.geometry.getAttribute('aColor') as THREE.BufferAttribute).version).toBe(before);
+  });
+});

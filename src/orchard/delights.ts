@@ -7,6 +7,7 @@ export const HALO_RATE = (2 * Math.PI) / 7;
 export const HALO_BREATH = 0.25;
 export const HALO_HEIGHT = 0.62;
 export const HALO_SPAN = 2.5;
+export const HALO_CUTOFF = 0.003;
 const HALO_ALPHA: Record<SkyPhase, number> = { night: 0.32, dusk: 0.23, dawn: 0.23, day: 0.14 };
 
 export function allocateSparks(counts: number[], cap: number): number[] {

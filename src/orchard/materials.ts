@@ -188,6 +188,7 @@ const DISC_FRAGMENT = /* glsl */ `
   uniform float uTime;
   uniform float uTwinkle;
   uniform float uRate;
+  uniform float uCutoff;
   varying float vPhase;
   varying float vShow;
   #ifdef GLOW
@@ -205,7 +206,7 @@ const DISC_FRAGMENT = /* glsl */ `
     #ifdef POINT_LIMIT
     a *= vFit;
     #endif
-    if (a < 0.02) discard;
+    if (a < uCutoff) discard;
     vec3 color = uColor;
     #ifdef TREE_COLOR
     color = vColor;
@@ -268,6 +269,7 @@ export function createDiscMaterial(o: {
   glow?: SharedUniform;
   vertexColors?: boolean;
   maxPoint?: number;
+  cutoff?: number;
 }): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     defines: {
@@ -286,6 +288,7 @@ export function createDiscMaterial(o: {
       uTwinkle: { value: 0 },
       uRate: { value: 1.7 },
       uMaxPoint: { value: o.maxPoint ?? 1 },
+      uCutoff: { value: o.cutoff ?? 0.02 },
       uGrow: o.uGrow ?? { value: NOT_GROWING },
       ...(o.glow ? { uAlong: o.glow } : {}),
       ...(o.breeze ?? {}),

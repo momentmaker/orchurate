@@ -49,3 +49,17 @@ describe('breeze in materials', () => {
     expect([breeze.uBreeze.value.w, breeze.uBreezeIdle.value]).toEqual([0.8, 0.05]);
   });
 });
+
+describe('disc cutoff', () => {
+  const base = { color: 0xffffff, size: 1, uScale: { value: 1 }, uSky: { value: 1 } };
+
+  it('keeps the usual cutoff for ordinary discs', () => {
+    // #then
+    expect(createDiscMaterial(base).uniforms.uCutoff.value).toBe(0.02);
+  });
+
+  it('lets a soft glow fade further before it is cut, so no ring shows', () => {
+    // #then
+    expect(createDiscMaterial({ ...base, cutoff: 0.003 }).uniforms.uCutoff.value).toBe(0.003);
+  });
+});

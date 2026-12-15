@@ -16,7 +16,6 @@ function sessionStore(): Storage | null {
 export function playIntro(handle: OrchardHandle, now: () => Date, landing: boolean): void {
   const storage = sessionStore();
   if (!introWanted({ reducedMotion: handle.reducedMotion, landing, grownBefore: grownBefore(storage) })) return;
-  markGrown(storage);
   const body = document.body;
   const growth = prepareGrowth(handle, now);
   let running = true;
@@ -37,10 +36,14 @@ export function playIntro(handle: OrchardHandle, now: () => Date, landing: boole
   for (const name of ENDERS) document.addEventListener(name, end, { capture: true, passive: true });
   body.setAttribute('data-intro', '');
   const seconds = INTRO_MS / 1000;
-  const began = performance.now();
+  let began: number | null = null;
   const tick = (t: number): void => {
     if (!running) return;
-    const elapsed = Math.max(0, (t - began) / 1000);
+    if (began === null) {
+      began = t;
+      markGrown(storage);
+    }
+    const elapsed = (t - began) / 1000;
     handle.ctx.uGrow.value = toDays(growClock(elapsed, growth.window, seconds));
     if (elapsed >= seconds) end();
     else frame = requestAnimationFrame(tick);

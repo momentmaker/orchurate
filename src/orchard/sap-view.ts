@@ -73,6 +73,7 @@ function createLeafPool(scene: THREE.Scene, ctx: ViewContext): LeafPool {
       alpha[i] = 1;
       tintColor.set(tint);
       color.set([tintColor.r, tintColor.g, tintColor.b], i * 3);
+      geometry.attributes.aColor.needsUpdate = true;
     },
     update(dt: number): void {
       for (let i = 0; i < LEAF_POOL; i++) {
@@ -90,7 +91,6 @@ function createLeafPool(scene: THREE.Scene, ctx: ViewContext): LeafPool {
       geometry.attributes.position.needsUpdate = true;
       geometry.attributes.aGlyph.needsUpdate = true;
       geometry.attributes.aAlpha.needsUpdate = true;
-      geometry.attributes.aColor.needsUpdate = true;
     },
   };
 }
