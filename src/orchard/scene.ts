@@ -21,6 +21,7 @@ import { createRenderQueue } from './render-queue';
 import { bindWindow, watchViewport } from './window-bindings';
 import { createBreezeUniforms } from './materials';
 import { createTreeView, disposeTreeView, setHighlight, type TreeView, type ViewContext } from './tree-view';
+import { treeHues } from './tree-traits';
 import { nearestStation, settledStation, stationKind, walkFrom, type StationKind, type Walk } from './walk';
 import { keyInterrupts } from '../ui/interrupt-keys';
 import { digitIndex } from '../ui/keys';
@@ -68,6 +69,7 @@ export interface OrchardHandle {
   canvasHost: HTMLElement;
   layout: SpiralLayout;
   walk: Walk;
+  hues: ReadonlyMap<string, number>;
   isPhone: boolean;
   reducedMotion: boolean;
   requestRender(): void;
@@ -110,6 +112,7 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
   const { canvasHost, track, tagHost, overview, reducedMotion, onState } = opts;
   const projects = overview.projects;
   const layout = layoutSpiral(projects);
+  const hues = treeHues(projects);
   const walk = walkFrom(layout.order, projects.length);
   track.style.height = `${100 + Math.max(0, walk.stationCount - 1) * STATION_VH}vh`;
 
@@ -140,7 +143,7 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
       : null;
 
   const views: TreeView[] = projects.map((p, i) => {
-    const view = createTreeView(p, p.glyphs, p.commits, ctx, { anomaly: anomalyFor(p) });
+    const view = createTreeView(p, p.glyphs, p.commits, ctx, { anomaly: anomalyFor(p), color: hues.get(p.entry.id) });
     view.group.position.set(layout.positions[i].x, 0, layout.positions[i].z);
     scene.add(view.group);
     return view;
@@ -238,7 +241,7 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
     if (views[i].detailLoaded) return;
     if (!detail) throw new Error(`the detail for ${project.entry.id} is unavailable`);
     const old = views[i];
-    const next = createTreeView(project, detail.glyphs, detail.commits, ctx, { anomaly: anomalyFor(project), files: detail.files, births: detail.births });
+    const next = createTreeView(project, detail.glyphs, detail.commits, ctx, { anomaly: anomalyFor(project), files: detail.files, births: detail.births, color: hues.get(project.entry.id) });
     next.detailLoaded = true;
     next.group.position.copy(old.group.position);
     scene.remove(old.group);
@@ -603,6 +606,7 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
     canvasHost,
     layout,
     walk,
+    hues,
     isPhone,
     reducedMotion,
     requestRender,

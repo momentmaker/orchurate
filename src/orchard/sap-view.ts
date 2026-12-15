@@ -5,6 +5,7 @@ import { createGlyphMaterial } from './materials';
 import { boostEnvelope, firstDelaySeconds, flareFor, glyphVisible, leafCount, messageChars, pickCommit, pulsePhase, sapDelay, thicknessFor } from './sap';
 import { PALETTE } from './seasons';
 import type { TreeView, ViewContext } from './tree-view';
+import { sapColor } from './tree-traits';
 
 export interface SapView {
   update(nowSec: number, dt: number, views: TreeView[], visible: Set<number>): void;
@@ -30,7 +31,7 @@ interface TreeSap {
 }
 
 interface LeafPool {
-  spawn(x: number, y: number, z: number, glyphIndex: number): void;
+  spawn(x: number, y: number, z: number, glyphIndex: number, tint: number): void;
   update(dt: number): void;
 }
 
@@ -45,13 +46,16 @@ function createLeafPool(scene: THREE.Scene, ctx: ViewContext): LeafPool {
   const glyph = new Float32Array(LEAF_POOL);
   const alpha = new Float32Array(LEAF_POOL);
   const age = new Float32Array(LEAF_POOL).fill(LEAF_LIFE);
+  const color = new Float32Array(LEAF_POOL * 3);
+  const tintColor = new THREE.Color();
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3).setUsage(THREE.DynamicDrawUsage));
   geometry.setAttribute('aGlyph', new THREE.BufferAttribute(glyph, 1).setUsage(THREE.DynamicDrawUsage));
   geometry.setAttribute('aBoost', new THREE.BufferAttribute(new Float32Array(LEAF_POOL), 1));
   geometry.setAttribute('aAlpha', new THREE.BufferAttribute(alpha, 1).setUsage(THREE.DynamicDrawUsage));
+  geometry.setAttribute('aColor', new THREE.BufferAttribute(color, 3).setUsage(THREE.DynamicDrawUsage));
   const material = createGlyphMaterial({
-    texture: ctx.texture, cols: ctx.atlas.cols, rows: ctx.atlas.rows, far: PALETTE.grove, near: PALETTE.groveNear, uScale: ctx.uScale, uSky: ctx.uSky, breeze: ctx.breeze,
+    texture: ctx.texture, cols: ctx.atlas.cols, rows: ctx.atlas.rows, far: PALETTE.grove, near: PALETTE.groveNear, uScale: ctx.uScale, uSky: ctx.uSky, breeze: ctx.breeze, vertexColors: true,
   });
   const points = new THREE.Points(geometry, material);
   points.frustumCulled = false;
@@ -59,7 +63,7 @@ function createLeafPool(scene: THREE.Scene, ctx: ViewContext): LeafPool {
   let cursor = 0;
 
   return {
-    spawn(x: number, y: number, z: number, glyphIndex: number): void {
+    spawn(x: number, y: number, z: number, glyphIndex: number, tint: number): void {
       const i = cursor;
       cursor = (cursor + 1) % LEAF_POOL;
       positions.set([x, y, z], i * 3);
@@ -67,6 +71,8 @@ function createLeafPool(scene: THREE.Scene, ctx: ViewContext): LeafPool {
       glyph[i] = glyphIndex;
       age[i] = 0;
       alpha[i] = 1;
+      tintColor.set(tint);
+      color.set([tintColor.r, tintColor.g, tintColor.b], i * 3);
     },
     update(dt: number): void {
       for (let i = 0; i < LEAF_POOL; i++) {
@@ -84,6 +90,7 @@ function createLeafPool(scene: THREE.Scene, ctx: ViewContext): LeafPool {
       geometry.attributes.position.needsUpdate = true;
       geometry.attributes.aGlyph.needsUpdate = true;
       geometry.attributes.aAlpha.needsUpdate = true;
+      geometry.attributes.aColor.needsUpdate = true;
     },
   };
 }
@@ -112,6 +119,7 @@ export function createSapView(scene: THREE.Scene, ctx: ViewContext, opts: { fres
       p[glyphIndex * 3 + 1],
       view.group.position.z + p[glyphIndex * 3 + 2],
       g[glyphIndex],
+      view.baseFar,
     );
     window.dispatchEvent(new CustomEvent('orchard:leaf'));
   };
@@ -142,7 +150,7 @@ export function createSapView(scene: THREE.Scene, ctx: ViewContext, opts: { fres
     geometry.setAttribute('aBoost', new THREE.BufferAttribute(new Float32Array(n).fill(thicknessFor(commit)), 1));
     geometry.setAttribute('aAlpha', new THREE.BufferAttribute(new Float32Array(n), 1).setUsage(THREE.DynamicDrawUsage));
     const material = createGlyphMaterial({
-      texture: ctx.texture, cols: ctx.atlas.cols, rows: ctx.atlas.rows, far: PALETTE.amber, near: PALETTE.amber, uScale: ctx.uScale, uSky: ctx.uSky, breeze: ctx.breeze,
+      texture: ctx.texture, cols: ctx.atlas.cols, rows: ctx.atlas.rows, far: sapColor(view.baseFar), near: sapColor(view.baseFar), uScale: ctx.uScale, uSky: ctx.uSky, breeze: ctx.breeze,
     });
     const message = new THREE.Points(geometry, material);
     message.frustumCulled = false;

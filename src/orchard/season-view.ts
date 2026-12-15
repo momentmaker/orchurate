@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { seeded } from '../lib/prng';
 import { createDiscMaterial, createGlyphMaterial } from './materials';
-import { mixColor, SEASON_STYLE, seasonFor, SKY, skyFor, type Season, type SkyPhase } from './seasons';
+import { mixColor, PALETTE, SEASON_STYLE, seasonFor, SKY, skyFor, type Season, type SkyPhase } from './seasons';
+import { BIRTHDAY_GOLD } from './tree-traits';
 import type { TreeView, ViewContext } from './tree-view';
 
 export interface SeasonView {
@@ -33,7 +34,8 @@ function skyTexture(phase: SkyPhase): THREE.CanvasTexture {
   return texture;
 }
 
-export function createSeasonView(scene: THREE.Scene, ctx: ViewContext): SeasonView {
+export function createSeasonView(scene: THREE.Scene, ctx: ViewContext, opts: { birthdays?: ReadonlySet<string> } = {}): SeasonView {
+  const birthdays = opts.birthdays ?? new Set<string>();
   let season: Season = seasonFor(new Date());
   let phase: SkyPhase = skyFor(new Date());
   let sinceCheck = 0;
@@ -93,9 +95,11 @@ export function createSeasonView(scene: THREE.Scene, ctx: ViewContext): SeasonVi
 
   const applyTo = (view: TreeView): void => {
     const style = SEASON_STYLE[season];
-    view.points.material.uniforms.uFarColor.value.set(mixColor(view.baseFar, style.tint, style.mix));
+    const tinted = mixColor(view.baseFar, style.tint, style.mix);
+    const far = birthdays.has(view.id) ? mixColor(tinted, PALETTE.gold, BIRTHDAY_GOLD) : tinted;
+    view.points.material.uniforms.uFarColor.value.set(far);
     view.points.material.uniforms.uNearColor.value.set(mixColor(view.baseNear, style.tint, style.mix * 0.5));
-    view.branches.material.uniforms.uColor.value.set(mixColor(view.baseFar, style.tint, style.mix));
+    view.branches.material.uniforms.uColor.value.set(far);
     removeLayer(view);
     addLayer(view);
   };

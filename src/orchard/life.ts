@@ -6,18 +6,21 @@ import { createSapView } from './sap-view';
 import { createSeasonView } from './season-view';
 import type { OrchardHandle } from './scene';
 import { isFresh } from './timeline';
+import { isBirthday } from './tree-traits';
 
-export function attachLife(handle: OrchardHandle, options: { now: () => Date } = { now: () => new Date() }): void {
-  const fresh = new Set(handle.overview.projects.filter((p) => isFresh(p, options.now())).map((p) => p.entry.id));
+export function attachLife(handle: OrchardHandle, options: { now?: () => Date; capture?: boolean } = {}): void {
+  const now = options.now ?? ((): Date => new Date());
+  const birthdays = new Set(options.capture ? [] : handle.overview.projects.filter((p) => isBirthday(p, now())).map((p) => p.entry.id));
+  const fresh = new Set(handle.overview.projects.filter((p) => isFresh(p, now())).map((p) => p.entry.id));
   const sap = createSapView(handle.scene, handle.ctx, { fresh, maxActive: handle.isPhone ? PHONE_MAX_PULSES : undefined });
-  const seasons = createSeasonView(handle.scene, handle.ctx);
-  seasons.apply(options.now(), handle.views);
+  const seasons = createSeasonView(handle.scene, handle.ctx, { birthdays });
+  seasons.apply(now(), handle.views);
   const breeze = createBreeze();
   const leafRng = seeded('gust-leaves');
   const u = handle.ctx.breeze;
   let previousFront = Number.NEGATIVE_INFINITY;
   let gustId = -1;
-  const autumn = (): boolean => atmosphereFor(options.now()).season === 'autumn';
+  const autumn = (): boolean => atmosphereFor(now()).season === 'autumn';
   document.body.dataset.sap = '0';
 
   handle.onViewReplaced((oldView, newView) => {

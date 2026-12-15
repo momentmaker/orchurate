@@ -6,6 +6,7 @@ import type { V3 } from './camera';
 import { createBranchMaterial, createDiscMaterial, createGlyphMaterial, type BreezeUniforms, type SharedUniform } from './materials';
 import { PALETTE } from './seasons';
 import { buildSeedling, buildTree, type BuiltTree } from './tree-builder';
+import { sapColor, treeNear } from './tree-traits';
 
 export interface ViewContext {
   atlas: AtlasLayout;
@@ -20,6 +21,7 @@ export interface TreeViewOptions {
   anomaly?: { glyphIndex: number; char: string } | null;
   files?: string[];
   births?: number[];
+  color?: number;
 }
 
 export interface TreeView {
@@ -94,8 +96,9 @@ export function createTreeView(
 ): TreeView {
   const id = project.entry.id;
   const vault = project.entry.zone === 'vault';
-  const baseFar = vault ? PALETTE.vault : PALETTE.grove;
-  const baseNear = vault ? PALETTE.vaultNear : PALETTE.groveNear;
+  const own = vault ? undefined : options.color;
+  const baseFar = own ?? (vault ? PALETTE.vault : PALETTE.grove);
+  const baseNear = own !== undefined ? treeNear(own) : vault ? PALETTE.vaultNear : PALETTE.groveNear;
 
   let built: BuiltTree;
   let chars: string[];
@@ -123,6 +126,7 @@ export function createTreeView(
     texture: ctx.texture, cols: ctx.atlas.cols, rows: ctx.atlas.rows, far: baseFar, near: baseNear, uScale: ctx.uScale, uSky: ctx.uSky, uGrow: ctx.uGrow, breeze: ctx.breeze,
   });
   const points = new THREE.Points(geometry, material);
+  material.uniforms.uBoostColor.value.set(sapColor(baseFar));
 
   const branchGeometry = new THREE.BufferGeometry();
   branchGeometry.setAttribute('position', new THREE.BufferAttribute(built.segments, 3));

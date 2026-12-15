@@ -78,10 +78,17 @@ const GLYPH_VERTEX = /* glsl */ `
   attribute float aTint;
   varying float vTint;
   #endif
+  #ifdef TREE_COLOR
+  attribute vec3 aColor;
+  varying vec3 vColor;
+  #endif
 ${BREEZE_CHUNK}
   void main() {
     #ifdef TINT
     vTint = aTint;
+    #endif
+    #ifdef TREE_COLOR
+    vColor = aColor;
     #endif
 ${BREEZE_POSITION}    float dist = max(-mv.z, 0.1);
     vNear = clamp((uGlyphDistance - dist) / (uGlyphDistance * 0.5), 0.0, 1.0);
@@ -110,13 +117,20 @@ const GLYPH_FRAGMENT = /* glsl */ `
   uniform vec3 uTintColor;
   varying float vTint;
   #endif
+  #ifdef TREE_COLOR
+  varying vec3 vColor;
+  #endif
   void main() {
     vec2 cell = vec2(mod(vGlyph, uGrid.x), floor(vGlyph / uGrid.x));
     float glyphA = texture2D(uAtlas, (cell + gl_PointCoord) / uGrid).a;
     float dotA = smoothstep(0.5, 0.15, length(gl_PointCoord - 0.5));
     float a = mix(dotA, glyphA, vNear) * vAlpha * uAlpha * (0.22 + 0.18 * vNear + 0.6 * vBoost);
     if (a < 0.02) discard;
-    vec3 c = mix(mix(uFarColor, uNearColor, vNear), uBoostColor, vBoost);
+    vec3 far = uFarColor;
+    #ifdef TREE_COLOR
+    far = vColor;
+    #endif
+    vec3 c = mix(mix(far, uNearColor, vNear), uBoostColor, vBoost);
     #ifdef TINT
     c = mix(c, uTintColor, vTint);
     #endif
@@ -189,9 +203,10 @@ export function createGlyphMaterial(o: {
   uGrow?: SharedUniform;
   tint?: number;
   breeze?: BreezeUniforms;
+  vertexColors?: boolean;
 }): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
-    defines: { ...(o.tint === undefined ? {} : { TINT: '' }), ...(o.breeze ? { BREEZE: '' } : {}) },
+    defines: { ...(o.tint === undefined ? {} : { TINT: '' }), ...(o.breeze ? { BREEZE: '' } : {}), ...(o.vertexColors ? { TREE_COLOR: '' } : {}) },
     uniforms: {
       uAtlas: { value: o.texture },
       uGrid: { value: new THREE.Vector2(o.cols, o.rows) },

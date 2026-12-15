@@ -90,3 +90,29 @@ describe('the pulse limit in the sap view', () => {
     expect(most).toBe(2);
   });
 });
+
+describe('a falling leaf', () => {
+  beforeEach(() => {
+    vi.stubGlobal('window', new EventTarget());
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('drops in the color of its tree', () => {
+    // #given
+    const scene = new THREE.Scene();
+    const sap = createSapView(scene, fakeViewContext());
+    const project = seedlingOverview({ id: 'apple', name: 'apple', tagline: 't', kind: 'app', zone: 'grove', links: [] });
+    const view = createTreeView(project, project.glyphs, [], fakeViewContext(), { color: 0x937aff });
+
+    // #when
+    sap.spawnLeaf(view, 0);
+
+    // #then
+    const pool = scene.children.find((c) => c instanceof THREE.Points && (c as THREE.Points).geometry.getAttribute('aColor')) as THREE.Points;
+    const color = pool.geometry.getAttribute('aColor');
+    const want = new THREE.Color(0x937aff);
+    expect([color.getX(0), color.getY(0), color.getZ(0)].map((v) => v.toFixed(5))).toEqual([want.r, want.g, want.b].map((v) => v.toFixed(5)));
+  });
+});

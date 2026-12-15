@@ -134,7 +134,7 @@ export async function startCapture(doc: Document = document, win: Window = windo
       camera.lookAt(...pose.lookAt);
     });
   }
-  attachLife(handle, { now: () => at });
+  attachLife(handle, { now: () => at, capture: true });
   attachExtras(handle, { now: () => at, capture: true });
   handle.requestRender();
   if (id === 'home') await handle.loadAllDetails();
