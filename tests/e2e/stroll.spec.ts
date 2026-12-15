@@ -111,7 +111,7 @@ test.describe('with reduced motion', () => {
     await expect(page.locator('body')).toHaveAttribute('data-station', '1', { timeout: 8_000 });
     const behaviors = await page.evaluate(() => (window as unknown as { __scrollBehaviors: string[] }).__scrollBehaviors);
     expect(behaviors.length).toBeGreaterThan(0);
-    expect(behaviors.every((b) => b === 'auto')).toBe(true);
+    expect(behaviors.every((b) => b === 'instant')).toBe(true);
   });
 });
 

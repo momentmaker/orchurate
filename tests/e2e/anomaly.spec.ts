@@ -19,8 +19,8 @@ test.describe('after finding the Anomaly', () => {
     await expect(page.locator('body')).toHaveAttribute('data-orchard', 'running', { timeout: 30_000 });
 
     // #when
-    await page.keyboard.press('End');
-    await expect(page.locator('body')).toHaveAttribute('data-walk', 'clearing', { timeout: 10_000 });
+    await page.evaluate(() => window.dispatchEvent(new CustomEvent('orchard:goto', { detail: { station: 99, instant: true } })));
+    await expect(page.locator('body')).toHaveAttribute('data-walk', 'clearing');
     await page.locator('#capture-button').click();
 
     // #then

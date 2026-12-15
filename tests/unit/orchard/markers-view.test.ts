@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { seedlingOverview } from '../../../harvest/harvest';
 import type { OverviewProject } from '../../../src/lib/types';
-import { stationPose } from '../../../src/orchard/camera';
+import { stationPoses } from '../../../src/orchard/camera';
 import { createMarkers, MARKERS_LAYER, MARKER_SIZE } from '../../../src/orchard/markers-view';
 import { layoutSpiral } from '../../../src/orchard/spiral';
 import { fakeViewContext } from './fake-view-context';
@@ -34,7 +34,7 @@ describe('month markers', () => {
   ])('reads left to right from the camera at %s', (_name, walkIndex) => {
     // #given
     const { first, last } = markerAt(points, walkIndex);
-    const pose = stationPose(walkIndex + 1, layout.stations, { aspect: 1.6, reducedMotion: true });
+    const pose = stationPoses(layout.stations, 1.6)[walkIndex + 1];
     const forward = { x: pose.lookAt[0] - pose.position[0], z: pose.lookAt[2] - pose.position[2] };
     const right = { x: -forward.z, z: forward.x };
 

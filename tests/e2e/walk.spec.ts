@@ -1,7 +1,7 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { peakDrawCallsAlongWalk, PHONE_DRAW_CALL_BUDGET } from '../helpers/draw-calls';
 
-async function waitForOrchard(page: import('@playwright/test').Page, state: 'running' | 'frozen' = 'running'): Promise<void> {
+async function waitForOrchard(page: Page, state: 'running' | 'frozen' = 'running'): Promise<void> {
   await page.goto('/');
   await expect(page.locator('body')).toHaveAttribute('data-orchard', state, { timeout: 30_000 });
 }
@@ -35,20 +35,20 @@ test('End jumps to the clearing', async ({ page }) => {
   await page.keyboard.press('End');
 
   // #then
-  await expect(page.locator('body')).toHaveAttribute('data-walk', 'clearing', { timeout: 10_000 });
+  await expect(page.locator('body')).toHaveAttribute('data-walk', 'clearing', { timeout: 25_000 });
 });
 
 test('Home jumps back to the opening', async ({ page }) => {
   // #given
   await waitForOrchard(page);
-  await page.keyboard.press('End');
-  await expect(page.locator('body')).toHaveAttribute('data-walk', 'clearing', { timeout: 10_000 });
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('orchard:goto', { detail: { station: 99, instant: true } })));
+  await expect(page.locator('body')).toHaveAttribute('data-walk', 'clearing');
 
   // #when
   await page.keyboard.press('Home');
 
   // #then
-  await expect(page.locator('body')).toHaveAttribute('data-walk', 'opening', { timeout: 10_000 });
+  await expect(page.locator('body')).toHaveAttribute('data-walk', 'opening', { timeout: 25_000 });
 });
 
 test('two quick arrow presses advance two stations', async ({ page }) => {
@@ -63,72 +63,86 @@ test('two quick arrow presses advance two stations', async ({ page }) => {
   await expect(page.locator('body')).toHaveAttribute('data-station', '2', { timeout: 10_000 });
 });
 
-test('scrolling back before a key press lands does not skip a station', async ({ page }) => {
+const walkFraction = (page: Page): Promise<number> =>
+  page.evaluate(() => {
+    const track = document.getElementById('orchard-track')!;
+    const top = track.getBoundingClientRect().top + window.scrollY;
+    const travel = track.offsetHeight - window.innerHeight;
+    const count = document.querySelectorAll('#trail button[data-station]').length + 1;
+    return ((window.scrollY - top) / travel) * (count - 1);
+  });
+
+test('scrolling away during a key walk cancels it, and the next key steps from the held station', async ({ page }) => {
   // #given
   await waitForOrchard(page);
   await page.keyboard.press('ArrowRight');
-
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
 
   // #when
-  await page.mouse.move(400, 300);
-  await page.mouse.wheel(0, -3000);
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
-  await expect.poll(() => page.evaluate(() => window.scrollY), { timeout: 10_000 }).toBe(0);
-  await page.waitForTimeout(500);
+  await page.waitForTimeout(1_000);
   await expect(page.locator('body')).toHaveAttribute('data-station', '0');
   await page.keyboard.press('ArrowRight');
 
   // #then
   await expect(page.locator('body')).toHaveAttribute('data-station', '1', { timeout: 10_000 });
+  await page.waitForTimeout(1_500);
+  await expect(page.locator('body')).toHaveAttribute('data-station', '1');
 });
 
-test('a key press after scrolling away from the pending target ignores that target', async ({ page }) => {
+test('a scroll left between two trees drifts to the nearer one', async ({ page }) => {
   // #given
   await waitForOrchard(page);
   await page.evaluate(() => window.dispatchEvent(new CustomEvent('orchard:goto', { detail: { station: 1, instant: true } })));
   await expect(page.locator('body')).toHaveAttribute('data-station', '1');
+  const stationOneY = await page.evaluate(() => window.scrollY);
+  const stationTwoY = await page.evaluate(() => {
+    const track = document.getElementById('orchard-track')!;
+    const count = document.querySelectorAll('#trail button[data-station]').length + 1;
+    const top = track.getBoundingClientRect().top + window.scrollY;
+    return top + (2 / (count - 1)) * (track.offsetHeight - window.innerHeight);
+  });
 
   // #when
-  await page.evaluate(async () => {
-    window.dispatchEvent(new CustomEvent('orchard:goto', { detail: { station: 2 } }));
-    window.scrollTo({ top: 0, behavior: 'instant' });
-    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-  });
-  await page.keyboard.press('ArrowRight');
+  await page.evaluate((y) => window.scrollTo({ top: y, behavior: 'instant' }), Math.round(stationOneY + (stationTwoY - stationOneY) * 0.3));
 
   // #then
-  await expect(page.locator('body')).toHaveAttribute('data-station', '2', { timeout: 10_000 });
-  await page.waitForTimeout(1500);
-  await expect(page.locator('body')).toHaveAttribute('data-station', '2');
+  await expect.poll(() => walkFraction(page), { timeout: 6_000 }).toBeCloseTo(1, 1);
+  await expect(page.locator('body')).toHaveAttribute('data-station', '1');
 });
 
-test('a key press after the scroll stalls short of the pending target steps from the held station', async ({ page }) => {
+test('a burst of mouse-wheel notches comes to rest at a station', async ({ page }) => {
   // #given
   await waitForOrchard(page);
-  const goto = (station: number): Promise<void> =>
-    page.evaluate((s) => {
-      window.dispatchEvent(new CustomEvent('orchard:goto', { detail: { station: s, instant: true } }));
-    }, station);
-  await goto(1);
-  await expect(page.locator('body')).toHaveAttribute('data-station', '1');
-  const stationOneY = await page.evaluate(() => window.scrollY);
-  await goto(0);
-  await expect(page.locator('body')).toHaveAttribute('data-station', '0');
+  await page.mouse.move(400, 300);
 
   // #when
-  await page.evaluate((y) => {
-    window.dispatchEvent(new CustomEvent('orchard:goto', { detail: { station: 1 } }));
-    window.scrollTo({ top: Math.round(y * 0.45), behavior: 'instant' });
-  }, stationOneY);
-  await page.waitForTimeout(1500);
-  await expect(page.locator('body')).toHaveAttribute('data-station', '0');
-  await page.keyboard.press('ArrowRight');
+  for (let i = 0; i < 6; i++) {
+    await page.mouse.wheel(0, 100);
+    await page.waitForTimeout(120);
+  }
 
   // #then
-  await expect(page.locator('body')).toHaveAttribute('data-station', '1', { timeout: 10_000 });
-  await page.waitForTimeout(1500);
-  await expect(page.locator('body')).toHaveAttribute('data-station', '1');
+  await expect
+    .poll(async () => {
+      const f = await walkFraction(page);
+      return Math.abs(f - Math.round(f));
+    }, { timeout: 8_000 })
+    .toBeLessThan(0.02);
+});
+
+test('resizing the window at a tree keeps the visitor at that tree', async ({ page }) => {
+  // #given
+  await waitForOrchard(page);
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('orchard:goto', { detail: { station: 3, instant: true } })));
+  await expect(page.locator('body')).toHaveAttribute('data-station', '3');
+
+  // #when
+  await page.setViewportSize({ width: 700, height: 1000 });
+  await page.waitForTimeout(2_000);
+
+  // #then
+  await expect(page.locator('body')).toHaveAttribute('data-station', '3');
 });
 
 test('a station event announces the nearest tree', async ({ page }) => {

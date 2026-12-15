@@ -3,13 +3,15 @@ import {
   bindWindow, watchViewport, type ViewportEnv, type ViewportHandlers, type WindowHandlers,
 } from '../../../src/orchard/window-bindings';
 
-const EVENTS = ['scroll', 'wheel', 'touchstart', 'pointerdown', 'pointerup', 'keydown', 'orchard:jump', 'orchard:goto', 'orchard:focus', 'orchard:highlight'];
+const EVENTS = ['scroll', 'wheel', 'touchstart', 'touchend', 'touchcancel', 'pointerdown', 'pointerup', 'keydown', 'orchard:jump', 'orchard:goto', 'orchard:focus', 'orchard:highlight'];
 
 function spyHandlers(): WindowHandlers {
   return {
     scroll: vi.fn(),
     wheel: vi.fn(),
     interrupt: vi.fn(),
+    touchStart: vi.fn(),
+    touchEnd: vi.fn(),
     pointerUp: vi.fn(),
     keydown: vi.fn(),
     jump: vi.fn(),
@@ -36,9 +38,28 @@ describe('bindWindow', () => {
     fire(target);
 
     // #then
-    expect(handlers.interrupt).toHaveBeenCalledTimes(2);
+    expect(handlers.interrupt).toHaveBeenCalledTimes(1);
     expect(handlers.goto).toHaveBeenCalledWith({ index: 0, station: 0, id: 'kept' });
     expect(callCount(handlers)).toBe(EVENTS.length);
+  });
+
+  it('reports a finger landing and lifting', () => {
+    // #given
+    const calls: string[] = [];
+    const target = new EventTarget();
+    bindWindow(target, new AbortController().signal, {
+      ...spyHandlers(),
+      touchStart: () => calls.push('start'),
+      touchEnd: () => calls.push('end'),
+    });
+
+    // #when
+    target.dispatchEvent(new Event('touchstart'));
+    target.dispatchEvent(new Event('touchend'));
+    target.dispatchEvent(new Event('touchcancel'));
+
+    // #then
+    expect(calls).toEqual(['start', 'end', 'end']);
   });
 
   it('stops listening once the scene is disposed', () => {

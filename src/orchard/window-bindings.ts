@@ -2,6 +2,8 @@ export interface WindowHandlers {
   scroll(): void;
   wheel(e: WheelEvent): void;
   interrupt(): void;
+  touchStart(): void;
+  touchEnd(): void;
   pointerUp(): void;
   keydown(e: KeyboardEvent): void;
   jump(detail: { index: number }): void;
@@ -15,7 +17,9 @@ export function bindWindow(win: EventTarget, signal: AbortSignal, h: WindowHandl
   const detailOf = <T>(fn: (detail: T) => void) => (e: Event): void => fn((e as CustomEvent<T>).detail);
   win.addEventListener('scroll', () => h.scroll(), { passive: true, signal });
   win.addEventListener('wheel', (e) => h.wheel(e as WheelEvent), early);
-  win.addEventListener('touchstart', () => h.interrupt(), early);
+  win.addEventListener('touchstart', () => h.touchStart(), early);
+  win.addEventListener('touchend', () => h.touchEnd(), { passive: true, signal });
+  win.addEventListener('touchcancel', () => h.touchEnd(), { passive: true, signal });
   win.addEventListener('pointerdown', () => h.interrupt(), early);
   win.addEventListener('pointerup', () => h.pointerUp(), { signal });
   win.addEventListener('keydown', (e) => h.keydown(e as KeyboardEvent), { signal });

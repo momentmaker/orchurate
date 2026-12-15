@@ -1,11 +1,6 @@
-import type { Station, XZ } from './spiral';
+import type { Station } from './spiral';
 
 export type V3 = [number, number, number];
-
-export interface CameraState {
-  t: number;
-  target: number;
-}
 
 export interface Pose {
   position: V3;
@@ -15,7 +10,6 @@ export interface Pose {
 export const CAMERA_DISTANCE = 18;
 export const CAMERA_HEIGHT = 6;
 export const LOOK_HEIGHT = 5.5;
-export const ORBIT_DEG = 20;
 export const OPENING_DISTANCE = 2.2;
 export const OPENING_HEIGHT = 9;
 export const OPENING_SHIFT = 9;
@@ -27,18 +21,8 @@ export const LEAN_PITCH_DEG = 2;
 const RAD = Math.PI / 180;
 
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
-const smooth = (a: number, b: number, x: number): number => {
-  const t = clamp((x - a) / (b - a), 0, 1);
-  return t * t * (3 - 2 * t);
-};
-
 export function clampTarget(target: number, count: number): number {
   return clamp(target, 0, Math.max(0, count - 1));
-}
-
-export function stepCamera(s: CameraState, dt: number, rate = 4): CameraState {
-  const k = 1 - Math.exp(-dt * rate);
-  return { t: s.t + (s.target - s.t) * k, target: s.target };
 }
 
 export function stepSway(amplitude: number, idle: boolean, dt: number, rate = 0.8): number {
@@ -72,12 +56,10 @@ function treePose(tree: { x: number; z: number }, outward: { x: number; z: numbe
   return { position: [tree.x + ox * d, CAMERA_HEIGHT + (scale - 1) * 2, tree.z + oz * d], lookAt: [tree.x, LOOK_HEIGHT, tree.z] };
 }
 
-function poseAt(station: Station, t: number, index: number, aspect: number, reducedMotion: boolean): Pose {
+function poseAt(station: Station, aspect: number): Pose {
   const scale = distanceScaleFor(aspect);
   if (station.kind === 'tree') {
-    const orbit = ORBIT_DEG * RAD;
-    const alpha = reducedMotion ? 0 : clamp((t - index) * 2 * orbit, -orbit, orbit);
-    return treePose(station.tree, station.outward, alpha, scale);
+    return treePose(station.tree, station.outward, 0, scale);
   }
   if (station.kind === 'opening') {
     const d = CAMERA_DISTANCE * OPENING_DISTANCE * scale;
@@ -102,49 +84,9 @@ function poseAt(station: Station, t: number, index: number, aspect: number, redu
   };
 }
 
-function blendPolar(a: V3, b: V3, f: number, center: XZ): V3 {
-  const ax = a[0] - center.x;
-  const az = a[2] - center.z;
-  const bx = b[0] - center.x;
-  const bz = b[2] - center.z;
-  const ra = Math.hypot(ax, az);
-  const rb = Math.hypot(bx, bz);
-  const aa = Math.atan2(az, ax);
-  let delta = Math.atan2(bz, bx) - aa;
-  if (delta > Math.PI) delta -= 2 * Math.PI;
-  if (delta < -Math.PI) delta += 2 * Math.PI;
-  const r = ra + (rb - ra) * f;
-  const ang = aa + delta * f;
-  return [center.x + Math.cos(ang) * r, a[1] + (b[1] - a[1]) * f, center.z + Math.sin(ang) * r];
-}
-
-function spiralCenter(stations: Station[]): XZ {
-  const clearing = stations[stations.length - 1];
-  return clearing?.kind === 'clearing' ? clearing.center : { x: 0, z: 0 };
-}
-
-const lerp3 = (a: V3, b: V3, f: number): V3 => [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f];
-
-export function stationPose(t: number, stations: Station[], opts: { aspect: number; reducedMotion: boolean }): Pose {
-  const aspect = Number.isFinite(opts.aspect) && opts.aspect > 0 ? opts.aspect : 1;
-  const last = stations.length - 1;
-  const clamped = clamp(t, 0, last);
-  if (opts.reducedMotion || last === 0) {
-    const k = Math.round(clamped);
-    return poseAt(stations[k], k, k, aspect, true);
-  }
-  const k = Math.min(Math.floor(clamped), last - 1);
-  const a = poseAt(stations[k], clamped, k, aspect, false);
-  const b = poseAt(stations[k + 1], clamped, k + 1, aspect, false);
-  const f = smooth(0.2, 0.8, clamped - k);
-  if (f === 0) return a;
-  if (f === 1) return b;
-  return { position: blendPolar(a.position, b.position, f, spiralCenter(stations)), lookAt: lerp3(a.lookAt, b.lookAt, f) };
-}
-
 export function stationPoses(stations: Station[], aspect: number): Pose[] {
   const safe = Number.isFinite(aspect) && aspect > 0 ? aspect : 1;
-  return stations.map((station, k) => poseAt(station, k, k, safe, true));
+  return stations.map((station) => poseAt(station, safe));
 }
 
 const normalize = (v: V3): V3 => {
@@ -154,28 +96,6 @@ const normalize = (v: V3): V3 => {
 
 export function directionOf(from: V3, to: V3): V3 {
   return normalize([to[0] - from[0], to[1] - from[1], to[2] - from[2]]);
-}
-
-export function limitTurn(current: V3, target: V3, maxAngle: number): V3 {
-  const b = normalize(target);
-  if (!current.every(Number.isFinite)) return b;
-  const a = normalize(current);
-  const cos = clamp(a[0] * b[0] + a[1] * b[1] + a[2] * b[2], -1, 1);
-  const angle = Math.acos(cos);
-  if (angle <= maxAngle || angle < 1e-6) return b;
-  if (angle > Math.PI - 1e-6) return turnAway(a, maxAngle);
-  const sin = Math.sin(angle);
-  const wa = Math.sin(angle - maxAngle) / sin;
-  const wb = Math.sin(maxAngle) / sin;
-  return normalize([a[0] * wa + b[0] * wb, a[1] * wa + b[1] * wb, a[2] * wa + b[2] * wb]);
-}
-
-function turnAway(a: V3, maxAngle: number): V3 {
-  const h = Math.hypot(a[0], a[2]);
-  const side: V3 = h > 1e-3 ? [-a[2] / h, 0, a[0] / h] : normalize([1 - a[0] * a[0], -a[0] * a[1], -a[0] * a[2]]);
-  const c = Math.cos(maxAngle);
-  const s = Math.sin(maxAngle);
-  return [a[0] * c + side[0] * s, a[1] * c + side[1] * s, a[2] * c + side[2] * s];
 }
 
 export function leanDirection(dir: V3, yaw: number, pitch: number): V3 {

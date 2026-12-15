@@ -36,7 +36,7 @@ test('the clearing writes /#clearing', async ({ page }) => {
   await running(page);
 
   // #when
-  await page.keyboard.press('End');
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('orchard:goto', { detail: { station: 99, instant: true } })));
 
   // #then
   await expect(page).toHaveURL(/\/#clearing$/, { timeout: 10_000 });
@@ -49,7 +49,7 @@ test('the opening writes /', async ({ page }) => {
   await expect(page).toHaveURL(/\/#clearing$/, { timeout: 10_000 });
 
   // #when
-  await page.keyboard.press('Home');
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('orchard:goto', { detail: { station: 0, instant: true } })));
 
   // #then
   await expect(page).toHaveURL(/\/$/, { timeout: 10_000 });

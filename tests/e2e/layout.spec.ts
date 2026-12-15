@@ -44,7 +44,7 @@ for (const size of [
         await last.click({ timeout: 5_000 });
 
         // #then
-        await expect(page.locator('body')).toHaveAttribute('data-station', String(target), { timeout: 10_000 });
+        await expect(page.locator('body')).toHaveAttribute('data-station', String(target), { timeout: 25_000 });
       });
 
       test(`a tap on the last entry at ${name} opens no other panel`, async ({ page }) => {

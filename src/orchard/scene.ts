@@ -2,10 +2,9 @@ import * as THREE from 'three';
 import type { Overview, OverviewProject } from '../lib/types';
 import { drawAtlas } from './atlas-draw';
 import { layoutAtlas } from './atlas-layout';
-import {
-  directionOf, indexForScroll, leanDirection, limitTurn, pointerLean, scrollForIndex, stationPose, stepCamera, stepSway,
-  type CameraState, type V3,
-} from './camera';
+import { directionOf, indexForScroll, leanDirection, pointerLean, scrollForIndex, stepSway } from './camera';
+import { createCameraPath } from './camera-path';
+import { createTraveller, restStation, travelDuration } from './travel';
 import { createGround } from './ground';
 import { createDetailLoader } from './loader';
 import { applyPhoneDetail } from './phone-detail';
@@ -20,7 +19,8 @@ import { createRenderQueue } from './render-queue';
 import { bindWindow, watchViewport } from './window-bindings';
 import { createTreeView, disposeTreeView, setHighlight, type TreeView, type ViewContext } from './tree-view';
 import { nearestStation, settledStation, stationKind, walkFrom, type StationKind, type Walk } from './walk';
-import { followPending, nextTarget, walkStep, wheelMovesWalk, type PendingTarget } from './walk-input';
+import { stepFrom, walkStep } from './walk-input';
+import { stepGaze, stepWalk, type GazeState, type WalkState } from './walk-motion';
 
 export type OrchardState = 'running' | 'frozen' | 'unavailable';
 
@@ -54,6 +54,7 @@ export interface OrchardHandle {
   density(): number;
   screenOf(projectIndex: number): ScreenPoint;
   gotoStation(station: number, instant?: boolean): void;
+  walkTo(station: number, durationMs: number): Promise<boolean>;
   currentStation(): StationDetail;
   stationReported(): boolean;
   loadAllDetails(onProgress?: (loaded: number, total: number) => void): Promise<void>;
@@ -77,10 +78,9 @@ export interface OrchardOptions {
 }
 
 const IDLE_MS = 6000;
-const STATION_VH = 45;
+const STATION_VH = 100;
 const VISIBLE_RANGE = 2.5;
 const TAG_RANGE = 2.5;
-const MAX_TURN_PER_SEC = 1.6;
 const LEAN_RATE = 3;
 const SWAY_YAW = 0.06;
 const PHONE_DETAIL_RANGES = { branches: 90, layers: 60 };
@@ -143,8 +143,18 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
   const currentTarget = (): number =>
     opts.fixedTarget ?? indexForScroll(window.scrollY, walk.stationCount, trackTop(), track.offsetHeight, window.innerHeight);
 
-  let cam: CameraState = { t: currentTarget(), target: currentTarget() };
-  let heading: V3 | null = null;
+  let path = createCameraPath(layout.stations, camera.aspect);
+  let cam: WalkState = { t: currentTarget(), v: 0 };
+  let gaze: GazeState | null = null;
+  let lastUserAt = Number.NEGATIVE_INFINITY;
+  let touching = false;
+  const traveller = createTraveller({
+    now: () => performance.now(),
+    raf: (cb) => requestAnimationFrame(cb),
+    caf: (id) => cancelAnimationFrame(id),
+    scrollY: () => window.scrollY,
+    scrollTo: (top) => window.scrollTo({ top, behavior: 'instant' }),
+  });
   let snapNext = true;
   const lean = { yaw: 0, pitch: 0 };
   let leanTarget = { yaw: 0, pitch: 0 };
@@ -154,7 +164,6 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
   let hovered: number | null = null;
   let listLit: number | null = null;
   let lastStation: number | null = null;
-  let pending: PendingTarget | null = null;
   let lastDetail: StationDetail = { station: 0, kind: 'opening', id: null };
   const visible = new Set<number>();
   const lastVisible = new Set<number>();
@@ -168,16 +177,22 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
   const teardown = new AbortController();
   const requestRender = createRenderQueue(requestAnimationFrame, cancelAnimationFrame, teardown.signal, frame);
 
-  const gotoStation = (station: number, instant = false): void => {
+  const scrollTopFor = (s: number): number => scrollForIndex(s, walk.stationCount, trackTop(), track.offsetHeight, window.innerHeight);
+  const travelTo = (station: number, instant: boolean, durationMs?: number): Promise<boolean> => {
     const s = Math.min(walk.stationCount - 1, Math.max(0, Math.round(station)));
-    if (instant) snapNext = true;
-    pending = { station: s, gap: Math.abs(currentTarget() - s), movedAt: performance.now() };
-    window.scrollTo({
-      top: scrollForIndex(s, walk.stationCount, trackTop(), track.offsetHeight, window.innerHeight),
-      behavior: reducedMotion || instant ? 'auto' : 'smooth',
-    });
     requestRender();
+    if (instant || reducedMotion) {
+      traveller.cancel();
+      if (instant) snapNext = true;
+      window.scrollTo({ top: scrollTopFor(s), behavior: 'instant' });
+      return Promise.resolve(true);
+    }
+    return traveller.go(scrollTopFor(s), s, durationMs ?? travelDuration(Math.abs(currentTarget() - s)));
   };
+  const gotoStation = (station: number, instant = false): void => {
+    travelTo(station, instant).catch((err: unknown) => console.warn('orchurate: the walk could not travel', err));
+  };
+  const walkTo = (station: number, durationMs: number): Promise<boolean> => travelTo(station, false, durationMs);
 
   const settled = new Set<number>();
   const upgrade = async (i: number): Promise<void> => {
@@ -294,7 +309,6 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
 
   const reportStation = (): void => {
     const station = settledStation(cam.t, lastStation, walk);
-    if (station === pending?.station) pending = null;
     if (station === lastStation) return;
     const first = lastStation === null;
     lastStation = station;
@@ -313,20 +327,26 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
     const target = currentTarget();
-    cam = reducedMotion || snapNext ? { t: target, target } : stepCamera({ t: cam.t, target }, dt);
+    cam = reducedMotion || snapNext ? { t: target, v: 0 } : stepWalk(cam, target, dt);
     swayAmplitude = reducedMotion ? 0 : stepSway(swayAmplitude, now - lastInput > IDLE_MS, dt);
     const sway = swayAmplitude * Math.sin((now / 1000) * 0.15);
     const k = 1 - Math.exp(-dt * LEAN_RATE);
     lean.yaw += (leanTarget.yaw - lean.yaw) * k;
     lean.pitch += (leanTarget.pitch - lean.pitch) * k;
 
-    const pose = stationPose(cam.t, layout.stations, { aspect: camera.aspect, reducedMotion });
+    const pose = path.poseAt(reducedMotion ? Math.round(cam.t) : cam.t);
     const wanted = directionOf(pose.position, pose.lookAt);
-    heading = reducedMotion || snapNext || heading === null ? wanted : limitTurn(heading, wanted, MAX_TURN_PER_SEC * dt);
+    gaze = reducedMotion || snapNext || gaze === null ? { dir: wanted, v: [0, 0, 0] } : stepGaze(gaze, wanted, dt);
     snapNext = false;
-    const look = leanDirection(heading, lean.yaw + sway * SWAY_YAW, lean.pitch);
+    const look = leanDirection(gaze.dir, lean.yaw + sway * SWAY_YAW, lean.pitch);
     camera.position.set(...pose.position);
     camera.lookAt(pose.position[0] + look[0], pose.position[1] + look[1], pose.position[2] + look[2]);
+    if (!reducedMotion) {
+      const rest = restStation({
+        now, lastUserAt, touching, travelling: traveller.running(), dialogOpen: document.querySelector('dialog[open]') !== null, target,
+      });
+      if (rest !== null) gotoStation(rest);
+    }
     reportStation();
 
     const near = nearestStation(cam.t, walk);
@@ -364,7 +384,9 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
     renderer.setSize(w, h, false);
     camera.aspect = w / Math.max(h, 1);
     camera.updateProjectionMatrix();
+    path = createCameraPath(layout.stations, camera.aspect);
     ctx.uScale.value = renderer.getDrawingBufferSize(new THREE.Vector2()).y * 0.5;
+    if (lastStation !== null && !traveller.running()) window.scrollTo({ top: scrollTopFor(lastStation), behavior: 'instant' });
     requestRender();
   };
   resize();
@@ -427,13 +449,24 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
   bindWindow(window, teardown.signal, {
     scroll: () => {
       markInput();
-      if (pending !== null) pending = followPending(pending, currentTarget(), performance.now());
+      traveller.noticeScroll();
+      if (!traveller.running()) lastUserAt = performance.now();
     },
     wheel: (e) => {
-      if (wheelMovesWalk(e, currentTarget(), walk)) pending = null;
+      if (e.ctrlKey) return;
+      traveller.cancel();
+      lastUserAt = performance.now();
     },
     interrupt: () => {
-      pending = null;
+      traveller.cancel();
+    },
+    touchStart: () => {
+      touching = true;
+      traveller.cancel();
+    },
+    touchEnd: () => {
+      touching = false;
+      lastUserAt = performance.now();
     },
     pointerUp: () => {
       dragX = null;
@@ -447,7 +480,7 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
       if (step === null) return;
       e.preventDefault();
       markInput();
-      gotoStation(nextTarget(pending, lastStation ?? nearestStation(cam.t, walk), step, performance.now(), walk));
+      gotoStation(stepFrom(traveller.station() ?? lastStation ?? nearestStation(cam.t, walk), step, walk));
     },
     jump: ({ index }) => {
       markInput();
@@ -501,6 +534,7 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
     density: () => quality.density(),
     screenOf,
     gotoStation,
+    walkTo,
     currentStation: () => lastDetail,
     stationReported: () => lastStation !== null,
     loadAllDetails,
@@ -509,6 +543,7 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
     onViewReplaced: (cb) => replacedCallbacks.push(cb),
     addClickHandler: (fn) => clickHandlers.push(fn),
     dispose: () => {
+      traveller.cancel();
       teardown.abort();
       renderer.setAnimationLoop(null);
     },

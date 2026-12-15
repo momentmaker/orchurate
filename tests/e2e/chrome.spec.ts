@@ -60,7 +60,7 @@ test('the clearing card holds what the footer used to say', async ({ page }) => 
   await waitForOrchard(page);
 
   // #when
-  await page.keyboard.press('End');
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('orchard:goto', { detail: { station: 99, instant: true } })));
 
   // #then
   const card = page.locator('#clearing-card');
