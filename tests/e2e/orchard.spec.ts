@@ -20,11 +20,11 @@ test('jumping to a tree loads its detail data', async ({ page }) => {
   // #given
   await page.goto('/');
   await expect(page.locator('body')).toHaveAttribute('data-orchard', 'running', { timeout: 30_000 });
-  const third = projects[2];
-  const request = page.waitForRequest((r) => r.url().endsWith(`/data/${third.id}.json`));
+  const fourth = projects[3];
+  const request = page.waitForRequest((r) => r.url().endsWith(`/data/${fourth.id}.json`));
 
   // #when
-  await page.keyboard.press('3');
+  await page.keyboard.press('4');
 
   // #then
   await request;

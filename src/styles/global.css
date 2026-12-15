@@ -44,7 +44,7 @@ body[data-orchard='frozen'] .orchard-track { display: block; }
 .canvas-host canvas { touch-action: pan-y; }
 .tags { position: absolute; inset: 0; pointer-events: none; }
 .tag {
-  position: absolute; top: 0; left: 0; padding: 0.15rem 0.45rem; border-left: 1px solid var(--cyan);
+  position: absolute; top: 0; left: 0; padding: 0.15rem 0.45rem; border-left: 1px solid var(--tree, var(--cyan));
   background: rgba(3, 6, 12, 0.6); color: var(--ink); font-size: 0.72rem; text-decoration: none;
   white-space: nowrap; pointer-events: auto; will-change: transform;
 }
@@ -64,8 +64,9 @@ dialog.panel {
   background: var(--panel); color: var(--ink);
 }
 dialog.panel::backdrop { background: rgba(0, 0, 0, 0.45); }
-.panel h2 { margin: 0.2rem 0; color: var(--cyan); }
+.panel h2 { margin: 0.2rem 0; color: var(--tree, var(--cyan)); }
 .panel-kind { margin: 0; color: var(--dim); font-size: 0.75rem; }
+.panel-birthday { margin: 0.2rem 0 0; color: var(--amber); font-size: 0.75rem; }
 .close { all: unset; float: right; cursor: pointer; color: var(--dim); font-size: 1.4rem; line-height: 1; }
 .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 0.7rem; }
 .facts dt { color: var(--dim); font-size: 0.7rem; }
@@ -171,7 +172,7 @@ body[data-orchard='frozen'] .trail {
 @media (prefers-reduced-motion: reduce) { .caption.caption-fade { animation: none; } }
 .caption p { margin: 0; }
 .caption-head { display: flex; justify-content: space-between; gap: 0.6rem; }
-.caption-name { color: var(--cyan); font-weight: 700; }
+.caption-name { color: var(--tree, var(--cyan)); font-weight: 700; }
 .caption-kind, .caption-tended { color: var(--dim); font-size: 0.7rem; }
 .caption-tagline { margin: 0.35rem 0 0.55rem !important; line-height: 1.45; }
 .caption-links { display: flex; flex-wrap: wrap; gap: 0.9rem; align-items: center; }

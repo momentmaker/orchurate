@@ -1,6 +1,7 @@
 import type { OrchardHandle, StationDetail } from '../orchard/scene';
 import { tagInsets } from '../orchard/tags';
 import { projectIndexAt } from '../orchard/walk';
+import { cssHex } from '../orchard/tree-traits';
 import { captionFor, leaderLine, placeCaption } from './caption-layout';
 
 const PHONE_QUERY = '(max-width: 720px)';
@@ -35,6 +36,9 @@ export function initCaption(handle: OrchardHandle, now: () => Date, doc: Documen
   const show = (projectIndex: number): void => {
     const c = captionFor(handle.overview.projects[projectIndex], now());
     name.textContent = c.name;
+    const hue = handle.hues.get(c.id);
+    if (hue === undefined) card.style.removeProperty('--tree');
+    else card.style.setProperty('--tree', cssHex(hue));
     kind.textContent = c.vault ? `${c.kind} · seed vault` : c.kind;
     tagline.textContent = c.tagline;
     setLink(visit, c.url);

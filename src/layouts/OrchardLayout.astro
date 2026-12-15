@@ -11,6 +11,8 @@ import type { PageMeta } from '../lib/seo';
 import { WHAT_IS } from '../lib/seo';
 import type { Overview } from '../lib/types';
 import { walkOrder } from '../orchard/spiral';
+import { PALETTE } from '../orchard/seasons';
+import { cssHex, treeHues } from '../orchard/tree-traits';
 
 interface Props {
   overview: Overview;
@@ -28,6 +30,7 @@ const order = walkOrder(projects);
 const vaultCount = projects.filter((p) => p.entry.zone === 'vault').length;
 const facts = `${projects.length} projects${vaultCount ? ` · ${vaultCount} seed vault` : ''}`;
 const seedCount = overview.guestbook.length;
+const hues = treeHues(projects);
 ---
 
 <!doctype html>
@@ -179,7 +182,7 @@ const seedCount = overview.guestbook.length;
       </section>
     </main>
 
-    {projects.map((p) => <ProjectPanel project={p} />)}
+    {projects.map((p) => <ProjectPanel project={p} color={cssHex(hues.get(p.entry.id) ?? PALETTE.grove)} />)}
     {
       overview.anomaly && (
         <AnomalyPanel

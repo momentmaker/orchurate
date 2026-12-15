@@ -1,6 +1,7 @@
 import type { OverviewProject } from '../lib/types';
+import { cssHex } from './tree-traits';
 
-export function createTags(host: HTMLElement, projects: OverviewProject[]): HTMLElement[] {
+export function createTags(host: HTMLElement, projects: OverviewProject[], hues: ReadonlyMap<string, number>): HTMLElement[] {
   return projects.map((p) => {
     const el = p.entry.url ? document.createElement('a') : document.createElement('span');
     if (el instanceof HTMLAnchorElement) {
@@ -11,6 +12,8 @@ export function createTags(host: HTMLElement, projects: OverviewProject[]): HTML
     }
     el.className = ['tag', p.entry.url ? '' : 'seed', p.entry.zone === 'vault' ? 'vault' : ''].filter(Boolean).join(' ');
     el.dataset.project = p.entry.id;
+    const hue = hues.get(p.entry.id);
+    if (hue !== undefined) el.style.setProperty('--tree', cssHex(hue));
     el.hidden = true;
     host.appendChild(el);
     return el;

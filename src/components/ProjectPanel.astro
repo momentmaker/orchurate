@@ -4,20 +4,22 @@ import type { OverviewProject } from '../lib/types';
 
 interface Props {
   project: OverviewProject;
+  color: string;
 }
 
-const { project: p } = Astro.props;
+const { project: p, color } = Astro.props;
 const latest = p.releases[0];
 const owner = p.entry.repo?.split('/')[0];
 ---
 
-<dialog class="panel" id={`panel-${p.entry.id}`} aria-labelledby={`panel-title-${p.entry.id}`}>
+<dialog class="panel" id={`panel-${p.entry.id}`} aria-labelledby={`panel-title-${p.entry.id}`} style={`--tree: ${color}`}>
   <form method="dialog"><button class="close" aria-label="Close">×</button></form>
   <p class="panel-kind">
     {p.entry.kind}{p.entry.zone === 'vault' && owner && ` · seed vault · by ${owner}`}
   </p>
   <h2 id={`panel-title-${p.entry.id}`}>{p.entry.name}</h2>
   <p class="panel-tagline">{p.entry.tagline}</p>
+  <p class="panel-birthday" hidden></p>
   {
     p.status === 'grown' ? (
       <dl class="facts">

@@ -22,6 +22,7 @@ import { bindWindow, watchViewport } from './window-bindings';
 import { createBreezeUniforms } from './materials';
 import { createTreeView, disposeTreeView, setHighlight, type TreeView, type ViewContext } from './tree-view';
 import { treeHues } from './tree-traits';
+import { trailColors } from './trail-colors';
 import { nearestStation, settledStation, stationKind, walkFrom, type StationKind, type Walk } from './walk';
 import { keyInterrupts } from '../ui/interrupt-keys';
 import { digitIndex } from '../ui/keys';
@@ -136,7 +137,7 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
   const ctx: ViewContext = { atlas, texture, uScale: { value: 400 }, uSky: { value: 1 }, uGrow: { value: NOT_GROWING }, breeze: createBreezeUniforms() };
   const uAlong = { value: 0 };
   const trailAlongs = pathAlongs(layout.path);
-  scene.add(createGround(layout, ctx, isPhone, uAlong));
+  scene.add(createGround(layout, ctx, isPhone, uAlong, trailColors(layout, projects, hues)));
   const anomalyFor = (p: OverviewProject) =>
     overview.anomaly && overview.anomaly.projectId === p.entry.id
       ? { glyphIndex: overview.anomaly.glyphIndex, char: overview.anomaly.char }
@@ -148,7 +149,7 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
     scene.add(view.group);
     return view;
   });
-  const tags = createTags(tagHost, projects);
+  const tags = createTags(tagHost, projects, hues);
 
   const frameCallbacks: Array<(nowSec: number, dt: number, visible: Set<number>) => void> = [];
   const replacedCallbacks: Array<(oldView: TreeView, newView: TreeView) => void> = [];
