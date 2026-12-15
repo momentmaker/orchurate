@@ -1,0 +1,137 @@
+import { describe, expect, it } from 'vitest';
+import type { V3 } from '../../../src/orchard/camera';
+import {
+  BOB_FULL_SPEED, bobOffset, MAX_T_SPEED, STEP_LENGTH, stepBob, stepGaze, stepWalk, type BobState, type WalkState,
+} from '../../../src/orchard/walk-motion';
+
+const FRAME = 1 / 60;
+const angle = (a: V3, b: V3): number => Math.acos(Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2]));
+
+describe('camera spring', () => {
+  it('settles on a held target without overshooting it', () => {
+    // #given
+    let s: WalkState = { t: 0, v: 0 };
+    let peak = 0;
+
+    // #when
+    for (let f = 0; f < 600; f++) {
+      s = stepWalk(s, 1, FRAME);
+      peak = Math.max(peak, s.t);
+    }
+
+    // #then
+    expect(Math.abs(s.t - 1)).toBeLessThan(1e-3);
+    expect(peak).toBeLessThanOrEqual(1 + 1e-6);
+  });
+
+  it('changes speed gently when the target steps like mouse-wheel notches', () => {
+    // #given
+    let s: WalkState = { t: 0, v: 0 };
+    let target = 0;
+    let worst = 0;
+
+    // #when
+    for (let f = 0; f < 600; f++) {
+      if (f % 7 === 0 && f < 56) target += 0.25;
+      const before = s.v;
+      s = stepWalk(s, target, FRAME);
+      worst = Math.max(worst, Math.abs(s.v - before));
+    }
+
+    // #then
+    expect(worst).toBeLessThan(0.1);
+  });
+
+  it('never walks faster than the cap, however far the target', () => {
+    // #given
+    let s: WalkState = { t: 0, v: 0 };
+    let fastest = 0;
+
+    // #when
+    for (let f = 0; f < 600; f++) {
+      s = stepWalk(s, 8, FRAME);
+      fastest = Math.max(fastest, Math.abs(s.v));
+    }
+
+    // #then
+    expect(fastest).toBeLessThanOrEqual(MAX_T_SPEED);
+  });
+
+  it('stays finite and does not overshoot through a long frame', () => {
+    // #when
+    const s = stepWalk({ t: 0, v: 0 }, 1, 0.1);
+
+    // #then
+    expect(Number.isFinite(s.t) && s.t <= 1).toBe(true);
+  });
+});
+
+describe('gaze spring', () => {
+  it('turns toward a new direction steadily and settles there', () => {
+    // #given
+    let s = { dir: [0, 0, -1] as V3, v: [0, 0, 0] as V3 };
+    const wanted: V3 = [1, 0, 0];
+    const angles: number[] = [];
+
+    // #when
+    for (let f = 0; f < 180; f++) {
+      s = stepGaze(s, wanted, FRAME);
+      angles.push(angle(s.dir, wanted));
+    }
+
+    // #then
+    expect(angles.at(-1)).toBeLessThan(0.01);
+    expect(angles.every((a, i) => i === 0 || a <= angles[i - 1] + 1e-9)).toBe(true);
+  });
+});
+
+describe('footstep bob', () => {
+  const walk = (s: BobState, speed: number, frames: number, walking = true): BobState => {
+    let next = s;
+    for (let f = 0; f < frames; f++) next = stepBob(next, speed * FRAME, FRAME, walking);
+    return next;
+  };
+
+  it('is still while standing', () => {
+    // #when
+    const s = walk({ phase: 0, amp: 0 }, 0, 60);
+
+    // #then
+    expect(bobOffset(s, 0.06)).toEqual({ y: 0, roll: 0 });
+  });
+
+  it('grows with walking speed', () => {
+    // #when
+    const brisk = walk({ phase: 0, amp: 0 }, BOB_FULL_SPEED, 60);
+    const gentle = walk({ phase: 0, amp: 0 }, BOB_FULL_SPEED / 2, 60);
+
+    // #then
+    expect(brisk.amp).toBeGreaterThan(0.9);
+    expect(gentle.amp).toBeGreaterThan(0.4);
+    expect(gentle.amp).toBeLessThan(0.6);
+  });
+
+  it('fades out within half a second of stopping', () => {
+    // #when
+    const s = walk({ phase: 0, amp: 1 }, 0, 30);
+
+    // #then
+    expect(s.amp).toBeLessThan(0.06);
+  });
+
+  it('takes one bob per stride', () => {
+    // #when
+    const s = stepBob({ phase: 0, amp: 1 }, STEP_LENGTH, 1, true);
+
+    // #then
+    expect(s.phase).toBeCloseTo(2 * Math.PI);
+  });
+
+  it('does not bob off the stretches between trees', () => {
+    // #when
+    const s = walk({ phase: 0, amp: 0 }, BOB_FULL_SPEED, 60, false);
+
+    // #then
+    expect(s.amp).toBe(0);
+  });
+});
