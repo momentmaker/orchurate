@@ -64,11 +64,16 @@ export function createTraveller(env: TravelEnv): Traveller {
   const tick = (now: number): void => {
     frame = null;
     if (!trip) return;
-    const p = clamp((now - trip.start) / trip.duration, 0, 1);
-    env.scrollTo(trip.from + (trip.to - trip.from) * easeInOut(p));
-    trip.written = env.scrollY();
-    if (p >= 1) finish(true);
-    else frame = env.raf(tick);
+    try {
+      const p = clamp((now - trip.start) / trip.duration, 0, 1);
+      env.scrollTo(trip.from + (trip.to - trip.from) * easeInOut(p));
+      trip.written = env.scrollY();
+      if (p >= 1) finish(true);
+      else frame = env.raf(tick);
+    } catch (err) {
+      console.warn('orchurate: the walk could not scroll', err);
+      finish(false);
+    }
   };
 
   return {

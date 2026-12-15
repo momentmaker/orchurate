@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   createTraveller, MAX_TRAVEL_MS, MIN_TRAVEL_MS, PER_STATION_MS, REST_DELAY_MS, restStation, travelDuration, type RestInput,
 } from '../../../src/orchard/travel';
@@ -174,6 +174,24 @@ describe('traveller', () => {
 
     // #then
     expect([f.y(), traveller.running()]).toEqual([200, false]);
+  });
+
+  it('warns, ends as not arrived and stops running when the page refuses to scroll', async () => {
+    // #given
+    const f = fakeEnv();
+    const traveller = createTraveller({ ...f.env, scrollTo: (): void => { throw new Error('no scrolling here'); } });
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    let arrived: boolean | undefined;
+    traveller.go(1000, 2, 1000).then((a) => (arrived = a)).catch(() => undefined);
+
+    // #when
+    f.advance(16);
+    await flush();
+    const warned = warn.mock.calls[0]?.[0];
+    warn.mockRestore();
+
+    // #then
+    expect([arrived, traveller.running(), warned]).toEqual([false, false, 'orchurate: the walk could not scroll']);
   });
 
   it('stops writing scroll positions once cancelled', async () => {
