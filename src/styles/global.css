@@ -251,4 +251,4 @@ html[data-js] body[data-orchard='loading'] .plain-list, html[data-js] body[data-
 #stroll-toggle[aria-pressed='true'] { border-color: var(--cyan); color: var(--cyan); }
 
 .grow-status { color: var(--amber); font-size: 0.75rem; }
-body[data-growing] .tag { display: none; }
+body[data-growing] .tag, body[data-intro] .tag { display: none; }

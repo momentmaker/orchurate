@@ -4,7 +4,7 @@ import { seedlingOverview } from '../../../harvest/harvest';
 import type { OverviewProject } from '../../../src/lib/types';
 import { NOT_GROWING } from '../../../src/orchard/growth';
 import { createSeasonView } from '../../../src/orchard/season-view';
-import { createGrowController } from '../../../src/orchard/grow-view';
+import { createGrowController, prepareGrowth } from '../../../src/orchard/grow-view';
 import type { OrchardHandle } from '../../../src/orchard/scene';
 import { createTreeView } from '../../../src/orchard/tree-view';
 import { fakeViewContext } from './fake-view-context';
@@ -140,5 +140,23 @@ describe('the grow controller', () => {
     // #then
     expect(duringReplay).toBe(false);
     expect(layer.visible).toBe(true);
+  });
+});
+
+describe('prepareGrowth', () => {
+  it('adopts a tree replaced mid-intro so it follows the grow clock', () => {
+    // #given
+    const ctx = fakeViewContext();
+    const projects = [project('old', 300)];
+    const handle = { views: projects.map((p) => createTreeView(p, p.glyphs, [], ctx)), overview: { projects } } as unknown as OrchardHandle;
+    const growth = prepareGrowth(handle, () => NOW);
+    const fresh = createTreeView(projects[0], projects[0].glyphs, [], ctx);
+
+    // #when
+    growth.adopt(fresh, 0);
+
+    // #then
+    const births = fresh.points.geometry.getAttribute('aBirth').array as Float32Array;
+    expect(Math.min(...births)).toBeGreaterThan(0);
   });
 });

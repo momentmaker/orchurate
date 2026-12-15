@@ -43,7 +43,7 @@ export async function startOrchard(): Promise<OrchardState> {
     window.dispatchEvent(new CustomEvent('orchard:goto', { detail: { station: initial ?? 0, instant: true } }));
     attachLife(handle);
     const { attachExtras } = await import('./extras');
-    attachExtras(handle, { now: () => new Date() });
+    attachExtras(handle, { now: () => new Date(), landing: initial === null });
     return state;
   } catch (err) {
     console.error('orchard failed to start; showing the plain list', err);

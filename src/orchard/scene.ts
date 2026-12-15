@@ -392,7 +392,7 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
     snapNext = false;
     const body = document.body;
     const dialogOpen = document.querySelector('dialog[open]') !== null;
-    const busy = traveller.running() || dialogOpen || strolling || body.hasAttribute('data-growing');
+    const busy = traveller.running() || dialogOpen || strolling || body.hasAttribute('data-growing') || body.hasAttribute('data-intro');
     dream = reducedMotion ? 0 : stepDaydream(dream, daydreamWanted(now - lastInput, busy), dt);
     const drift = daydreamLean(dream, now / 1000);
     const look = leanDirection(gaze.dir, lean.yaw + sway * SWAY_YAW + drift.yaw, lean.pitch + drift.pitch);

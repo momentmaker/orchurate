@@ -114,6 +114,14 @@ describe('growClock and growStills', () => {
     expect(growClock(GROW_SECONDS * 3, window)).toBe(2000);
   });
 
+  it('runs the same clock over a shorter span when asked', () => {
+    // #given
+    const window = { start: 0, end: 100 };
+
+    // #then
+    expect([growClock(2, window, 4), growClock(4, window, 4), growClock(GROW_SECONDS / 2, window)]).toEqual([50, 100, 50]);
+  });
+
   it('takes five evenly spaced stills ending today', () => {
     // #then
     expect(growStills({ start: 0, end: 500 })).toEqual([100, 200, 300, 400, 500]);

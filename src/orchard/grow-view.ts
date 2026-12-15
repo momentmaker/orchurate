@@ -1,9 +1,9 @@
 import type * as THREE from 'three';
-import { fileBirths, glyphBirthDays, GROW_SECONDS, growClock, growStills, growWindow, NOT_GROWING, plantedAt, segmentBirthDays, toDays } from './growth';
+import { fileBirths, glyphBirthDays, GROW_SECONDS, growClock, growStills, growWindow, NOT_GROWING, plantedAt, segmentBirthDays, toDays, type GrowWindow } from './growth';
 import type { OrchardHandle } from './scene';
 import { restartStationFade } from './station-fade';
 import { monthLabel } from './timeline';
-import { setBirths } from './tree-view';
+import { setBirths, type TreeView } from './tree-view';
 
 const STILL_MS = 1200;
 
@@ -19,12 +19,45 @@ function fileCount(filesLength: number, glyphFiles: number[]): number {
   return count;
 }
 
+export interface PreparedGrowth {
+  window: GrowWindow;
+  adopt(view: TreeView, index: number): void;
+  restore(): void;
+}
+
+export function prepareGrowth(handle: OrchardHandle, now: () => Date): PreparedGrowth {
+  const window_ = growWindow(handle.overview.projects, now());
+  const hidden: THREE.Object3D[] = [];
+  const adopt = (view: TreeView, index: number): void => {
+    const project = handle.overview.projects[index];
+    if (!project) return;
+    const planted = plantedAt(project, window_);
+    const births = fileBirths(fileCount(view.files.length, view.glyphFiles), planted, view.births, view.commits);
+    setBirths(view, glyphBirthDays(view.glyphFiles, births, planted), segmentBirthDays(view.built.segmentFiles, births, planted));
+    view.group.children.forEach((child) => {
+      if (child !== view.points && child !== view.branches && child.visible) {
+        child.visible = false;
+        hidden.push(child);
+      }
+    });
+  };
+  handle.views.forEach((view, index) => adopt(view, index));
+  return {
+    window: window_,
+    adopt,
+    restore: (): void => {
+      hidden.forEach((o) => (o.visible = true));
+      hidden.length = 0;
+    },
+  };
+}
+
 export function createGrowController(handle: OrchardHandle, now: () => Date, status: HTMLElement | null): GrowController {
   let active = false;
   let run = 0;
   let frame: number | null = null;
   let timer: number | null = null;
-  let hidden: THREE.Object3D[] = [];
+  let growth: PreparedGrowth | null = null;
   const body = document.body;
   const canvas = handle.renderer.domElement;
   const say = (text: string): void => {
@@ -37,33 +70,15 @@ export function createGrowController(handle: OrchardHandle, now: () => Date, sta
     frame = null;
     timer = null;
     handle.ctx.uGrow.value = NOT_GROWING;
-    hidden.forEach((o) => (o.visible = true));
-    hidden = [];
+    growth?.restore();
+    growth = null;
     active = false;
     body.removeAttribute('data-growing');
     say('');
     handle.requestRender();
   };
 
-  const prepare = (): ReturnType<typeof growWindow> => {
-    const window_ = growWindow(handle.overview.projects, now());
-    handle.views.forEach((view, index) => {
-      const project = handle.overview.projects[index];
-      if (!project) return;
-      const planted = plantedAt(project, window_);
-      const births = fileBirths(fileCount(view.files.length, view.glyphFiles), planted, view.births, view.commits);
-      setBirths(view, glyphBirthDays(view.glyphFiles, births, planted), segmentBirthDays(view.built.segmentFiles, births, planted));
-      view.group.children.forEach((child) => {
-        if (child !== view.points && child !== view.branches && child.visible) {
-          child.visible = false;
-          hidden.push(child);
-        }
-      });
-    });
-    return window_;
-  };
-
-  const sprouts = (clock: number, sprouted: Set<number>, window_: ReturnType<typeof growWindow>): void => {
+  const sprouts = (clock: number, sprouted: Set<number>, window_: GrowWindow): void => {
     handle.overview.projects.forEach((p, index) => {
       if (!sprouted.has(index) && plantedAt(p, window_) <= clock) {
         sprouted.add(index);
@@ -89,7 +104,8 @@ export function createGrowController(handle: OrchardHandle, now: () => Date, sta
         if (current()) say(`Gathering the trees ${loaded} / ${total}…`);
       });
       if (!current()) return;
-      const window_ = prepare();
+      growth = prepareGrowth(handle, now);
+      const window_ = growth.window;
       const sprouted = new Set<number>();
       if (handle.reducedMotion) {
         const stills = growStills(window_);

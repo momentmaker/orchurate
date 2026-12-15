@@ -53,8 +53,8 @@ export function plantedAt(p: OverviewProject, window: GrowWindow): number {
   return p.firstCommit?.t ?? window.end;
 }
 
-export function growClock(elapsedSec: number, window: GrowWindow): number {
-  const f = Math.min(1, Math.max(0, elapsedSec / GROW_SECONDS));
+export function growClock(elapsedSec: number, window: GrowWindow, seconds = GROW_SECONDS): number {
+  const f = Math.min(1, Math.max(0, elapsedSec / seconds));
   return window.start + f * (window.end - window.start);
 }
 
