@@ -8,7 +8,7 @@ const GAZE_REACH = 10;
 export interface CameraPath {
   stationCount: number;
   positionAt(t: number): V3;
-  poseAt(t: number): Pose;
+  poseAt(t: number, lookAhead?: boolean): Pose;
   walking(t: number): boolean;
   segmentLength(k: number): number;
 }
@@ -98,13 +98,13 @@ export function createCameraPath(stations: Station[], aspect: number): CameraPat
     return stations[k].kind === 'tree' && stations[k + 1].kind === 'tree';
   };
 
-  const poseAt = (t: number): Pose => {
+  const poseAt = (t: number, lookAhead = true): Pose => {
     if (n < 2) return poses[0] ?? { position: [0, 0, 0], lookAt: [0, 0, -1] };
     const { k, u } = locate(t);
     const position = positionAt(t);
     const base = lerp(poses[k].lookAt, poses[k + 1].lookAt, smoothstep(0, 1, u));
     let dir = normalize([base[0] - position[0], base[1] - position[1], base[2] - position[2]]);
-    if (walking(t)) {
+    if (lookAhead && walking(t)) {
       const ahead = positionAt(k + u + LOOK_AHEAD / Math.max(segments[k].length, 1e-3));
       const reach = Math.hypot(ahead[0] - position[0], ahead[2] - position[2]);
       if (reach > 1e-3) {

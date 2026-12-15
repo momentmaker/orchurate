@@ -29,11 +29,14 @@ import {
   BOB_HEIGHT,
   bobOffset,
   frameDt,
+  GLIDE_RATE,
+  GLIDE_SPEED,
   MAX_T_SPEED,
   PHONE_BOB_HEIGHT,
   stepBob,
   stepCap,
   stepGaze,
+  SPRING_RATE,
   stepWalk,
   type BobState,
   type GazeState,
@@ -172,7 +175,7 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
   let dream = 0;
   let lastBob = '';
   let lift: { station: number; cap: number } | null = null;
-  let capNow = MAX_T_SPEED;
+  let capNow = GLIDE_SPEED;
   let lastUserAt = Number.NEGATIVE_INFINITY;
   let touching = false;
   const traveller = createTraveller({
@@ -364,12 +367,13 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
     lastTarget = target;
     if (lift && (Math.abs(cam.t - lift.station) < 0.05 || (!traveller.running() && Math.abs(target - lift.station) > 0.05))) lift = null;
     const before = path.positionAt(cam.t);
+    const strolling = document.body.hasAttribute('data-strolling');
     if (reducedMotion || snapNext) {
-      capNow = MAX_T_SPEED;
+      capNow = strolling ? MAX_T_SPEED : GLIDE_SPEED;
       cam = { t: target, v: 0 };
     } else {
-      capNow = stepCap(capNow, lift?.cap ?? MAX_T_SPEED, dt);
-      cam = stepWalk(cam, target, dt, capNow);
+      capNow = stepCap(capNow, strolling ? lift?.cap ?? MAX_T_SPEED : Math.max(GLIDE_SPEED, lift?.cap ?? 0), dt);
+      cam = stepWalk(cam, target, dt, capNow, strolling ? SPRING_RATE : GLIDE_RATE);
     }
     uAlong.value = walkerAlong(reducedMotion ? Math.round(cam.t) : cam.t, glowStations);
     swayAmplitude = reducedMotion ? 0 : stepSway(swayAmplitude, now - lastInput > IDLE_MS, dt);
@@ -378,13 +382,13 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
     lean.yaw += (leanTarget.yaw - lean.yaw) * k;
     lean.pitch += (leanTarget.pitch - lean.pitch) * k;
 
-    const pose = path.poseAt(reducedMotion ? Math.round(cam.t) : cam.t);
+    const pose = path.poseAt(reducedMotion ? Math.round(cam.t) : cam.t, strolling);
     const wanted = directionOf(pose.position, pose.lookAt);
     gaze = reducedMotion || snapNext || gaze === null ? { dir: wanted, v: [0, 0, 0] } : stepGaze(gaze, wanted, dt);
     snapNext = false;
     const body = document.body;
     const dialogOpen = document.querySelector('dialog[open]') !== null;
-    const busy = traveller.running() || dialogOpen || body.hasAttribute('data-strolling') || body.hasAttribute('data-growing');
+    const busy = traveller.running() || dialogOpen || strolling || body.hasAttribute('data-growing');
     dream = reducedMotion ? 0 : stepDaydream(dream, daydreamWanted(now - lastInput, busy), dt);
     const drift = daydreamLean(dream, now / 1000);
     const look = leanDirection(gaze.dir, lean.yaw + sway * SWAY_YAW + drift.yaw, lean.pitch + drift.pitch);
@@ -393,7 +397,7 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
     if (!reducedMotion) {
       const after = path.positionAt(cam.t);
       const moved = Math.hypot(after[0] - before[0], after[1] - before[1], after[2] - before[2]);
-      bob = stepBob(bob, moved, dt, path.walking(cam.t));
+      bob = stepBob(bob, moved, dt, strolling && path.walking(cam.t));
       const offset = bobOffset(bob, isPhone ? PHONE_BOB_HEIGHT : BOB_HEIGHT);
       camera.position.y += offset.y;
       camera.rotateZ(offset.roll);

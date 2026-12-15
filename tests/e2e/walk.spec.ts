@@ -220,31 +220,52 @@ test.describe('on a phone', () => {
   });
 });
 
-test('footsteps bob while walking between trees and stop at rest', async ({ page }) => {
-  // #given
-  await waitForOrchard(page);
-  await page.evaluate(() => window.dispatchEvent(new CustomEvent('orchard:goto', { detail: { station: 1, instant: true } })));
-  await page.waitForTimeout(500);
-
-  // #when
-  await page.keyboard.press('ArrowRight');
-  const peak = await page.evaluate(
-    () =>
+const peakBob = (page: Page, ms: number): Promise<number> =>
+  page.evaluate(
+    (span) =>
       new Promise<number>((resolve) => {
         let best = 0;
         const started = performance.now();
         const watch = (): void => {
           best = Math.max(best, Number(document.body.dataset.bob ?? 0));
-          if (performance.now() - started < 2_500) requestAnimationFrame(watch);
+          if (performance.now() - started < span) requestAnimationFrame(watch);
           else resolve(best);
         };
         requestAnimationFrame(watch);
       }),
+    ms,
   );
+
+test('Stroll walks with footsteps between trees, which stop at rest', async ({ page }) => {
+  // #given
+  test.setTimeout(90_000);
+  await waitForOrchard(page);
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('orchard:goto', { detail: { station: 1, instant: true } })));
+  await expect(page.locator('body')).toHaveAttribute('data-station', '1');
+
+  // #when
+  await page.locator('#stroll-toggle').click();
+  const peak = await peakBob(page, 16_000);
 
   // #then
   expect(peak).toBeGreaterThan(0.1);
-  await expect.poll(() => page.evaluate(() => Number(document.body.dataset.bob ?? 0)), { timeout: 15_000 }).toBe(0);
+  await page.locator('#stroll-toggle').click();
+  await expect.poll(() => page.evaluate(() => Number(document.body.dataset.bob ?? 0)), { timeout: 20_000 }).toBe(0);
+});
+
+test('an arrow key glides to the next tree without footsteps', async ({ page }) => {
+  // #given
+  await waitForOrchard(page);
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('orchard:goto', { detail: { station: 1, instant: true } })));
+  await expect(page.locator('body')).toHaveAttribute('data-station', '1');
+
+  // #when
+  await page.keyboard.press('ArrowRight');
+  const peak = await peakBob(page, 3_000);
+
+  // #then
+  await expect(page.locator('body')).toHaveAttribute('data-station', '2');
+  expect(peak).toBe(0);
 });
 
 test.describe('with reduced motion', () => {

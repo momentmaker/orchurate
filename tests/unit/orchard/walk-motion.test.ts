@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { V3 } from '../../../src/orchard/camera';
 import {
-  frameDt,   BOB_FULL_SPEED, bobOffset, CAP_RATE, MAX_T_SPEED, STEP_LENGTH, stepBob, stepCap, stepGaze, stepWalk, type BobState, type WalkState,
+  frameDt, GLIDE_RATE, GLIDE_SPEED,   BOB_FULL_SPEED, bobOffset, CAP_RATE, MAX_T_SPEED, STEP_LENGTH, stepBob, stepCap, stepGaze, stepWalk, type BobState, type WalkState,
 } from '../../../src/orchard/walk-motion';
 
 const FRAME = 1 / 60;
@@ -247,5 +247,40 @@ describe('frame time', () => {
   it('caps a frame after a long pause so the walk does not leap', () => {
     // #then
     expect(frameDt(5000)).toBe(0.25);
+  });
+});
+
+describe('glide', () => {
+  it('keeps much closer to the scroll than a stroll', () => {
+    // #given
+    let glide: WalkState = { t: 0, v: 0 };
+    let stroll: WalkState = { t: 0, v: 0 };
+
+    // #when
+    for (let f = 0; f < 60; f++) {
+      glide = stepWalk(glide, 2, FRAME, GLIDE_SPEED, GLIDE_RATE);
+      stroll = stepWalk(stroll, 2, FRAME);
+    }
+
+    // #then
+    expect(glide.t).toBeGreaterThan(stroll.t * 1.5);
+  });
+
+  it('still changes speed gently under mouse-wheel notches', () => {
+    // #given
+    let s: WalkState = { t: 0, v: 0 };
+    let target = 0;
+    let worst = 0;
+
+    // #when
+    for (let f = 0; f < 600; f++) {
+      if (f % 7 === 0 && f < 56) target += 0.25;
+      const before = s.v;
+      s = stepWalk(s, target, FRAME, GLIDE_SPEED, GLIDE_RATE);
+      worst = Math.max(worst, Math.abs(s.v - before));
+    }
+
+    // #then
+    expect(worst).toBeLessThan(0.15);
   });
 });

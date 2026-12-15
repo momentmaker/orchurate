@@ -2,6 +2,8 @@ import type { V3 } from './camera';
 
 export const SPRING_RATE = 3.2;
 export const MAX_T_SPEED = 0.8;
+export const GLIDE_RATE = 5;
+export const GLIDE_SPEED = 3;
 export const CAP_RATE = 3;
 export const GAZE_RATE = 5;
 export const BOB_HEIGHT = 0.06;
@@ -31,12 +33,12 @@ export interface BobState {
 
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
 
-export function stepWalk(s: WalkState, target: number, dt: number, maxSpeed = MAX_T_SPEED): WalkState {
+export function stepWalk(s: WalkState, target: number, dt: number, maxSpeed = MAX_T_SPEED, rate = SPRING_RATE): WalkState {
   let { t, v } = s;
   const steps = Math.max(1, Math.ceil(dt / SUBSTEP));
   const h = dt / steps;
   for (let i = 0; i < steps; i++) {
-    const a = SPRING_RATE * SPRING_RATE * (target - t) - 2 * SPRING_RATE * v;
+    const a = rate * rate * (target - t) - 2 * rate * v;
     v = clamp(v + a * h, -maxSpeed, maxSpeed);
     t += v * h;
   }
