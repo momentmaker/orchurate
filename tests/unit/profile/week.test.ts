@@ -48,6 +48,21 @@ describe('weekItems', () => {
     expect(weekItems(fixtureInput(o, { date: DATE }))).toEqual(['d grew 400 lines', 'c grew 300 lines', '2 new seeds planted']);
   });
 
+  it('opens with a birthday, which counts toward the cap while the seeds item stays', () => {
+    // #given
+    const o = fixtureOverview(
+      [
+        fixtureProject('kept', { firstCommit: { t: Date.parse('2025-07-15T10:00:00Z') / 1000, m: 'init' }, commits: [c(1, 10, 0)] }),
+        fixtureProject('a', { commits: [c(1, 500, 0)] }),
+        fixtureProject('b', { commits: [c(1, 400, 0)] }),
+      ],
+      { guestbook: [fixtureSeed('2026-07-14T00:00:00Z')] },
+    );
+
+    // #then
+    expect(weekItems(fixtureInput(o, { date: DATE }))).toEqual(['kept turns 1 today', 'a grew 500 lines', '1 new seed planted']);
+  });
+
   it('uses the singular for one seed', () => {
     // #given
     const o = fixtureOverview([fixtureProject('a')], { guestbook: [fixtureSeed('2026-07-14T00:00:00Z')] });
