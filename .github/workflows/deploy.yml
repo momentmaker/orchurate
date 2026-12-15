@@ -40,6 +40,8 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: Capture share images
         run: npm run capture:og
+      - name: Profile images
+        run: npm run profile
       - name: Size budgets
         run: npm run check:size
       - name: Browser tests

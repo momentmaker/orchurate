@@ -11,7 +11,8 @@
     "check:size": "tsx scripts/check-size.ts",
     "typecheck": "astro check",
     "icons": "tsx scripts/make-icons.ts",
-    "capture:og": "tsx scripts/capture-og.ts"
+    "capture:og": "tsx scripts/capture-og.ts",
+    "profile": "tsx scripts/profile.ts"
   },
   "repository": {
     "type": "git",
