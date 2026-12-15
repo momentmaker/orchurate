@@ -519,11 +519,13 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
       if (!traveller.running()) lastUserAt = performance.now();
     },
     wheel: (e) => {
+      markInput();
       if (e.ctrlKey) return;
       traveller.cancel();
       lastUserAt = performance.now();
     },
     interrupt: () => {
+      markInput();
       traveller.cancel();
     },
     touchStart: () => {
