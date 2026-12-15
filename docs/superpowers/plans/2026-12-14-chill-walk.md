@@ -1314,7 +1314,7 @@ const walkFraction = (page: Page): Promise<number> =>
     const track = document.getElementById('orchard-track')!;
     const top = track.getBoundingClientRect().top + window.scrollY;
     const travel = track.offsetHeight - window.innerHeight;
-    const count = document.querySelectorAll('#trail button[data-station]').length;
+    const count = document.querySelectorAll('#trail button[data-station]').length + 1;
     return ((window.scrollY - top) / travel) * (count - 1);
   });
 
@@ -1344,7 +1344,7 @@ test('a scroll left between two trees drifts to the nearer one', async ({ page }
   const stationOneY = await page.evaluate(() => window.scrollY);
   const stationTwoY = await page.evaluate(() => {
     const track = document.getElementById('orchard-track')!;
-    const count = document.querySelectorAll('#trail button[data-station]').length;
+    const count = document.querySelectorAll('#trail button[data-station]').length + 1;
     const top = track.getBoundingClientRect().top + window.scrollY;
     return top + (2 / (count - 1)) * (track.offsetHeight - window.innerHeight);
   });
