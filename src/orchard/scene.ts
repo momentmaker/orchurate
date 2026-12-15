@@ -190,6 +190,9 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
   let hovered: number | null = null;
   let listLit: number | null = null;
   let lastStation: number | null = null;
+  let lastTarget: number | null = null;
+  let sizedWidth = -1;
+  let sizedHeight = -1;
   let lastDetail: StationDetail = { station: 0, kind: 'opening', id: null };
   const visible = new Set<number>();
   const lastVisible = new Set<number>();
@@ -355,7 +358,9 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
   function frame(now: number): void {
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
+    if (canvasHost.clientWidth !== sizedWidth || canvasHost.clientHeight !== sizedHeight) resize();
     const target = currentTarget();
+    lastTarget = target;
     if (lift && (Math.abs(cam.t - lift.station) < 0.05 || (!traveller.running() && Math.abs(target - lift.station) > 0.05))) lift = null;
     const before = path.positionAt(cam.t);
     if (reducedMotion || snapNext) {
@@ -436,13 +441,18 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
   const resize = (): void => {
     const w = canvasHost.clientWidth;
     const h = canvasHost.clientHeight;
+    if (w === sizedWidth && h === sizedHeight) return;
+    sizedWidth = w;
+    sizedHeight = h;
     renderer.setSize(w, h, false);
     camera.aspect = w / Math.max(h, 1);
     camera.updateProjectionMatrix();
     path = createCameraPath(layout.stations, camera.aspect);
     glowStations = alongsFor(path);
     ctx.uScale.value = renderer.getDrawingBufferSize(new THREE.Vector2()).y * 0.5;
-    if (lastStation !== null && !traveller.running()) window.scrollTo({ top: scrollTopFor(lastStation), behavior: 'instant' });
+    const heading = traveller.station();
+    if (traveller.running() && heading !== null) traveller.retarget(scrollTopFor(heading));
+    else if (lastTarget !== null) window.scrollTo({ top: scrollTopFor(Math.round(lastTarget)), behavior: 'instant' });
     requestRender();
   };
   resize();

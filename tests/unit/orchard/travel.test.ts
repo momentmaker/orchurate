@@ -129,6 +129,53 @@ describe('traveller', () => {
     expect(arrived).toBe(true);
   });
 
+  it('lands exactly on a new top when retargeted mid-trip, and still counts as arrived', async () => {
+    // #given
+    const f = fakeEnv();
+    const traveller = createTraveller(f.env);
+    let arrived: boolean | undefined;
+    traveller.go(1000, 2, 1000).then((a) => (arrived = a)).catch(() => undefined);
+    for (let i = 0; i < 20; i++) f.advance(16);
+
+    // #when
+    traveller.retarget(1600);
+    for (let i = 0; i < 60; i++) f.advance(16);
+    await flush();
+
+    // #then
+    expect([f.y(), arrived]).toEqual([1600, true]);
+  });
+
+  it('keeps its station and its own scrolls when retargeted', () => {
+    // #given
+    const f = fakeEnv();
+    const traveller = createTraveller(f.env);
+    traveller.go(1000, 2, 1000).catch(() => undefined);
+    f.advance(16);
+    f.setY(f.y() + 300);
+
+    // #when
+    traveller.retarget(1600);
+    traveller.noticeScroll();
+
+    // #then
+    expect([traveller.running(), traveller.station()]).toEqual([true, 2]);
+  });
+
+  it('ignores a retarget when no trip is running', () => {
+    // #given
+    const f = fakeEnv();
+    const traveller = createTraveller(f.env);
+    f.setY(200);
+
+    // #when
+    traveller.retarget(1600);
+    f.advance(16);
+
+    // #then
+    expect([f.y(), traveller.running()]).toEqual([200, false]);
+  });
+
   it('stops writing scroll positions once cancelled', async () => {
     // #given
     const f = fakeEnv();

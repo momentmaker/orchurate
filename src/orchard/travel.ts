@@ -15,6 +15,7 @@ export interface TravelEnv {
 
 export interface Traveller {
   go(top: number, station: number, durationMs: number): Promise<boolean>;
+  retarget(top: number): void;
   cancel(): void;
   running(): boolean;
   station(): number | null;
@@ -78,6 +79,16 @@ export function createTraveller(env: TravelEnv): Traveller {
         trip = { from, to: top, start: env.now(), duration: Math.max(1, durationMs), station, written: from, resolve };
         frame = env.raf(tick);
       });
+    },
+    retarget(top: number): void {
+      if (!trip) return;
+      const now = env.now();
+      const from = env.scrollY();
+      trip.duration = Math.max(1, trip.duration - (now - trip.start));
+      trip.start = now;
+      trip.from = from;
+      trip.to = top;
+      trip.written = from;
     },
     cancel: (): void => finish(false),
     running: (): boolean => trip !== null,

@@ -147,6 +147,23 @@ test('resizing the window at a tree keeps the visitor at that tree', async ({ pa
   await expect(page.locator('body')).toHaveAttribute('data-station', '3');
 });
 
+test('resizing the window during a walk still brings the visitor to the tree they were heading for', async ({ page }) => {
+  // #given
+  await waitForOrchard(page);
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('orchard:goto', { detail: { station: 1, instant: true } })));
+  await expect(page.locator('body')).toHaveAttribute('data-station', '1');
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('orchard:goto', { detail: { station: 4 } })));
+  await page.waitForTimeout(600);
+
+  // #when
+  await page.setViewportSize({ width: 700, height: 1000 });
+
+  // #then
+  await expect(page.locator('body')).toHaveAttribute('data-station', '4', { timeout: 10_000 });
+  await page.waitForTimeout(1_500);
+  await expect(page.locator('body')).toHaveAttribute('data-station', '4');
+});
+
 test('an interrupting key stops a running walk', async ({ page }) => {
   // #given
   await waitForOrchard(page);
