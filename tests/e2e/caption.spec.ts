@@ -1,4 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
+import { treeAt } from '../helpers/orchard-data';
+
+const FIRST = treeAt(1);
 
 async function walkTo(page: Page, station: number): Promise<void> {
   await page.evaluate((s) => window.dispatchEvent(new CustomEvent('orchard:goto', { detail: { station: s, instant: true } })), station);
@@ -22,7 +25,7 @@ test('the nearest tree speaks: name, tagline, real links and last tended', async
   // #then
   const caption = page.locator('#caption');
   await expect(caption).toBeVisible();
-  await expect(page.locator('#caption-name')).toHaveText('pancakemaker');
+  await expect(page.locator('#caption-name')).toHaveText(FIRST);
   await expect(page.locator('#caption-visit')).toHaveAttribute('href', /^https:\/\//);
   await expect(page.locator('#caption-gh')).toHaveAttribute('href', /^https:\/\/github\.com\//);
   await expect(page.locator('#caption-tended')).toContainText('last tended');
@@ -36,7 +39,7 @@ test('More opens the full panel for the captioned tree', async ({ page }) => {
   await page.locator('#caption-more').click();
 
   // #then
-  await expect(page.locator('#panel-pancakemaker')).toBeVisible();
+  await expect(page.locator(`#panel-${FIRST}`)).toBeVisible();
 });
 
 test('the trail marks the current station and travels on click', async ({ page }) => {
@@ -69,10 +72,10 @@ test('the announcer is a polite live region that names each tree once per statio
   await walkTo(page, 2);
 
   // #then
-  await expect(page.locator('#walk-announcer')).not.toHaveText('pancakemaker');
+  await expect(page.locator('#walk-announcer')).not.toHaveText(FIRST);
   const heard = await announced();
   expect(heard).toHaveLength(2);
-  expect(heard[0]).toBe('pancakemaker');
+  expect(heard[0]).toBe(FIRST);
   expect(heard[1]).not.toBe(heard[0]);
 });
 

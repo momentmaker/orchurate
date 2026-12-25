@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { PHONE_DRAW_CALL_BUDGET, peakDrawCallsAlongWalk } from '../helpers/draw-calls';
+import { stationOf } from '../helpers/orchard-data';
 
 async function withBirthdayAndRelease(page: Page): Promise<void> {
   await page.addInitScript(() => sessionStorage.setItem('orchurate:grown-in', '1'));
@@ -22,7 +23,7 @@ test('a birthday tree says so in its caption', async ({ page }) => {
   await expect(page.locator('body')).toHaveAttribute('data-orchard', 'running', { timeout: 30_000 });
 
   // #when
-  await page.evaluate(() => window.dispatchEvent(new CustomEvent('orchard:goto', { detail: { station: 1, instant: true } })));
+  await page.evaluate((station) => window.dispatchEvent(new CustomEvent('orchard:goto', { detail: { station, instant: true } })), stationOf('pancakemaker'));
 
   // #then
   await expect(page.locator('#caption-tended')).toContainText('turns 1 today', { timeout: 10_000 });

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { peakDrawCallsAlongWalk, PHONE_DRAW_CALL_BUDGET } from '../helpers/draw-calls';
+import { treeAt } from '../helpers/orchard-data';
 
 async function waitForOrchard(page: Page, state: 'running' | 'frozen' = 'running'): Promise<void> {
   await page.goto('/');
@@ -200,7 +201,7 @@ test('a station event announces the nearest tree', async ({ page }) => {
   await page.keyboard.press('ArrowRight');
 
   // #then
-  expect(await seen).toBe('pancakemaker');
+  expect(await seen).toBe(treeAt(1));
 });
 
 test.describe('on a phone', () => {

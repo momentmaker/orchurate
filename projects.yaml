@@ -56,3 +56,49 @@ projects:
     tagline: "A walk through Pilgrim: seasonal colors, moon phases and ambient soundscapes."
     kind: site
     zone: grove
+
+  - id: yuhd
+    name: yuhd
+    repo: momentmaker/yuhd
+    url: https://yuhd.com
+    tagline: "One sky, three readings: Jyotish, Human Design and BaZi, computed in your browser."
+    kind: app
+    zone: grove
+
+  - id: ypuf
+    name: ypuf
+    repo: momentmaker/ypuf
+    url: https://demo.ypuf.com
+    tagline: Rent, repairs, receipts and property taxes for landlords who manage their own rentals.
+    kind: app
+    zone: grove
+
+  - id: pilgrim-pulse
+    name: pilgrim-pulse
+    repo: walktalkmeditate/pulse
+    url: https://pulse.pilgrimapp.org
+    tagline: Meditate with a Polar H10, and each sit leaves a seal drawn from your heart and breath.
+    kind: app
+    zone: grove
+
+  - id: pilgrim-ios
+    name: pilgrim-ios
+    repo: walktalkmeditate/pilgrim-ios
+    url: https://pilgrimapp.org
+    tagline: "Pilgrim for iPhone: intentional walks with on-device voice notes and meditation."
+    kind: app
+    zone: grove
+    links:
+      - label: App Store
+        url: https://apps.apple.com/app/pilgrim-mindful-walking/id6760921056
+
+  - id: pilgrim-android
+    name: pilgrim-android
+    repo: walktalkmeditate/pilgrim-android
+    url: https://pilgrimapp.org
+    tagline: "Pilgrim for Android: intentional walks with on-device voice notes and meditation."
+    kind: app
+    zone: grove
+    links:
+      - label: Google Play
+        url: https://play.google.com/store/apps/details?id=org.walktalkmeditate.pilgrim
