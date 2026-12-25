@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { applyPhoneDetail, type DetailView } from '../../../src/orchard/phone-detail';
 
-const RANGES = { branches: 90, layers: 60 };
+const RANGES = { branches: 90, layers: 60, nearest: 4 };
 
 function tree(x: number): DetailView & { frost: THREE.Points } {
   const group = new THREE.Group();
@@ -74,5 +74,29 @@ describe('phone detail by distance', () => {
 
     // #then
     expect(view.frost.visible).toBe(false);
+  });
+});
+
+describe('phone detail in a crowded orchard', () => {
+  it('draws branches only on the nearest trees, however many stand within range', () => {
+    // #given
+    const trees = [5, 12, 18, 24, 30, 36, 42].map(tree);
+
+    // #when
+    applyPhoneDetail(trees, camera.position, RANGES);
+
+    // #then
+    expect(trees.map((t) => drawn(t.branches))).toEqual([true, true, true, true, false, false, false]);
+  });
+
+  it('draws the extra layers only on the nearest trees, however many stand within range', () => {
+    // #given
+    const trees = [42, 5, 36, 12, 30, 18, 24].map(tree);
+
+    // #when
+    applyPhoneDetail(trees, camera.position, RANGES);
+
+    // #then
+    expect(trees.map((t) => drawn(t.frost))).toEqual([false, true, false, true, false, true, true]);
   });
 });

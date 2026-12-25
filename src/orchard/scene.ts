@@ -107,7 +107,7 @@ const VISIBLE_RANGE = 2.5;
 const TAG_RANGE = 2.5;
 const LEAN_RATE = 3;
 const SWAY_YAW = 0.06;
-const PHONE_DETAIL_RANGES = { branches: 90, layers: 60 };
+const PHONE_DETAIL_RANGES = { branches: 90, layers: 60, nearest: 3 };
 
 export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle> {
   const { canvasHost, track, tagHost, overview, reducedMotion, onState } = opts;
