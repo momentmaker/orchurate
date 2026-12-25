@@ -204,6 +204,7 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
   let lastDetail: StationDetail = { station: 0, kind: 'opening', id: null };
   const visible = new Set<number>();
   const lastVisible = new Set<number>();
+  const facing = new THREE.Vector3();
 
   const loader = createDetailLoader(async (url) => {
     const res = await fetch(url);
@@ -437,7 +438,7 @@ export async function createOrchard(opts: OrchardOptions): Promise<OrchardHandle
     }
     if (!reducedMotion) frameCallbacks.forEach((cb) => cb(now / 1000, dt, visible));
 
-    if (isPhone) applyPhoneDetail(views, camera.position, PHONE_DETAIL_RANGES);
+    if (isPhone) applyPhoneDetail(views, camera.position, PHONE_DETAIL_RANGES, camera.getWorldDirection(facing));
     beforeRenderCallbacks.forEach((cb) => cb(camera));
     updateTags(canvasHost.clientWidth, canvasHost.clientHeight);
     renderer.render(scene, camera);

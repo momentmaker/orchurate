@@ -100,3 +100,18 @@ describe('phone detail in a crowded orchard', () => {
     expect(trees.map((t) => drawn(t.frost))).toEqual([false, true, false, true, false, true, true]);
   });
 });
+
+describe('phone detail and the way the camera faces', () => {
+  it('gives detail to the trees ahead before a nearer tree behind the camera', () => {
+    // #given
+    const behind = tree(-4);
+    const ahead = [10, 20, 30].map(tree);
+    const forward = new THREE.Vector3(1, 0, 0);
+
+    // #when
+    applyPhoneDetail([behind, ...ahead], camera.position, RANGES, forward);
+
+    // #then
+    expect([behind, ...ahead].map((t) => drawn(t.branches))).toEqual([false, true, true, true]);
+  });
+});
