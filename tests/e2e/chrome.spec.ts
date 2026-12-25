@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { overview, treeAt } from '../helpers/orchard-data';
 
 async function waitForOrchard(page: Page, path = '/'): Promise<void> {
   await page.goto(path);
@@ -59,16 +60,16 @@ test('the project index collapses to a pill once the walk begins and a name trav
   await page.setViewportSize({ width: 1440, height: 900 });
   await waitForOrchard(page);
   await page.keyboard.press('ArrowRight');
-  await expect(page.locator('.list-toggle')).toHaveText('Projects · 7 ▾');
+  await expect(page.locator('.list-toggle')).toHaveText(`Projects · ${overview.projects.length} ▾`);
   await expect(page.locator('#project-list-items')).toBeHidden();
 
   // #when
   await page.locator('.list-toggle').click();
-  await page.locator('button[data-go="pancakemaker"]').click();
+  await page.locator(`button[data-go="${treeAt(2)}"]`).click();
 
   // #then
   await expect(page.locator('dialog[open]')).toHaveCount(0);
-  await expect(page.locator('body')).toHaveAttribute('data-station', '1', { timeout: 10_000 });
+  await expect(page.locator('body')).toHaveAttribute('data-station', '2', { timeout: 10_000 });
 });
 
 test('the clearing card holds what the footer used to say', async ({ page }) => {
@@ -132,25 +133,34 @@ test('a grown project panel still shows its facts', async ({ page }) => {
 const intersects = (a: { x: number; y: number; width: number; height: number }, b: { x: number; y: number; width: number; height: number }): boolean =>
   a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 
-for (const viewport of [{ width: 768, height: 1024 }, { width: 721, height: 900 }]) {
-  test.describe(`on a ${viewport.width}×${viewport.height} tablet`, () => {
-    test.use({ viewport });
+const SCREENS = [
+  { name: 'phone held upright', viewport: { width: 390, height: 844 }, mobile: true },
+  { name: 'phone held sideways', viewport: { width: 844, height: 390 }, mobile: true },
+  { name: 'narrow tablet', viewport: { width: 721, height: 900 }, mobile: false },
+  { name: 'tablet', viewport: { width: 768, height: 1024 }, mobile: false },
+  { name: 'laptop', viewport: { width: 1280, height: 800 }, mobile: false },
+];
 
-    test('the trail stays clear of the dock and the project toggle', async ({ page }) => {
+for (const screen of SCREENS) {
+  test.describe(`on a ${screen.name}`, () => {
+    test.use({ viewport: screen.viewport, hasTouch: screen.mobile, isMobile: screen.mobile });
+
+    test('the whole trail fits on screen, clear of the header, dock and project toggle', async ({ page }) => {
       // #given
       await waitForOrchard(page);
 
       // #when
-      await page.keyboard.press('ArrowRight');
+      await page.evaluate(() => window.dispatchEvent(new CustomEvent('orchard:goto', { detail: { station: 1, instant: true } })));
       await expect(page.locator('body')).toHaveAttribute('data-station', '1');
       await page.waitForTimeout(600);
-      const dock = (await page.locator('#dock').boundingBox())!;
       const trail = (await page.locator('#trail').boundingBox())!;
-      const toggle = (await page.locator('#project-list .list-toggle').boundingBox())!;
+      const others = await Promise.all(
+        ['#dock', '#project-list .list-toggle', '.site-header .wordmark'].map(async (selector) => ({ selector, box: await page.locator(selector).boundingBox() })),
+      );
+      const onScreen = trail.x >= 0 && trail.y >= 0 && trail.x + trail.width <= screen.viewport.width && trail.y + trail.height <= screen.viewport.height;
 
       // #then
-      expect(intersects(dock, trail)).toBe(false);
-      expect(intersects(toggle, trail)).toBe(false);
+      expect({ onScreen, overlaps: others.filter((o) => o.box && intersects(o.box, trail)).map((o) => o.selector) }).toEqual({ onScreen: true, overlaps: [] });
     });
   });
 }
