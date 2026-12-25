@@ -201,8 +201,11 @@ body[data-orchard='running'] .plain-list, body[data-orchard='frozen'] .plain-lis
 body[data-orchard='running'] .site-footer, body[data-orchard='frozen'] .site-footer,
 html[data-js] body[data-orchard='loading'] .plain-list, html[data-js] body[data-orchard='loading'] .site-footer { display: none; }
 
-@media (min-width: 721px) and (max-width: 960px) {
-  body[data-orchard='running'] .trail, body[data-orchard='frozen'] .trail { top: auto; bottom: 4rem; right: 1.5rem; left: auto; transform: none; }
+@media (min-width: 721px) and (max-width: 1140px) {
+  body[data-orchard='running'] .trail, body[data-orchard='frozen'] .trail {
+    top: auto; bottom: 1.6rem; right: 1.5rem; left: auto; max-width: calc(100vw - 26rem);
+    flex-wrap: wrap-reverse; justify-content: flex-end; gap: 0.2rem; transform: none;
+  }
 }
 
 @media (max-width: 720px) {
@@ -225,10 +228,10 @@ html[data-js] body[data-orchard='loading'] .plain-list, html[data-js] body[data-
   .dock-plant { display: none; }
   body[data-orchard='running'] .trail, body[data-orchard='frozen'] .trail { top: 4.2rem; right: 0.5rem; bottom: auto; left: auto; flex-direction: column; gap: 0.2rem; transform: none; }
   .trail button { width: 24px; height: 24px; }
-  .caption:not([hidden]) { top: auto; right: 0.5rem; bottom: 4.2rem; left: 0.5rem; width: auto; transform: none !important; }
+  .caption:not([hidden]) { top: auto; right: 2.7rem; bottom: 4.2rem; left: 0.5rem; width: auto; transform: none !important; }
   .caption-leader:not([hidden]) { display: none; }
-  body[data-walk='clearing'] .clearing-card { right: 0.5rem; bottom: 4.2rem; left: 0.5rem; max-width: none; max-height: 50vh; overflow: auto; }
-  body:has(#project-list[data-sheet='open']) :is(.caption, .clearing-card) { visibility: hidden; }
+  body[data-walk='clearing'] .clearing-card { right: 2.7rem; bottom: 4.2rem; left: 0.5rem; max-width: none; max-height: 50vh; overflow: auto; }
+  body:has(#project-list[data-sheet='open']) :is(.caption, .clearing-card, .trail) { visibility: hidden; }
   body[data-walk='opening'] .walk-hint { bottom: 4.6rem; }
 }
 @media (max-width: 720px) and (max-height: 480px) {
@@ -240,13 +243,10 @@ html[data-js] body[data-orchard='loading'] .plain-list, html[data-js] body[data-
 }
 @media (max-height: 480px) {
   .caption:not([hidden]), body[data-walk='clearing'] .clearing-card { max-height: 40vh; overflow: auto; }
-  body[data-orchard='running'] .trail, body[data-orchard='frozen'] .trail { top: 0.5rem; right: auto; bottom: auto; left: 50%; flex-direction: row; gap: 0.45rem; transform: translateX(-50%); }
+  body[data-orchard='running'] .trail, body[data-orchard='frozen'] .trail { top: 0.5rem; right: 0.8rem; bottom: auto; left: auto; max-width: none; flex-direction: row; gap: 0.2rem; transform: none; }
 }
 @media (min-width: 721px) and (max-width: 1024px) {
   body[data-orchard='running'] .project-list, body[data-orchard='frozen'] .project-list { max-height: calc(100vh - 6rem); }
-}
-@media (min-width: 721px) and (max-width: 960px) {
-  body[data-orchard='running'] .project-list, body[data-orchard='frozen'] .project-list { max-height: calc(100vh - 7rem); }
 }
 @media (max-height: 480px) and (min-width: 721px) {
   body[data-orchard='running'] .project-list, body[data-orchard='frozen'] .project-list { top: 3.2rem; bottom: auto; max-height: calc(100vh - 3.7rem); }

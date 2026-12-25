@@ -135,9 +135,12 @@ const intersects = (a: { x: number; y: number; width: number; height: number }, 
 
 const SCREENS = [
   { name: 'phone held upright', viewport: { width: 390, height: 844 }, mobile: true },
+  { name: 'small phone held upright', viewport: { width: 375, height: 667 }, mobile: true },
   { name: 'phone held sideways', viewport: { width: 844, height: 390 }, mobile: true },
+  { name: 'small phone held sideways', viewport: { width: 667, height: 375 }, mobile: true },
   { name: 'narrow tablet', viewport: { width: 721, height: 900 }, mobile: false },
   { name: 'tablet', viewport: { width: 768, height: 1024 }, mobile: false },
+  { name: 'tablet held sideways', viewport: { width: 1024, height: 768 }, mobile: false },
   { name: 'laptop', viewport: { width: 1280, height: 800 }, mobile: false },
 ];
 
@@ -145,7 +148,7 @@ for (const screen of SCREENS) {
   test.describe(`on a ${screen.name}`, () => {
     test.use({ viewport: screen.viewport, hasTouch: screen.mobile, isMobile: screen.mobile });
 
-    test('the whole trail fits on screen, clear of the header, dock and project toggle', async ({ page }) => {
+    test('the whole trail fits on screen, clear of the header, dock, project toggle and caption', async ({ page }) => {
       // #given
       await waitForOrchard(page);
 
@@ -155,12 +158,49 @@ for (const screen of SCREENS) {
       await page.waitForTimeout(600);
       const trail = (await page.locator('#trail').boundingBox())!;
       const others = await Promise.all(
-        ['#dock', '#project-list .list-toggle', '.site-header .wordmark'].map(async (selector) => ({ selector, box: await page.locator(selector).boundingBox() })),
+        ['#dock', '#project-list .list-toggle', '.site-header .wordmark', '#caption'].map(async (selector) => ({ selector, box: await page.locator(selector).boundingBox() })),
       );
       const onScreen = trail.x >= 0 && trail.y >= 0 && trail.x + trail.width <= screen.viewport.width && trail.y + trail.height <= screen.viewport.height;
 
       // #then
       expect({ onScreen, overlaps: others.filter((o) => o.box && intersects(o.box, trail)).map((o) => o.selector) }).toEqual({ onScreen: true, overlaps: [] });
+    });
+
+    test('at the clearing, the trail stays clear of the clearing card', async ({ page }) => {
+      // #given
+      await waitForOrchard(page);
+
+      // #when
+      await page.evaluate((s) => window.dispatchEvent(new CustomEvent('orchard:goto', { detail: { station: s, instant: true } })), overview.projects.length + 1);
+      await expect(page.locator('body')).toHaveAttribute('data-walk', 'clearing');
+      await page.waitForTimeout(600);
+      const trail = (await page.locator('#trail').boundingBox())!;
+      const card = (await page.locator('.clearing-card').boundingBox())!;
+
+      // #then
+      expect(intersects(card, trail)).toBe(false);
+    });
+  });
+}
+
+for (const screen of SCREENS.filter((s) => s.mobile && s.viewport.height > s.viewport.width)) {
+  test.describe(`on a ${screen.name} with the projects sheet open`, () => {
+    test.use({ viewport: screen.viewport, hasTouch: screen.mobile, isMobile: screen.mobile });
+
+    test('the trail never sits on top of the sheet', async ({ page }) => {
+      // #given
+      await waitForOrchard(page);
+      await page.evaluate(() => window.dispatchEvent(new CustomEvent('orchard:goto', { detail: { station: 1, instant: true } })));
+      await expect(page.locator('body')).toHaveAttribute('data-station', '1');
+
+      // #when
+      await page.locator('#dock-projects').click();
+      await expect(page.locator('#project-list')).toHaveAttribute('data-sheet', 'open');
+      const trail = await page.locator('#trail').boundingBox();
+      const sheet = (await page.locator('#project-list').boundingBox())!;
+
+      // #then
+      expect(trail !== null && (await page.locator('#trail').isVisible()) && intersects(sheet, trail)).toBe(false);
     });
   });
 }
